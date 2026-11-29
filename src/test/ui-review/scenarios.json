@@ -499,8 +499,12 @@
         ],
         "menu-keyboard": [
           {
-            "selector": ".terminal-visible .xterm-helper-textarea",
-            "press": "Shift+F10"
+            "selector": ".terminal-visible .xterm-screen",
+            "contextMenu": { "modifiers": ["Shift"] }
+          },
+          {
+            "selector": ".context-menu",
+            "press": "ArrowDown"
           }
         ],
         "tab-menu": [

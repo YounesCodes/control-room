@@ -1,8 +1,9 @@
 param(
-  [ValidateSet('clipboard-read','clipboard-write','key','focus','double-click','scale','resolution-read','resolution-modes','resolution-set','layout-read','layout-load','layout-set','layout-unload','italian-text')][string]$Action,
+  [ValidateSet('clipboard-read','clipboard-write','key','focus','double-click','right-click','scale','resolution-read','resolution-modes','resolution-set','layout-read','layout-load','layout-set','layout-unload','italian-text')][string]$Action,
   [string]$Value,
   [int]$X,
   [int]$Y,
+  [switch]$Shift,
   [int]$ApplicationId,
   [string]$ParentLayout
 )
@@ -63,6 +64,7 @@ public static class ControlRoomNativeInput {
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr value);
   [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint x, uint y, uint data, UIntPtr extra);
+  [DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
   [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr window, IntPtr process);
   [StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; }
   [StructLayout(LayoutKind.Sequential)] public struct GuiThreadInfo {
@@ -131,6 +133,20 @@ switch ($Action) {
     if (![ControlRoomNativeInput]::ClientToScreen($application.MainWindowHandle, [ref]$point)) { throw 'Client coordinates are unavailable' }
     if (![ControlRoomNativeInput]::SetCursorPos($point.X, $point.Y)) { throw 'Could not move the OS pointer' }
     foreach ($click in 1..2) { [ControlRoomNativeInput]::mouse_event(2,0,0,0,[UIntPtr]::Zero); [ControlRoomNativeInput]::mouse_event(4,0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 70 }
+  }
+  'right-click' {
+    [void][ControlRoomNativeInput]::SetThreadDpiAwarenessContext([IntPtr](-4))
+    $application = Get-Process -Id ([int]$Value)
+    $point = [ControlRoomNativeInput+Point]::new(); $point.X = $X; $point.Y = $Y
+    if (![ControlRoomNativeInput]::ClientToScreen($application.MainWindowHandle, [ref]$point)) { throw 'Client coordinates are unavailable' }
+    if (![ControlRoomNativeInput]::SetCursorPos($point.X, $point.Y)) { throw 'Could not move the OS pointer' }
+    if ($Shift) { [ControlRoomNativeInput]::keybd_event(0x10,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 40 }
+    try {
+      [ControlRoomNativeInput]::mouse_event(8,0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 40
+      [ControlRoomNativeInput]::mouse_event(16,0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 40
+    } finally {
+      if ($Shift) { [ControlRoomNativeInput]::keybd_event(0x10,0,2,[UIntPtr]::Zero) }
+    }
   }
   'layout-read' {
     $application = Get-Process -Id $ApplicationId

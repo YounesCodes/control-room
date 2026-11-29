@@ -600,7 +600,7 @@ it("keeps a mouse-tracking program's selection when moving to Copy", async () =>
   expect(new TextDecoder().decode(session.writeSession.mock.calls[2][1])).toContain("\x1b[<35;");
 });
 
-it("opens the menu over a mouse-tracking program without sending it the click or key", async () => {
+it("opens the menu over a mouse-tracking program without sending it the click", async () => {
   const read = vi.spyOn(navigator.clipboard, "readText").mockResolvedValue("unwanted");
   const write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
   container = document.createElement("div");
@@ -637,12 +637,31 @@ it("opens the menu over a mouse-tracking program without sending it the click or
   expect(onMenu).toHaveBeenCalledTimes(1);
   expect(onMenu.mock.calls[0][0]).toMatchObject({ keyboard: false });
 
-  container.querySelector<HTMLElement>(".xterm-helper-textarea")!.focus();
-  await userEvent.keyboard("{Shift>}{F10}{/Shift}");
-  expect(onMenu.mock.calls[1][0]).toMatchObject({ keyboard: true });
+  const platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+  const ctrlClick = { bubbles: true, cancelable: true, ctrlKey: true, clientX: 100, clientY: 40 };
+  const press = new MouseEvent("mousedown", ctrlClick);
+  screen.dispatchEvent(press);
+  screen.dispatchEvent(new MouseEvent("contextmenu", ctrlClick));
+  expect(press.defaultPrevented).toBe(true);
+  expect(onMenu.mock.calls[1][0]).toMatchObject({ left: 100, top: 40, keyboard: false });
+  platform.mockRestore();
+
+  const textarea = container.querySelector<HTMLElement>(".xterm-helper-textarea")!;
+  const menuKey = () =>
+    textarea.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+  menuKey();
+  expect(onMenu.mock.calls[2][0]).toMatchObject({ keyboard: true });
   expect(session.writeSession).not.toHaveBeenCalled();
   expect(read).not.toHaveBeenCalled();
   expect(write).not.toHaveBeenCalled();
+
+  textarea.focus();
+  await userEvent.keyboard("{Shift>}{F10}{/Shift}");
+  menuKey();
+  expect(onMenu).toHaveBeenCalledTimes(3);
+  expect(session.writeSession.mock.calls.map(([, data]) => new TextDecoder().decode(data))).toEqual(
+    ["\x1b[21;2~"],
+  );
 
   await userEvent.click(screen, { button: "right", position: { x: 100, y: 40 } });
   expect(

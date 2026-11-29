@@ -38,6 +38,10 @@ export function elementAnchor(
   return { left, right, top, bottom, align, keyboard };
 }
 
+export function isContextClick({ button, ctrlKey }: Pick<MouseEvent, "button" | "ctrlKey">) {
+  return button === 2 || (button === 0 && ctrlKey && navigator.platform.startsWith("Mac"));
+}
+
 export function openedWithKeyboard(event: ContextMenuEvent): boolean {
   return event.button !== 2 && !event.ctrlKey;
 }

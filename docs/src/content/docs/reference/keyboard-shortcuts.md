@@ -8,7 +8,6 @@ description: Keys for the current tab and terminal.
 | `Ctrl+C`       | Copy selected terminal text. With no selection, send Ctrl+C to the running program. |
 | `Ctrl+Shift+C` | Copy the terminal's current selection.                                              |
 | `Ctrl+Shift+V` | Paste the clipboard into the terminal.                                              |
-| `Shift+F10`    | Open the menu for the terminal, or for the focused tab or connection.               |
 | `Ctrl+F`       | Search the loaded lines in Logs. `Escape` clears the search.                        |
 | `Up` / `Down`  | Switch Systemd inventory units and update the inspector.                            |
 | Arrow keys     | Select a nearby graph node in that direction in Systemd, Ports, and Docker.         |

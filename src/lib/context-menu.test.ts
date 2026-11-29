@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   contextMenuAnchor,
+  isContextClick,
   keepsNativeContextMenu,
   placeContextMenu,
   pointAnchor,
@@ -54,6 +55,24 @@ describe("contextMenuAnchor", () => {
 
   it("uses the focused element for the keyboard", () => {
     expect(contextMenuAnchor(event, element)).toMatchObject({ left: 0, top: 0, keyboard: true });
+  });
+});
+
+describe("isContextClick", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("counts Ctrl+click only on macOS", () => {
+    const platform = vi.spyOn(navigator, "platform", "get");
+    for (const [name, ctrlClick] of [
+      ["MacIntel", true],
+      ["Win32", false],
+      ["Linux x86_64", false],
+    ] as const) {
+      platform.mockReturnValue(name);
+      expect(isContextClick({ button: 2, ctrlKey: false })).toBe(true);
+      expect(isContextClick({ button: 0, ctrlKey: true })).toBe(ctrlClick);
+      expect(isContextClick({ button: 0, ctrlKey: false })).toBe(false);
+    }
   });
 });
 

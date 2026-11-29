@@ -12,7 +12,12 @@ import { notifyHistoryChanged } from "../lib/history-events";
 import { nextFrameOrTimeout } from "../lib/animation-timing";
 import { BoundedByteQueue, terminalRightClickAction } from "../lib/terminal-flow";
 import { trackCodexMouse } from "../lib/terminal-mouse";
-import { openedWithKeyboard, pointAnchor, type ContextMenuAnchor } from "../lib/context-menu";
+import {
+  isContextClick,
+  openedWithKeyboard,
+  pointAnchor,
+  type ContextMenuAnchor,
+} from "../lib/context-menu";
 import { buildTerminalTheme } from "../lib/terminal-theme";
 import { TerminalProcessing } from "../lib/terminal-processing";
 import { TerminalTitle } from "../lib/terminal-title";
@@ -298,6 +303,7 @@ export function TerminalPane({
     const binaryDisposable = terminal.onBinary((data) =>
       send(Uint8Array.from(data, (character) => character.charCodeAt(0))),
     );
+    let lastKeyDown = "";
     const openMenuFromKeyboard = () => {
       const { cursorX, cursorY } = terminal.buffer.active;
       const screen = container.querySelector(".xterm-screen") ?? container;
@@ -315,11 +321,7 @@ export function TerminalPane({
       });
     };
     terminal.attachCustomKeyEventHandler((event) => {
-      if (event.type === "keydown" && event.shiftKey && event.key === "F10") {
-        event.preventDefault();
-        openMenuFromKeyboard();
-        return false;
-      }
+      if (event.type === "keydown") lastKeyDown = event.key;
       const useMetaKey = platformRef.current === "macos";
       const primary = useMetaKey ? event.metaKey : event.ctrlKey;
       const other = useMetaKey ? event.ctrlKey : event.metaKey;
@@ -348,7 +350,7 @@ export function TerminalPane({
       });
 
     const handleMouseDown = (event: MouseEvent) => {
-      if (event.button !== 2) return;
+      if (!isContextClick(event)) return;
       const action = rightClickAction(event);
       if (action === "terminal") return;
       event.preventDefault();
@@ -374,8 +376,9 @@ export function TerminalPane({
       event.preventDefault();
       event.stopPropagation();
       if (action === "menu") {
-        if (openedWithKeyboard(event)) openMenuFromKeyboard();
-        else onMenuRef.current?.(pointAnchor(event));
+        const sentToProgram = lastKeyDown === "F10";
+        if (!openedWithKeyboard(event)) onMenuRef.current?.(pointAnchor(event));
+        else if (!sentToProgram) openMenuFromKeyboard();
       }
       if (action === "copy") copySelection();
       if (action === "paste") pasteClipboard();

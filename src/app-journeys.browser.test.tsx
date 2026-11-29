@@ -3199,7 +3199,9 @@ describe("complete app journeys with typed IPC fixtures", () => {
       ".terminal-visible .xterm-helper-textarea",
     )!;
     terminal.focus();
-    await userEvent.keyboard("{Shift>}{F10}{/Shift}");
+    const openMenu = () =>
+      terminal.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    openMenu();
     const menu = page.getByRole("menu", { name: "Terminal menu" });
     await expect.element(menu).toBeVisible();
     const item = (name: string) => menu.getByRole("menuitem", { name, exact: true });
@@ -3213,7 +3215,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
     await expect.element(menu).not.toBeInTheDocument();
     await expect.element(terminal).toHaveFocus();
 
-    await userEvent.keyboard("{Shift>}{F10}{/Shift}");
+    openMenu();
     await item("Find").click();
     await expect
       .element(page.getByRole("textbox", { name: "Find in terminal output" }))

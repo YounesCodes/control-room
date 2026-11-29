@@ -312,6 +312,67 @@ export async function typeNativeCommand(command: string, marker: string, timeout
     throw error;
   }
 }
+export async function nativeContextClick(
+  selector: string,
+  gesture: "right" | "shift+right" | "ctrl+left",
+  at: { text?: string } = {},
+) {
+  await focusNativeApp();
+  const point = await browser.execute(
+    (target, text) => {
+      const element = Array.from(document.querySelectorAll<HTMLElement>(target)).find(
+        (candidate) => !text || candidate.textContent?.trim() === text,
+      );
+      if (!element) throw new Error(`No native click target matches ${target}`);
+      const box = element.getBoundingClientRect();
+      return {
+        x: Math.round(box.left + Math.min(24, box.width / 2)),
+        y: Math.round(box.top + Math.min(24, box.height / 2)),
+        scale: devicePixelRatio,
+      };
+    },
+    selector,
+    at.text,
+  );
+  const shift = gesture === "shift+right";
+  if (windows) {
+    if (gesture === "ctrl+left") throw new Error("Ctrl+click opens menus only on macOS");
+    powershell("right-click", String((await runtime()).appPid), [
+      "-X",
+      String(Math.round(point.x * point.scale)),
+      "-Y",
+      String(Math.round(point.y * point.scale)),
+      ...(shift ? ["-Shift"] : []),
+    ]);
+  } else if (mac) {
+    const window = await browser.getWindowRect();
+    macNative(
+      "click",
+      String(Math.round(window.x + point.x)),
+      String(Math.round(window.y + point.y)),
+      gesture === "ctrl+left" ? "left" : "right",
+      ...(shift ? ["shift"] : gesture === "ctrl+left" ? ["control"] : []),
+    );
+  } else {
+    const id = execFileSync("xdotool", ["getactivewindow"], { encoding: "utf8" }).trim();
+    const held = shift ? "Shift_L" : gesture === "ctrl+left" ? "Control_L" : null;
+    execFileSync(
+      "xdotool",
+      [
+        "mousemove",
+        "--window",
+        id,
+        String(point.x),
+        String(point.y),
+        ...(held ? ["keydown", held] : []),
+        "click",
+        gesture === "ctrl+left" ? "1" : "3",
+        ...(held ? ["keyup", held] : []),
+      ],
+      { timeout: 5000 },
+    );
+  }
+}
 export async function selectTerminalWord(word: string) {
   const point = await browser.execute((expected) => {
     const row = Array.from(

@@ -116,6 +116,7 @@ import { detectHostCapabilities } from "./lib/host-capabilities";
 import {
   contextMenuAnchor,
   elementAnchor,
+  isContextClick,
   keepsNativeContextMenu,
   type ContextMenuAnchor,
 } from "./lib/context-menu";
@@ -634,7 +635,7 @@ export function App() {
   );
   const contextMenuTrigger = (target: ContextMenuTarget) => ({
     onMouseDown: (event: React.MouseEvent) => {
-      if (event.button === 2) event.preventDefault();
+      if (isContextClick(event)) event.preventDefault();
     },
     onContextMenu: (event: React.MouseEvent) => {
       event.preventDefault();
