@@ -387,6 +387,32 @@ describe("App Workspace behavior", () => {
     expect(api.closeSession).toHaveBeenCalledWith("session-workspace-0");
   });
 
+  it("leaves the selected tab alone when macOS Ctrl+click also sends a click", async () => {
+    const platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+    const hosts = [
+      connection("11111111-1111-4111-8111-111111111111", "Host A"),
+      connection("22222222-2222-4222-8222-222222222222", "Host B"),
+    ];
+    api.listConnections.mockResolvedValue(hosts);
+    api.workspaceState.mockResolvedValue(restoredState(hosts.map((host) => host.id)));
+    render(<App />);
+    await screen.findByTestId("terminal-workspace-1", undefined, { timeout: 5_000 });
+    fireEvent.click(tabMainButton("Host A"));
+    const isCurrent = (label: string) =>
+      tabMainButton(label).getAttribute("aria-current") === "page";
+
+    const ctrl = { button: 0, ctrlKey: true };
+    fireEvent.mouseDown(tabMainButton("Host B"), ctrl);
+    fireEvent.contextMenu(tabMainButton("Host B"), ctrl);
+    fireEvent.click(tabMainButton("Host B"), ctrl);
+    expect(screen.getByRole("menuitem", { name: "Duplicate" })).toBeTruthy();
+    expect(isCurrent("Host A")).toBe(true);
+
+    platform.mockRestore();
+    fireEvent.click(tabMainButton("Host B"), ctrl);
+    expect(isCurrent("Host B")).toBe(true);
+  });
+
   it("opens the same actions from a connection's row and its button", async () => {
     const user = userEvent.setup();
     const saved = connection("11111111-1111-4111-8111-111111111111", "Host A");

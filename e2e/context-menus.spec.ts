@@ -2,7 +2,7 @@ import "./isolation";
 import { $, $$, browser, expect } from "@wdio/globals";
 import { terminalContains } from "./helpers";
 import {
-  nativeContextClick,
+  nativeClick,
   nativeKey,
   openNativeShell,
   readClipboard,
@@ -40,7 +40,7 @@ describe("Native right-click menus", () => {
       const program =
         "var e=String.fromCharCode(27);process.stdin.setRawMode(true);process.stdout.write(e+'[?1000h'+e+'[?1006h\\r\\nMOUSE_READY\\r\\n');process.stdin.once('data',function(d){process.stdout.write(e+'[?1000l'+e+'[?1006l\\r\\nMOUSE_'+d.toString('hex')+'\\r\\n');process.exit(0)})";
       await typeNativeCommand(`node -e "${program}"`, "MOUSE_READY", 45_000);
-      await nativeContextClick(screen, gesture);
+      await nativeClick(screen, gesture);
       await expect($(menu)).toBeDisplayed();
       await closeMenu();
       await nativeKey("c");
@@ -52,13 +52,16 @@ describe("Native right-click menus", () => {
       const token = `MENU_COPY_${gesture === "ctrl+left" ? "CTRL" : "SHIFT"}`;
       await typeNativeCommand(`echo ${token}`, token);
       await selectTerminalWord(token);
-      await nativeContextClick(screen, gesture);
+      await nativeClick(screen, gesture);
       await expect(item("Copy")).toBeEnabled();
-      await item("Copy").click();
+      await nativeClick(`${menu} [role=menuitem]`, "left", "Copy");
       await browser.waitUntil(async () => readClipboard() === token, {
         timeoutMsg: "Copy from the menu did not update the OS clipboard",
       });
-      await expect($(".terminal-workspace-pane.active .xterm-helper-textarea")).toBeFocused();
+      const focused = () => browser.execute(() => document.activeElement?.className ?? "");
+      await browser.waitUntil(async () => (await focused()).includes("xterm-helper-textarea"), {
+        timeoutMsg: `Focus did not return to the terminal (focused: ${await focused()})`,
+      });
     });
   }
 
@@ -69,10 +72,7 @@ describe("Native right-click menus", () => {
       const labels = async () =>
         $$(".session-tabs .session-tab-wrap").map((tab) => tab.getAttribute("class"));
       const before = await labels();
-      await nativeContextClick(
-        ".session-tabs .session-tab-wrap:not(.active) .session-tab-main",
-        gesture,
-      );
+      await nativeClick(".session-tabs .session-tab-wrap:not(.active) .session-tab-main", gesture);
       await expect(item("Duplicate")).toBeDisplayed();
       expect(await labels()).toEqual(before);
       await expect($("[data-tab-dragging], .session-tab-wrap.dragging")).not.toExist();
@@ -81,11 +81,11 @@ describe("Native right-click menus", () => {
     });
   }
 
-  it("shows no browser menu and closes when the pointer goes elsewhere", async () => {
+  it("closes when the pointer goes elsewhere", async () => {
     await openNativeShell();
-    await nativeContextClick(screen, "shift+right");
+    await nativeClick(screen, "shift+right");
     await expect($(menu)).toBeDisplayed();
-    await $(".sidebar-top-heading").click();
+    await nativeClick(".sidebar-top-heading", "left");
     await $(".context-menu").waitForExist({ reverse: true });
   });
 });

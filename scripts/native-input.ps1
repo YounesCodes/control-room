@@ -1,8 +1,9 @@
 param(
-  [ValidateSet('clipboard-read','clipboard-write','key','focus','double-click','right-click','scale','resolution-read','resolution-modes','resolution-set','layout-read','layout-load','layout-set','layout-unload','italian-text')][string]$Action,
+  [ValidateSet('clipboard-read','clipboard-write','key','focus','double-click','click','scale','resolution-read','resolution-modes','resolution-set','layout-read','layout-load','layout-set','layout-unload','italian-text')][string]$Action,
   [string]$Value,
   [int]$X,
   [int]$Y,
+  [ValidateSet('left','right')][string]$Button = 'left',
   [switch]$Shift,
   [int]$ApplicationId,
   [string]$ParentLayout
@@ -134,16 +135,17 @@ switch ($Action) {
     if (![ControlRoomNativeInput]::SetCursorPos($point.X, $point.Y)) { throw 'Could not move the OS pointer' }
     foreach ($click in 1..2) { [ControlRoomNativeInput]::mouse_event(2,0,0,0,[UIntPtr]::Zero); [ControlRoomNativeInput]::mouse_event(4,0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 70 }
   }
-  'right-click' {
+  'click' {
     [void][ControlRoomNativeInput]::SetThreadDpiAwarenessContext([IntPtr](-4))
     $application = Get-Process -Id ([int]$Value)
     $point = [ControlRoomNativeInput+Point]::new(); $point.X = $X; $point.Y = $Y
     if (![ControlRoomNativeInput]::ClientToScreen($application.MainWindowHandle, [ref]$point)) { throw 'Client coordinates are unavailable' }
     if (![ControlRoomNativeInput]::SetCursorPos($point.X, $point.Y)) { throw 'Could not move the OS pointer' }
     if ($Shift) { [ControlRoomNativeInput]::keybd_event(0x10,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 40 }
+    $down, $up = if ($Button -eq 'right') { 8, 16 } else { 2, 4 }
     try {
-      [ControlRoomNativeInput]::mouse_event(8,0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 40
-      [ControlRoomNativeInput]::mouse_event(16,0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 40
+      [ControlRoomNativeInput]::mouse_event($down,0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 40
+      [ControlRoomNativeInput]::mouse_event($up,0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 40
     } finally {
       if ($Shift) { [ControlRoomNativeInput]::keybd_event(0x10,0,2,[UIntPtr]::Zero) }
     }

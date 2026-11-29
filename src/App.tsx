@@ -637,6 +637,9 @@ export function App() {
     onMouseDown: (event: React.MouseEvent) => {
       if (isContextClick(event)) event.preventDefault();
     },
+    onClickCapture: (event: React.MouseEvent) => {
+      if (isContextClick(event)) event.stopPropagation();
+    },
     onContextMenu: (event: React.MouseEvent) => {
       event.preventDefault();
       openContextMenu(target, contextMenuAnchor(event.nativeEvent, event.currentTarget));
