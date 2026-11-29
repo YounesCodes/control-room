@@ -30,6 +30,7 @@ Find nearby tests and existing implementation before changing a feature contract
 - For releases, create a GitHub draft release for the next `vX.Y.Z` tag and write its release notes in the draft body before pushing the tag. Keep the release as a draft. The tag workflow builds the app, copies the GitHub body into `latest.json`, verifies that the notes match, and publishes the release. Release notes do not need a file or commit in this repository.
 - Prefer self-explanatory layouts over instructional text; remove redundant labels and captions, but preserve concise explanations when they improve clarity or prevent mistakes.
 - Optimize for task clarity, predictable behavior, maintainability, and reliable agent workflows; prefer simpler solutions unless added complexity provides measurable value.
+- Always communicate in clear, simple, natural, and easy-to-understand prose across all responses, explanations, analyses, reports, and documentation; use straightforward wording, avoid unnecessary jargon and complex sentence structures, explain technical terms when needed, and simplify complex ideas without sacrificing accuracy, depth, or important details.
 
 ## UI/UX quality gates
 
