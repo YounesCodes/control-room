@@ -3193,6 +3193,91 @@ describe("complete app journeys with typed IPC fixtures", () => {
     writeText.mockRestore();
   });
 
+  it("drives the terminal menu by keyboard and returns focus to the terminal", async () => {
+    await mount();
+    const terminal = element.querySelector<HTMLElement>(
+      ".terminal-visible .xterm-helper-textarea",
+    )!;
+    terminal.focus();
+    await userEvent.keyboard("{Shift>}{F10}{/Shift}");
+    const menu = page.getByRole("menu", { name: "Terminal menu" });
+    await expect.element(menu).toBeVisible();
+    const item = (name: string) => menu.getByRole("menuitem", { name, exact: true });
+    await expect.element(item("Copy")).toBeDisabled();
+    await expect.element(item("Paste")).toHaveFocus();
+    await userEvent.keyboard("{End}");
+    await expect.element(item("Focus terminal")).toHaveFocus();
+    await userEvent.keyboard("{ArrowDown}");
+    await expect.element(item("Paste")).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(menu).not.toBeInTheDocument();
+    await expect.element(terminal).toHaveFocus();
+
+    await userEvent.keyboard("{Shift>}{F10}{/Shift}");
+    await item("Find").click();
+    await expect
+      .element(page.getByRole("textbox", { name: "Find in terminal output" }))
+      .toHaveFocus();
+  });
+
+  it("opens the split chooser in focus mode from the terminal menu", async () => {
+    await mount();
+    await userEvent.click(element.querySelector(".terminal-visible .xterm-screen")!, {
+      button: "right",
+      modifiers: ["Shift"],
+      position: { x: 200, y: 120 },
+    });
+    await page.getByRole("menuitem", { name: "Split down", exact: true }).click();
+    await expect.element(page.getByRole("button", { name: "Exit terminal focus" })).toBeVisible();
+    const chooser = page.getByRole("dialog", { name: "New terminal" });
+    await expect
+      .element(chooser.getByRole("button", { name: "Split down, top and bottom" }))
+      .toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("offers Copy for selected text and no browser menu elsewhere", async () => {
+    overrides.set("get_history", () => [
+      {
+        id: "history-a",
+        connectionId: "host-a",
+        sessionId: "old-session",
+        command: "printf safe",
+        cwd: "/",
+        startedAt: "2026-09-01T00:00:00Z",
+        finishedAt: null,
+        exitCode: 0,
+        shell: "bash",
+      },
+    ]);
+    await mount();
+    const nativeMenus: boolean[] = [];
+    const record = (event: MouseEvent) => nativeMenus.push(!event.defaultPrevented);
+    window.addEventListener("contextmenu", record);
+    try {
+      await userEvent.click(element.querySelector(".sidebar-heading")!, { button: "right" });
+      await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
+      await userEvent.click(
+        page.getByRole("textbox", { name: "Filter connections by name, group, or tag" }),
+        { button: "right" },
+      );
+      expect(nativeMenus).toEqual([false, true]);
+
+      await navigate("History");
+      await expect.poll(() => element.querySelector(".history-command")).toBeTruthy();
+      const command = element.querySelector<HTMLElement>(".history-command")!;
+      const copied: string[] = [];
+      const capture = () => copied.push(document.getSelection()!.toString());
+      document.addEventListener("copy", capture);
+      await userEvent.tripleClick(command);
+      await userEvent.click(command, { button: "right", position: { x: 12, y: 8 } });
+      await page.getByRole("menuitem", { name: "Copy", exact: true }).click();
+      document.removeEventListener("copy", capture);
+      expect(copied.map((text) => text.trim())).toEqual([command.textContent]);
+    } finally {
+      window.removeEventListener("contextmenu", record);
+    }
+  });
+
   it("opens and closes Find in terminal from the same toolbar button", async () => {
     await mount();
     const find = page.getByRole("button", { name: "Find in terminal" });

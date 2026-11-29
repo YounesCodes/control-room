@@ -38,6 +38,7 @@ describe("BoundedByteQueue", () => {
 describe("terminalRightClickAction", () => {
   const click = (overrides: Partial<Parameters<typeof terminalRightClickAction>[0]> = {}) => ({
     button: 2,
+    shiftKey: false,
     hasSelection: false,
     mouseTrackingMode: "none",
     isCodex: false,
@@ -70,10 +71,17 @@ describe("terminalRightClickAction", () => {
     );
   });
 
-  it("ignores anything that is not a right button", () => {
-    expect(terminalRightClickAction(click({ button: 0 }))).toBe("ignore");
-    expect(terminalRightClickAction(click({ button: 1 }))).toBe("ignore");
-    expect(terminalRightClickAction(click({ button: 0, hasSelection: true }))).toBe("ignore");
+  it("opens the menu with Shift, over copy, paste, and programs that read the mouse", () => {
+    expect(terminalRightClickAction(click({ shiftKey: true }))).toBe("menu");
+    expect(terminalRightClickAction(click({ shiftKey: true, hasSelection: true }))).toBe("menu");
+    expect(terminalRightClickAction(click({ shiftKey: true, mouseTrackingMode: "any" }))).toBe(
+      "menu",
+    );
+  });
+
+  it("opens the menu for requests that are not a right button", () => {
+    expect(terminalRightClickAction(click({ button: 0 }))).toBe("menu");
+    expect(terminalRightClickAction(click({ button: 0, hasSelection: true }))).toBe("menu");
   });
 
   it("says nothing about the webview menu", () => {

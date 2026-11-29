@@ -20,6 +20,7 @@ const featureSheetOwners: Record<string, RegExp> = {
   "./styles/features/terminal.css":
     /^(session-|new-terminal-menu$|terminal-(?!focus-mode|appearance|color))/,
   "./styles/features/scratchpad.css": /^scratchpad-/,
+  "./styles/features/context-menu.css": /^context-menu/,
   "./styles/features/systemd.css": /^systemd-(?!list-controls$)/,
   "./styles/features/logs.css": /^logs?-/,
   "./styles/features/history.css": /^history-/,

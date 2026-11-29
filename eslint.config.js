@@ -68,7 +68,7 @@ const noFocusTransitionOutsideSession = {
 };
 const pasteIconOnly = {
   selector:
-    "JSXOpeningElement[name.name='Clipboard']:not(JSXElement:has(> JSXOpeningElement:has(> JSXAttribute[name.name='aria-label'][value.value=/^Paste\\b/])) > JSXElement > JSXOpeningElement)",
+    "JSXOpeningElement[name.name='Clipboard']:not(JSXElement:has(> JSXOpeningElement:has(> JSXAttribute[name.name='aria-label'][value.value=/^Paste\\b/])) > JSXElement > JSXOpeningElement):not(ObjectExpression:has(> Property[key.name='label'][value.value=/^Paste\\b/]) > Property[key.name='icon'] > JSXElement > JSXOpeningElement)",
   message: "Use the Clipboard icon only as the direct icon of a control labelled Paste.",
 };
 const appSyntax = [

@@ -6,6 +6,7 @@
 @import "./styles/navigation.css";
 @import "./styles/features/terminal.css";
 @import "./styles/features/scratchpad.css";
+@import "./styles/features/context-menu.css";
 @import "./styles/pages.css";
 @import "./styles/features/systemd.css";
 @import "./styles/panels.css";

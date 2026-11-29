@@ -73,6 +73,7 @@ vi.mock("./components/TerminalPane", () => ({
       focus: () => undefined,
       copySelection: () => undefined,
       pasteClipboard: () => undefined,
+      selectAll: () => undefined,
       toggleSearch: () => undefined,
       pasteText: (text: string) => terminalInput.pasteText(workspace.id, text),
       bracketedPasteActive: () => terminalInput.bracketedPaste,

@@ -600,6 +600,56 @@ it("keeps a mouse-tracking program's selection when moving to Copy", async () =>
   expect(new TextDecoder().decode(session.writeSession.mock.calls[2][1])).toContain("\x1b[<35;");
 });
 
+it("opens the menu over a mouse-tracking program without sending it the click or key", async () => {
+  const read = vi.spyOn(navigator.clipboard, "readText").mockResolvedValue("unwanted");
+  const write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+  container = document.createElement("div");
+  container.style.height = "400px";
+  document.body.append(container);
+  root = createRoot(container);
+  const onMenu = vi.fn();
+  root.render(
+    <TerminalPane
+      platform="windows"
+      workspace={createRemoteWorkspace(connection())}
+      settings={settings}
+      visible
+      active
+      onActivate={() => undefined}
+      onSession={() => undefined}
+      onState={() => undefined}
+      onMenu={onMenu}
+    />,
+  );
+  await vi.waitFor(() => expect(session.output).not.toBeNull());
+  session.output!.onmessage!(
+    new TextEncoder().encode("\x1b[?1049h\x1b[?1000h\x1b[?1006hMENU_NEEDLE").buffer,
+  );
+  await expect.element(page.getByText("MENU_NEEDLE", { exact: true })).toBeVisible();
+  const screen = container.querySelector<HTMLElement>(".xterm-screen")!;
+  session.writeSession.mockClear();
+
+  await userEvent.click(screen, {
+    button: "right",
+    modifiers: ["Shift"],
+    position: { x: 100, y: 40 },
+  });
+  expect(onMenu).toHaveBeenCalledTimes(1);
+  expect(onMenu.mock.calls[0][0]).toMatchObject({ keyboard: false });
+
+  container.querySelector<HTMLElement>(".xterm-helper-textarea")!.focus();
+  await userEvent.keyboard("{Shift>}{F10}{/Shift}");
+  expect(onMenu.mock.calls[1][0]).toMatchObject({ keyboard: true });
+  expect(session.writeSession).not.toHaveBeenCalled();
+  expect(read).not.toHaveBeenCalled();
+  expect(write).not.toHaveBeenCalled();
+
+  await userEvent.click(screen, { button: "right", position: { x: 100, y: 40 } });
+  expect(
+    session.writeSession.mock.calls.map(([, data]) => new TextDecoder().decode(data)).join(""),
+  ).toContain("\x1b[<2;");
+});
+
 it("selects and pastes in Codex while preserving left clicks and wheel input", async () => {
   const read = vi.spyOn(navigator.clipboard, "readText").mockResolvedValue("first\nsecond");
   const write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();

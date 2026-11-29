@@ -450,7 +450,10 @@
         "find-none",
         "notice-error",
         "notice-ended",
-        "running-command"
+        "running-command",
+        "menu",
+        "menu-keyboard",
+        "tab-menu"
       ],
       "ready": ".app-shell",
       "prepare": {
@@ -487,6 +490,24 @@
             "name": "Find in terminal output",
             "fill": "panic"
           }
+        ],
+        "menu": [
+          {
+            "selector": ".terminal-visible .xterm-screen",
+            "contextMenu": { "modifiers": ["Shift"] }
+          }
+        ],
+        "menu-keyboard": [
+          {
+            "selector": ".terminal-visible .xterm-helper-textarea",
+            "press": "Shift+F10"
+          }
+        ],
+        "tab-menu": [
+          {
+            "selector": ".session-tab-wrap.active",
+            "contextMenu": {}
+          }
         ]
       },
       "settled": {
@@ -495,7 +516,10 @@
         "find-none": ".terminal-search",
         "notice-error": ".terminal-notice",
         "notice-ended": ".terminal-notice",
-        "running-command": ".session-tab-main[title^='htop · ']"
+        "running-command": ".session-tab-main[title^='htop · ']",
+        "menu": ".context-menu",
+        "menu-keyboard": ".context-menu button:focus",
+        "tab-menu": ".context-menu"
       }
     },
     "pages": {
