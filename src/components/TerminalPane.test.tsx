@@ -1014,13 +1014,13 @@ describe("TerminalPane sessions", () => {
       }
     });
 
-    it("leaves a context menu the keyboard raised alone", async () => {
+    it("replaces a context menu the keyboard raised without touching the clipboard", async () => {
       const container = await openTerminal();
 
       const menu = new MouseEvent("contextmenu", { button: 0, bubbles: true, cancelable: true });
       container.dispatchEvent(menu);
 
-      expect(menu.defaultPrevented).toBe(false);
+      expect(menu.defaultPrevented).toBe(true);
       expect(clipboard.readText).not.toHaveBeenCalled();
       expect(clipboard.writeText).not.toHaveBeenCalled();
     });

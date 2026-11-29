@@ -359,6 +359,89 @@ describe("App Workspace behavior", () => {
     expect(screen.getByTestId("terminal-workspace-1")).toBeTruthy();
   });
 
+  it("duplicates a tab and closes the others from its menu", async () => {
+    const user = userEvent.setup();
+    const hosts = [
+      connection("11111111-1111-4111-8111-111111111111", "Host A"),
+      connection("22222222-2222-4222-8222-222222222222", "Host B"),
+      connection("33333333-3333-4333-8333-333333333333", "Host C"),
+    ];
+    api.listConnections.mockResolvedValue(hosts);
+    api.workspaceState.mockResolvedValue(restoredState(hosts.map((host) => host.id)));
+    render(<App />);
+    await screen.findByTestId("terminal-workspace-2", undefined, { timeout: 5_000 });
+    fireEvent.click(ptyButton("workspace-0", "start"));
+
+    fireEvent.contextMenu(tabMainButton("Host B"), { button: 2 });
+    await user.click(screen.getByRole("menuitem", { name: "Duplicate" }));
+    await waitFor(() => expect(stripOrder()).toHaveLength(4));
+    expect(stripOrder().filter((label) => label?.startsWith("Host B"))).toHaveLength(2);
+
+    fireEvent.contextMenu(tabMainButton("Host C"), { button: 2 });
+    await user.click(screen.getByRole("menuitem", { name: "Close others" }));
+    const dialog = screen.getByRole("dialog", { name: "Close other terminals" });
+    expect(dialog.textContent).toContain("Close 3 other terminals");
+    expect(stripOrder()).toHaveLength(4);
+    await user.click(within(dialog).getByRole("button", { name: "Close other terminals" }));
+    await waitFor(() => expect(stripOrder()).toEqual(["Host C"]));
+    expect(api.closeSession).toHaveBeenCalledWith("session-workspace-0");
+  });
+
+  it("leaves the selected tab alone when macOS Ctrl+click also sends a click", async () => {
+    const platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+    const hosts = [
+      connection("11111111-1111-4111-8111-111111111111", "Host A"),
+      connection("22222222-2222-4222-8222-222222222222", "Host B"),
+    ];
+    api.listConnections.mockResolvedValue(hosts);
+    api.workspaceState.mockResolvedValue(restoredState(hosts.map((host) => host.id)));
+    render(<App />);
+    await screen.findByTestId("terminal-workspace-1", undefined, { timeout: 5_000 });
+    fireEvent.click(tabMainButton("Host A"));
+    const isCurrent = (label: string) =>
+      tabMainButton(label).getAttribute("aria-current") === "page";
+
+    const ctrl = { button: 0, ctrlKey: true };
+    fireEvent.mouseDown(tabMainButton("Host B"), ctrl);
+    fireEvent.contextMenu(tabMainButton("Host B"), ctrl);
+    fireEvent.click(tabMainButton("Host B"), ctrl);
+    expect(screen.getByRole("menuitem", { name: "Duplicate" })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("menu"));
+    expect(isCurrent("Host A")).toBe(true);
+
+    platform.mockRestore();
+    fireEvent.click(tabMainButton("Host B"), ctrl);
+    expect(isCurrent("Host B")).toBe(true);
+  });
+
+  it("opens the same actions from a connection's row and its button", async () => {
+    const user = userEvent.setup();
+    const saved = connection("11111111-1111-4111-8111-111111111111", "Host A");
+    api.listConnections.mockResolvedValue([saved]);
+    api.workspaceState.mockResolvedValue(restoredState([]));
+    render(<App />);
+    const button = await screen.findByLabelText("Open actions for Host A");
+    const labels = () => screen.getAllByRole("menuitem").map((item) => item.textContent);
+
+    await user.click(button);
+    const fromButton = labels();
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    await user.click(button);
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+
+    fireEvent.contextMenu(railEntry("Host A"), { button: 2 });
+    expect(labels()).toEqual(fromButton);
+    expect(fromButton).toEqual([
+      "Open",
+      "New terminal",
+      "Copy SSH destination",
+      "Edit connection",
+      "Delete connection",
+    ]);
+    fireEvent.pointerDown(document.body);
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  });
+
   it("discovers an edited target after an old target read finishes without restarting its terminal", async () => {
     const saved = connection("11111111-1111-4111-8111-111111111111", "Host A");
     api.listConnections.mockResolvedValue([saved]);

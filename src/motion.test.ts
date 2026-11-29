@@ -106,7 +106,7 @@ describe("motion guardrails", () => {
 
   it("opens anchored menus and panels with the shared popover entrance", () => {
     for (const selector of [
-      ".host-context-menu",
+      ".context-menu",
       ".session-tab-overflow-menu",
       ".terminal-target-menu",
       ".update-panel",

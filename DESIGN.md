@@ -198,6 +198,10 @@ clipboard, search, and list or graph navigation, and make them discoverable
 through tooltips or nearby hints. The full shortcut list belongs in
 `docs/src/content/docs/reference/keyboard-shortcuts.md`.
 
+Right-click menus gather one item's actions in the shared context menu, grouped
+by separators with destructive actions last. They supplement visible controls.
+Text fields keep the system editing menu, and empty areas show no menu.
+
 ## Accessibility
 
 - Maintain readable contrast for text, controls, focus rings, and status cues.

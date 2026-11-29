@@ -3,7 +3,7 @@ import "./isolation";
 import { $, browser, expect } from "@wdio/globals";
 import {
   addConnection,
-  connectionMenu,
+  chooseConnectionAction,
   feature,
   ipc,
   openConnectionDialog,
@@ -154,9 +154,8 @@ describe("Resizable panels in the native app", () => {
     await $("aria/Reset layout").click();
     await browser.waitUntil(async () => Object.keys((await saved()).panelSizes).length === 0);
     for (const name of ["Layout host A", "Layout host B"]) {
-      await connectionMenu(name);
-      await $("aria/Delete connection").click();
-      await $("button=Delete connection").click();
+      await chooseConnectionAction(name, "Delete connection");
+      await $(".modal").$("button=Delete connection").click();
     }
   });
 

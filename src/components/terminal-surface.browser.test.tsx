@@ -600,6 +600,75 @@ it("keeps a mouse-tracking program's selection when moving to Copy", async () =>
   expect(new TextDecoder().decode(session.writeSession.mock.calls[2][1])).toContain("\x1b[<35;");
 });
 
+it("opens the menu over a mouse-tracking program without sending it the click", async () => {
+  const read = vi.spyOn(navigator.clipboard, "readText").mockResolvedValue("unwanted");
+  const write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+  container = document.createElement("div");
+  container.style.height = "400px";
+  document.body.append(container);
+  root = createRoot(container);
+  const onMenu = vi.fn();
+  root.render(
+    <TerminalPane
+      platform="windows"
+      workspace={createRemoteWorkspace(connection())}
+      settings={settings}
+      visible
+      active
+      onActivate={() => undefined}
+      onSession={() => undefined}
+      onState={() => undefined}
+      onMenu={onMenu}
+    />,
+  );
+  await vi.waitFor(() => expect(session.output).not.toBeNull());
+  session.output!.onmessage!(
+    new TextEncoder().encode("\x1b[?1049h\x1b[?1000h\x1b[?1006hMENU_NEEDLE").buffer,
+  );
+  await expect.element(page.getByText("MENU_NEEDLE", { exact: true })).toBeVisible();
+  const screen = container.querySelector<HTMLElement>(".xterm-screen")!;
+  session.writeSession.mockClear();
+
+  await userEvent.click(screen, {
+    button: "right",
+    modifiers: ["Shift"],
+    position: { x: 100, y: 40 },
+  });
+  expect(onMenu).toHaveBeenCalledTimes(1);
+  expect(onMenu.mock.calls[0][0]).toMatchObject({ keyboard: false });
+
+  const platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+  const ctrlClick = { bubbles: true, cancelable: true, ctrlKey: true, clientX: 100, clientY: 40 };
+  const press = new MouseEvent("mousedown", ctrlClick);
+  screen.dispatchEvent(press);
+  screen.dispatchEvent(new MouseEvent("contextmenu", ctrlClick));
+  expect(press.defaultPrevented).toBe(true);
+  expect(onMenu.mock.calls[1][0]).toMatchObject({ left: 100, top: 40, keyboard: false });
+  platform.mockRestore();
+
+  const textarea = container.querySelector<HTMLElement>(".xterm-helper-textarea")!;
+  const menuKey = () =>
+    textarea.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+  menuKey();
+  expect(onMenu.mock.calls[2][0]).toMatchObject({ keyboard: true });
+  expect(session.writeSession).not.toHaveBeenCalled();
+  expect(read).not.toHaveBeenCalled();
+  expect(write).not.toHaveBeenCalled();
+
+  textarea.focus();
+  await userEvent.keyboard("{Shift>}{F10}{/Shift}");
+  menuKey();
+  expect(onMenu).toHaveBeenCalledTimes(3);
+  expect(session.writeSession.mock.calls.map(([, data]) => new TextDecoder().decode(data))).toEqual(
+    ["\x1b[21;2~"],
+  );
+
+  await userEvent.click(screen, { button: "right", position: { x: 100, y: 40 } });
+  expect(
+    session.writeSession.mock.calls.map(([, data]) => new TextDecoder().decode(data)).join(""),
+  ).toContain("\x1b[<2;");
+});
+
 it("selects and pastes in Codex while preserving left clicks and wheel input", async () => {
   const read = vi.spyOn(navigator.clipboard, "readText").mockResolvedValue("first\nsecond");
   const write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();

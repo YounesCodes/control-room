@@ -1,16 +1,17 @@
 export const MAX_PENDING_TERMINAL_INPUT_BYTES = 64 * 1024;
 
-type TerminalRightClickAction = "copy" | "paste" | "terminal" | "ignore";
+type TerminalRightClickAction = "copy" | "paste" | "terminal" | "menu";
 
 type TerminalRightClick = {
   button: number;
+  shiftKey: boolean;
   hasSelection: boolean;
   mouseTrackingMode: string;
   isCodex: boolean;
 };
 
 export function terminalRightClickAction(click: TerminalRightClick): TerminalRightClickAction {
-  if (click.button !== 2) return "ignore";
+  if (click.button !== 2 || click.shiftKey) return "menu";
   if (click.hasSelection) return "copy";
   if (click.isCodex || click.mouseTrackingMode === "none") return "paste";
   return "terminal";

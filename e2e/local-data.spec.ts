@@ -2,7 +2,7 @@ import "./isolation";
 import { $, $$, browser, expect } from "@wdio/globals";
 import {
   addConnection,
-  connectionMenu,
+  chooseConnectionAction,
   feature,
   ipc,
   openLocal,
@@ -127,9 +127,8 @@ describe("Local data in remote Workspaces", () => {
     await terminalCommand("echo UNRELATED_READY", "UNRELATED_READY");
     const localSession = (await runtime()).sessionIds.find((id) => !existingSessions.includes(id));
     expect(localSession).toBeDefined();
-    await connectionMenu("Deleted host");
-    await $("aria/Delete connection").click();
-    await $("button=Delete connection").click();
+    await chooseConnectionAction("Deleted host", "Delete connection");
+    await $(".modal").$("button=Delete connection").click();
     await expect($(".host-main*=Deleted host")).not.toExist();
     await expect($(".session-tab-main=Deleted host")).not.toExist();
     await terminalCommand("echo UNRELATED_SURVIVED", "UNRELATED_SURVIVED");

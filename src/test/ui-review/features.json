@@ -1119,6 +1119,30 @@
           "name": "Resize Connections panel"
         }
       ]
+    },
+    {
+      "name": "Right-click menus",
+      "docs": "terminal.mdx#right-click-menus",
+      "capture": [
+        {
+          "scenario": "terminal",
+          "states": ["menu", "menu-keyboard", "tab-menu"]
+        }
+      ],
+      "entryPoints": [
+        {
+          "kind": "menu",
+          "role": "menuitem",
+          "name": "Copy SSH destination",
+          "open": [
+            {
+              "role": "button",
+              "name": "Open actions for Example host",
+              "key": "Enter"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
