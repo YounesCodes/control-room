@@ -129,7 +129,7 @@ describe("Local data in remote Workspaces", () => {
     expect(localSession).toBeDefined();
     await connectionMenu("Deleted host");
     await $("aria/Delete connection").click();
-    await $("button=Delete connection").click();
+    await $(".modal").$("button=Delete connection").click();
     await expect($(".host-main*=Deleted host")).not.toExist();
     await expect($(".session-tab-main=Deleted host")).not.toExist();
     await terminalCommand("echo UNRELATED_SURVIVED", "UNRELATED_SURVIVED");

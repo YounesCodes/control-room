@@ -39,7 +39,7 @@ describe("Saved Connections through real SQLite", () => {
     expect(await ipc<SavedConnection[]>("list_connections")).toHaveLength(1);
     await connectionMenu("Renamed fixture");
     await $("aria/Delete connection").click();
-    await $("button=Delete connection").click();
+    await $(".modal").$("button=Delete connection").click();
     await expect($(".host-main")).not.toExist();
     await restartApp();
     expect(await ipc("list_connections")).toEqual([]);

@@ -156,7 +156,7 @@ describe("Resizable panels in the native app", () => {
     for (const name of ["Layout host A", "Layout host B"]) {
       await connectionMenu(name);
       await $("aria/Delete connection").click();
-      await $("button=Delete connection").click();
+      await $(".modal").$("button=Delete connection").click();
     }
   });
 
