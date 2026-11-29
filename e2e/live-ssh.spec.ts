@@ -2,7 +2,7 @@ import "./isolation";
 import { $, $$, browser, expect } from "@wdio/globals";
 import {
   addConnection,
-  connectionMenu,
+  chooseConnectionAction,
   feature,
   ipc,
   runtime,
@@ -73,8 +73,7 @@ describe("read-only Ubuntu SSH journeys with independent native processes", () =
 
   it("validates configured access and reads terminal output", async () => {
     await connect();
-    await connectionMenu("Live fixture");
-    await $("aria/Edit connection").click();
+    await chooseConnectionAction("Live fixture", "Edit connection");
     await $("button=Test structured access").click();
     await browser.waitUntil(async () => $("[role=dialog] [role=status]").isExisting(), {
       timeout: 30_000,

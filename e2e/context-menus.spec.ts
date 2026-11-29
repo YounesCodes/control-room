@@ -1,6 +1,6 @@
 import "./isolation";
 import { $, $$, browser, expect } from "@wdio/globals";
-import { terminalContains } from "./helpers";
+import { contextMenuClosed, terminalContains } from "./helpers";
 import {
   nativeClick,
   nativeKey,
@@ -22,7 +22,7 @@ const tabGestures = isMac ? (["right", "ctrl+left"] as const) : (["right"] as co
 
 async function closeMenu() {
   await nativeKey("escape");
-  await $(".context-menu").waitForExist({ reverse: true });
+  await contextMenuClosed();
 }
 
 describe("Native right-click menus", () => {
@@ -86,6 +86,6 @@ describe("Native right-click menus", () => {
     await nativeClick(screen, "shift+right");
     await expect($(menu)).toBeDisplayed();
     await nativeClick(".sidebar-top-heading", "left");
-    await $(".context-menu").waitForExist({ reverse: true });
+    await contextMenuClosed();
   });
 });
