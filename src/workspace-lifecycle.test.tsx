@@ -406,6 +406,7 @@ describe("App Workspace behavior", () => {
     fireEvent.contextMenu(tabMainButton("Host B"), ctrl);
     fireEvent.click(tabMainButton("Host B"), ctrl);
     expect(screen.getByRole("menuitem", { name: "Duplicate" })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("menu"));
     expect(isCurrent("Host A")).toBe(true);
 
     platform.mockRestore();

@@ -2829,7 +2829,7 @@ export function App() {
       data-compact={compactShell || undefined}
       onClickCapture={(event) => {
         // WebKit does not focus buttons on mouse clicks.
-        if (event.button === 0 && event.target instanceof Element) {
+        if (event.button === 0 && !isContextClick(event) && event.target instanceof Element) {
           event.target.closest("button")?.focus({ preventScroll: true });
         }
       }}
