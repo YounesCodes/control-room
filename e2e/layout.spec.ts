@@ -159,6 +159,23 @@ describe("Resizable panels in the native app", () => {
     }
   });
 
+  it("keeps sidebar rows centered between equal insets with the native scrollbars", async () => {
+    await addConnection("Inset host");
+    await openOfflineConnection("Inset host");
+    await feature("History");
+    const insets = await browser.execute(() =>
+      [".host-list .host-row", ".workspace-navigation .feature-nav button"].map((selector) => {
+        const row = document.querySelector(selector)!.getBoundingClientRect();
+        const list = document.querySelector(selector.split(" ")[0])!.getBoundingClientRect();
+        return { left: row.left - list.left, right: list.right - row.right };
+      }),
+    );
+    for (const { left, right } of insets) {
+      expect(Math.abs(left - 11)).toBeLessThanOrEqual(1);
+      expect(Math.abs(right - left)).toBeLessThanOrEqual(1);
+    }
+  });
+
   it("saves Hosts and Capabilities heights across native restarts and resets them", async () => {
     await setRestoreTerminals(true);
     await addConnection("Layout host");

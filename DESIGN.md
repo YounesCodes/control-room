@@ -44,8 +44,8 @@ Bound dense lists and detail pages so wide windows do not stretch their
 contents across the screen. Do not repeat a connection's identity in a second
 header or status rail.
 
-Restored windows have rounded corners and maximized or fullscreen windows are
-square.
+Restored windows have rounded corners and maximized, tiled, or fullscreen windows
+are square.
 
 On macOS, the native traffic lights overlay one continuous app bar with no
 system titlebar, and the same leading space stays reserved in every header that
