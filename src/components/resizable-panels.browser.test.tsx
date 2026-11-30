@@ -381,6 +381,33 @@ describe("resizable connection panels in Chromium", () => {
     },
   );
 
+  it.each([
+    { scrollbars: "overlay", width: 0 },
+    { scrollbars: "classic", width: 11 },
+  ])("insets sidebar rows equally with $scrollbars scrollbars", async ({ width }) => {
+    const style = document.createElement("style");
+    style.textContent = `.sidebar-sections *::-webkit-scrollbar { width: ${width}px; }`;
+    document.head.append(style);
+    try {
+      await page.viewport(960, 640);
+      mount();
+      const divider = page.getByRole("separator", { name: "Resize Connections panel" });
+      await expect.element(divider).toBeVisible();
+      for (const [list, row] of [
+        [".host-list", ".host-row"],
+        [".workspace-navigation", ".feature-nav button"],
+      ]) {
+        const scroller = document.querySelector<HTMLElement>(list)!;
+        const outer = scroller.getBoundingClientRect();
+        const inner = scroller.querySelector(row)!.getBoundingClientRect();
+        expect(inner.left - outer.left).toBeCloseTo(11, 1);
+        expect(outer.right - inner.right).toBeCloseTo(11, 1);
+      }
+    } finally {
+      style.remove();
+    }
+  });
+
   it("drags the Connections divider and supports limits, keyboard access, and reset", async () => {
     await page.viewport(960, 640);
     mount();

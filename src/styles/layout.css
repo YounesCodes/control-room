@@ -98,6 +98,8 @@ body:has(.resize-divider[aria-orientation="horizontal"].dragging) {
 
 .sidebar-sections {
   position: relative;
+  --sidebar-row-inset: 11px;
+  container-type: inline-size;
   display: grid;
   flex: 1;
   min-height: 0;
@@ -121,6 +123,12 @@ body:has(.resize-divider[aria-orientation="horizontal"].dragging) {
   .sidebar-sections > .workspace-navigation {
     padding-inline: 0;
     scrollbar-gutter: stable both-edges;
+  }
+
+  .sidebar-sections > .host-list > *,
+  .sidebar-sections > .workspace-navigation > * {
+    --reserved-gutters: calc(100cqw - 100%);
+    margin-inline: max(0px, var(--sidebar-row-inset) - var(--reserved-gutters) / 2);
   }
 }
 
