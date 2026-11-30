@@ -163,16 +163,33 @@ describe("Resizable panels in the native app", () => {
     await addConnection("Inset host");
     await openOfflineConnection("Inset host");
     await feature("History");
-    const insets = await browser.execute(() =>
-      [".host-list .host-row", ".workspace-navigation .feature-nav button"].map((selector) => {
-        const row = document.querySelector(selector)!.getBoundingClientRect();
-        const list = document.querySelector(selector.split(" ")[0])!.getBoundingClientRect();
-        return { left: row.left - list.left, right: list.right - row.right };
-      }),
-    );
-    for (const { left, right } of insets) {
-      expect(Math.abs(left - 11)).toBeLessThanOrEqual(1);
-      expect(Math.abs(right - left)).toBeLessThanOrEqual(1);
+    const insets = (overflow: boolean) =>
+      browser.execute(
+        (fill, rows) =>
+          rows.map(([listSelector, rowSelector]) => {
+            const list = document.querySelector<HTMLElement>(listSelector)!;
+            const filler = document.createElement("div");
+            filler.style.height = "3000px";
+            if (fill) list.append(filler);
+            const bounds = list.getBoundingClientRect();
+            const row = list.querySelector(rowSelector)!.getBoundingClientRect();
+            const overflows = list.scrollHeight > list.clientHeight;
+            filler.remove();
+            return {
+              overflows,
+              left: Math.round(row.left - bounds.left),
+              right: Math.round(bounds.right - row.right),
+            };
+          }),
+        overflow,
+        [
+          [".host-list", ".host-row"],
+          [".workspace-navigation", ".feature-nav button"],
+        ],
+      );
+    for (const overflow of [false, true]) {
+      const centered = { overflows: overflow, left: 11, right: 11 };
+      expect(await insets(overflow)).toEqual([centered, centered]);
     }
   });
 
