@@ -547,7 +547,8 @@
 }
 
 .sidebar-empty {
-  margin: 28px 12px;
+  margin-block: 28px;
+  padding-inline: 12px;
   color: var(--text-faint);
   font-size: 12.5px;
   text-align: center;

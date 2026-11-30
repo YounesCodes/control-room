@@ -515,7 +515,7 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
     case "get_workspace_state":
       result = workspace;
       break;
-    case "window_compositing":
+    case "window_corners_rounded":
       result = false;
       break;
     case "current_app_version":
