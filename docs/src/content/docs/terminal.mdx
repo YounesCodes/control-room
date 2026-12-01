@@ -3,34 +3,20 @@ title: Terminals and tabs
 description: Open SSH and local terminals in tabs and split panes.
 ---
 
-import terminalMenuScreenshot from "../../assets/screenshots/new-terminal-menu.png";
 import DemoVideo from "../../components/DemoVideo.astro";
-import splitPanesDemo from "../../assets/videos/split-panes.mp4";
+import splitPanes from "../../assets/videos/split-panes.mp4";
 import splitPanesPoster from "../../assets/videos/split-panes-poster.png";
 
 Each tab holds a terminal on a saved host or a [local shell](/control-room/local-terminals/). Opening the same host twice gives you two separate sessions.
 
-<figure class="docs-screenshot">
-  <a href={terminalMenuScreenshot.src} target="_blank" rel="noreferrer">
-    <img
-      src={terminalMenuScreenshot.src}
-      alt="The New terminal menu open below the plus button, listing saved connections and local shells."
-    />
-  </a>
-</figure>
-
-To get your tabs and split groups back after a restart, turn on **Reopen terminals from the last app session** in [Settings](/control-room/reference/settings/#terminal). It is off by default. Reopened tabs start new sessions, and old terminal output is not kept.
-
-A tab can show the program running in it, such as `vim` or `npm`. Names you type yourself never change. Turn this off in [Settings](/control-room/reference/settings/#terminal).
+To get your tabs and split groups back after a restart, turn on **Reopen terminals from the last app session** in [Settings](/control-room/reference/settings/#terminal). Reopened tabs start new sessions, and old terminal output is not kept.
 
 ## Split panes
 
-One tab can hold several terminals side by side, and a group can mix hosts and local shells. Splits are made in focus mode, which gives the terminal the whole window.
+In focus mode, one tab can hold several terminals side by side. A group can mix hosts and local shells.
 
 <DemoVideo
-  src={splitPanesDemo}
+  src={splitPanes}
   poster={splitPanesPoster}
-  width={1440}
-  height={900}
-  label="Selecting Focus terminal, then using New terminal with Split right and Split down to arrange three terminals in one group."
+  label="Turning on focus mode, then using Split right and Split down to put two hosts and a local Git Bash terminal in one group."
 />

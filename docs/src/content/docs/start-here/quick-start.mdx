@@ -4,21 +4,17 @@ description: Install the app and open your first SSH host.
 ---
 
 import DemoVideo from "../../../components/DemoVideo.astro";
-import addConnectionDemo from "../../../assets/videos/add-connection.mp4";
+import addConnection from "../../../assets/videos/add-connection.mp4";
 import addConnectionPoster from "../../../assets/videos/add-connection-poster.png";
 
 1. [Install Control Room](/control-room/start-here/installation/).
-2. Select **Add connection** at the bottom of the sidebar.
-3. Type a name, the host's address, and your username. Leave **Port** and **Private key** empty unless your SSH setup needs them.
-4. Select **Test structured access**. It checks that Control Room can sign in with an SSH key or ssh-agent, without a password prompt. The host views, such as **Systemd** and **Ports**, need that. The terminal still works with a password.
-5. Select **Add connection** to save the host.
+2. Select **Add connection**.
+3. Type a name, the host's address or its name in `~/.ssh/config`, and your username. Leave **Port** and **Private key** empty unless your SSH setup needs them.
+4. Select **Test structured access** to check that Control Room can sign in without a password. The terminal works with a password, but views such as **Systemd** and **Ports** need an SSH key or ssh-agent.
+5. Save the connection, then select it in the sidebar to open a terminal.
 
 <DemoVideo
-  src={addConnectionDemo}
+  src={addConnection}
   poster={addConnectionPoster}
-  width={1440}
-  height={900}
-  label="Selecting Add connection, typing a name, address, and username, then selecting Test structured access, which reports that SSH works without a password."
+  label="Adding a connection named worker-01, testing that SSH works without a password, saving it, and opening its terminal."
 />
-
-Select the host in the sidebar to open a terminal. Then pick a view under it, such as **Systemd** for services or **Ports** for open ports.

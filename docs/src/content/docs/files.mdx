@@ -3,33 +3,26 @@ title: Files
 description: Browse a host's files and copy them to and from your computer.
 ---
 
-import filesScreenshot from "../../assets/screenshots/file-transfers.png";
+import DemoVideo from "../../components/DemoVideo.astro";
+import files from "../../assets/videos/files.mp4";
+import filesPoster from "../../assets/videos/files-poster.png";
 
-**Files** browses a host's files and copies them between the host and your computer. It works on Linux, macOS, and Windows hosts.
+Browse a host's files, and copy them between the host and your computer.
 
-<figure class="docs-screenshot">
-  <a href={filesScreenshot.src} target="_blank" rel="noreferrer">
-    <img
-      src={filesScreenshot.src}
-      alt="Files open on an example host, listing a folder's contents with the transfer queue below."
-    />
-  </a>
-</figure>
+<DemoVideo
+  src={files}
+  poster={filesPoster}
+  label="Opening Files on a host, dropping backup.sql.gz into the open folder, and the upload finishing."
+/>
 
-## What the host needs
-
-Files uses SFTP over your saved connection. The host must have SFTP turned on and accept an SSH key or ssh-agent login. Files uses the SSH account's own permissions and never uses sudo.
-
-On Windows hosts, a path such as `/C:/Users/Lee` means `C:\Users\Lee`.
+Files uses SFTP with your SSH account's own permissions. It never uses sudo.
 
 ## Uploads
 
-You can upload one or more files into the open folder. Files dropped on a host terminal go to the account's home folder.
+Upload files into the open folder. Files dropped on a host terminal go to the account's home folder. If a file with the same name is already there, the transfer waits until you choose to replace it or keep it.
 
-If a file with the same name is already there, the transfer waits until you choose to replace it or keep it.
+On Windows hosts, a path such as `/C:/Users/Lee` means `C:\Users\Lee`.
 
 ## Downloads
 
-You can download single files or whole folders. Folder downloads include subfolders, empty folders, and hidden files. They skip symbolic links and special files.
-
-If your computer already has something with the folder's name in that place, choose another place to save it.
+Download single files or whole folders. Folder downloads include hidden files and empty folders, but skip symbolic links and special files. If your computer already has something with that name in the place you chose, choose another place.

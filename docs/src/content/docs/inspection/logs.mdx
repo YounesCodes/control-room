@@ -4,29 +4,27 @@ description: Read recent service or container logs and follow new lines.
 ---
 
 import DemoVideo from "../../../components/DemoVideo.astro";
-import logsDemo from "../../../assets/videos/logs.mp4";
+import logs from "../../../assets/videos/logs.mp4";
 import logsPoster from "../../../assets/videos/logs-poster.png";
 
-**Logs** reads recent lines from a service or container, and can keep following new ones. On Linux it starts with the full system journal. Type in **Journal** to pick one unit, or switch **Source** to **Docker** to find a container by name, ID, or image.
-
-**Time range** reads an older stretch of logs, from a preset or your own start and end times. Times use your computer's time zone. A range shows up to the newest 10,000 matching lines and does not follow new ones.
+**Logs** reads recent lines from a service or container, and can keep following new ones. On Linux it starts with the full system journal.
 
 <DemoVideo
-  src={logsDemo}
+  src={logs}
   poster={logsPoster}
-  width={1440}
-  height={900}
-  label="Selecting Start to load a service log, switching between the Warnings, Errors, and All filters, then searching for batch 4813."
+  label="Opening a container's logs and selecting Start, showing only the errors, then searching all lines for login."
 />
 
-The **Warnings** and **Errors** filters find lines by words such as `warning`, `error`, or `failed`, or by a level written in the line, such as `level=error`.
+**Warnings** and **Errors** find lines by words such as `warning` or `failed`, or by a level written in the line, such as `level=error`.
 
-The view keeps the newest 10,000 lines. Logs are never saved. Closing the view stops the stream.
+**Time range** reads an older stretch of logs, in your computer's time zone. It does not follow new lines.
+
+The view keeps the newest 10,000 lines. Logs are never saved.
 
 ## Where logs come from
 
-- **Linux.** Services come from the systemd journal (`journalctl`). Containers come from `docker logs`.
+- **Linux.** Services come from the systemd journal. Containers come from `docker logs`.
 - **Windows.** Container logs only. Windows event logs are not shown.
-- **macOS.** Choose **Unified log** for the system log, or pick a launchd service.
+- **macOS.** **Unified log** shows the system log or one launchd service.
 
 If the account can't read the journal, use **Retry with sudo**, or add the account to the `systemd-journal` group on the host.

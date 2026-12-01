@@ -3,8 +3,6 @@ title: Security and storage
 description: What Control Room can change on a host, and what it saves on your computer.
 ---
 
-Control Room uses the OpenSSH client on your computer. Commands you type in a terminal run with your SSH account's permissions, like in any SSH client.
-
 ## Host views only read
 
 Systemd, Ports, Docker, and Logs only read from the host. They never edit files, change firewall rules, or start or stop services and containers.
@@ -23,13 +21,9 @@ Some views offer a one-time **Retry with sudo** that asks for your sudo password
 
 If a container terminal needs sudo to reach Docker, sudo asks for your password inside that terminal. Control Room never sees it.
 
-## Administrator terminals
-
-Administrator terminals on Windows use Windows sudo in **Inline** mode, and Windows asks you to confirm each one. Inline mode lets Control Room type into the administrator shell. Commands there can change your Windows computer, so turn it on only if you trust the programs running under your account.
-
 ## Stored locally
 
-Control Room keeps one database file on your computer. It holds your connections, groups and tags, settings, tab layout, Scratchpad notes, saved details about each host, and command history if you turned it on.
+Control Room keeps one database file on your computer. It holds your connections, settings, notes, details about each host, and command history if you turned it on.
 
 | Computer | Database file                                                           |
 | -------- | ----------------------------------------------------------------------- |
@@ -37,8 +31,8 @@ Control Room keeps one database file on your computer. It holds your connections
 | Linux    | `~/.local/share/app.controlroom.desktop/control-room.db`                |
 | macOS    | `~/Library/Application Support/app.controlroom.desktop/control-room.db` |
 
-The database is not encrypted. Don't put passwords or keys in notes, and keep in mind that saved commands can contain them.
+The database is not encrypted. Don't put passwords or keys in notes.
 
 ## Never stored
 
-Control Room never saves SSH or sudo passwords, the contents of your private keys, terminal output, or logs. It can save the path to a key, but the key stays where it is.
+Control Room never saves SSH or sudo passwords, the contents of your private keys, terminal output, or logs. It can save the path to a key, but never copies the key.

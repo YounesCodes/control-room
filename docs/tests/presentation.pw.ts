@@ -172,9 +172,14 @@ for (const motion of ["no-preference", "reduce"] as const) {
     await expect
       .poll(() => video.evaluate((element: HTMLVideoElement) => element.paused))
       .toBe(motion === "reduce");
-    expect(await video.evaluate((element: HTMLVideoElement) => element.controls)).toBe(
-      motion === "reduce",
-    );
+    const toggle = page.locator(".docs-demo-toggle");
+    const [first, second] = motion === "reduce" ? ["Play", "Pause"] : ["Pause", "Play"];
+    await expect(toggle).toHaveAccessibleName(`${first} video`);
+    await toggle.click();
+    await expect(toggle).toHaveAccessibleName(`${second} video`);
+    await expect
+      .poll(() => video.evaluate((element: HTMLVideoElement) => element.paused))
+      .toBe(motion !== "reduce");
   });
 }
 

@@ -1,37 +1,30 @@
 ---
 title: Connections
-description: Save SSH hosts and choose how to connect.
+description: How Control Room signs in, and how to choose a shell on Windows and Mac hosts.
 ---
 
-import shellPickerScreenshot from "../../assets/screenshots/shell-picker.png";
+import DemoVideo from "../../components/DemoVideo.astro";
+import shellPicker from "../../assets/videos/shell-picker.mp4";
+import shellPickerPoster from "../../assets/videos/shell-picker-poster.png";
 
-A connection saves a host's SSH address and username, and optionally a port and a private key. The address can also be a host name from your `~/.ssh/config`. Control Room uses the key where it is and never copies it.
+A connection is a saved host. Control Room uses the OpenSSH client on your computer, so your keys, `~/.ssh/config`, and ssh-agent work as usual. To add one, see [Quick start](/control-room/start-here/quick-start/).
 
-**Test structured access** checks that the host views can sign in without a password prompt.
-
-Control Room uses the OpenSSH client on your computer, so your keys, `~/.ssh/config`, and ssh-agent work as usual. On Linux and macOS, the host views share one SSH connection and close it after a minute of no use. This replaces any `ControlMaster` setting in your SSH config for those views. Terminals always open their own connection.
-
-If you change the address, username, port, or key, Control Room forgets what it learned about the old host. Open terminals stay connected until you reconnect.
+On Linux and macOS, the host views share one SSH connection, which closes after a minute of no use. For those views, this replaces any `ControlMaster` setting in your SSH config. Terminals always open their own connection.
 
 ## Windows and Mac hosts
 
-On Windows and Mac hosts, you choose a shell before the terminal opens.
+On these hosts, you choose a shell before the terminal opens.
 
-<figure class="docs-screenshot">
-  <a href={shellPickerScreenshot.src} target="_blank" rel="noreferrer">
-    <img
-      src={shellPickerScreenshot.src}
-      alt="The Connect to Example host dialog for a Mac host, listing zsh and Bash with a Connect button."
-    />
-  </a>
-</figure>
+<DemoVideo
+  src={shellPicker}
+  poster={shellPickerPoster}
+  label="Selecting the host win-build, choosing Windows PowerShell from its shells, and running a command in it."
+/>
 
-- **Windows** lists Windows PowerShell, Command Prompt, PowerShell 7, Git Bash, other shells it finds, your Windows Terminal profiles, and each WSL distribution.
+- **Windows** lists PowerShell, Command Prompt, Git Bash, your Windows Terminal profiles, and each WSL distribution.
 - **macOS** lists zsh, Bash, and fish if it is installed.
 
-Listing the shells needs an SSH key or ssh-agent login. Control Room remembers the list and the shell you picked.
-
-The host views always read the host itself. A WSL terminal on a Windows host still shows Windows services and ports.
+## Views on each host
 
 | Host    | Views                                                       |
 | ------- | ----------------------------------------------------------- |
@@ -39,10 +32,8 @@ The host views always read the host itself. A WSL terminal on a Windows host sti
 | macOS   | Terminal, Files, Docker, Services, Logs, Ports, History     |
 | Windows | Terminal, Files, Docker, Services, Logs (containers), Ports |
 
+The views always read the host itself. A WSL terminal on a Windows host still shows Windows services and ports.
+
 ## Groups, tags, and deleting
 
-Put a host in a group and give it up to five tags. Groups and tags are saved only on your computer.
-
-**Delete connection** also closes that host's tabs and deletes its saved command history.
-
-If a connection fails, see [Troubleshooting](/control-room/help/troubleshooting/).
+Groups and tags are saved only on your computer. **Delete connection** also closes that host's tabs and deletes its saved command history.

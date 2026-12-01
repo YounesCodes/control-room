@@ -3,36 +3,107 @@ interface Props {
   src: string;
   poster: ImageMetadata;
   label: string;
-  width: number;
-  height: number;
 }
 
-const { src, poster, label, width, height } = Astro.props;
+const { src, poster, label } = Astro.props;
 ---
 
 <figure class="docs-screenshot docs-demo">
   <video
     src={src}
     poster={poster.src}
-    width={width}
-    height={height}
+    width={poster.width}
+    height={poster.height}
     aria-label={label}
-    autoplay
     loop
     muted
     playsinline
-    preload="auto"></video>
+    preload="metadata"></video>
+  <button type="button" class="docs-demo-toggle" aria-label="Pause video">
+    <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
+      <path class="pause" d="M4 3h3v10H4zM9 3h3v10H9z"></path>
+      <path class="play" d="M4.5 2.5 13 8l-8.5 5.5z"></path>
+    </svg>
+  </button>
 </figure>
+
+<style>
+  .docs-demo {
+    position: relative;
+  }
+  .docs-demo-toggle {
+    position: absolute;
+    inset-inline-end: 0.625rem;
+    bottom: 0.625rem;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 1px solid #4b4b49;
+    border-radius: 6px;
+    background: rgb(17 17 16 / 85%);
+    color: #f2f2ee;
+    cursor: pointer;
+    opacity: 0.55;
+  }
+  .docs-demo:hover .docs-demo-toggle,
+  .docs-demo-toggle:focus-visible,
+  .docs-demo[data-paused] .docs-demo-toggle {
+    opacity: 1;
+  }
+  .docs-demo-toggle:focus-visible {
+    outline: 2px solid #f2f2ee;
+    outline-offset: 2px;
+  }
+  .play,
+  [data-paused] .pause {
+    display: none;
+  }
+  [data-paused] .play {
+    display: block;
+  }
+</style>
 
 <script>
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const applyMotionPreference = () => {
-    for (const video of document.querySelectorAll<HTMLVideoElement>(".docs-demo video")) {
-      video.controls = reducedMotion.matches;
-      if (reducedMotion.matches) video.pause();
-      else void video.play().catch(() => {});
-    }
+  const stopped = new WeakSet<HTMLVideoElement>();
+  const visible = new WeakSet<HTMLVideoElement>();
+  const demos = [...document.querySelectorAll<HTMLElement>(".docs-demo")];
+  const update = (video: HTMLVideoElement) => {
+    if (visible.has(video) && !stopped.has(video)) void video.play().catch(() => {});
+    else video.pause();
   };
-  applyMotionPreference();
-  reducedMotion.addEventListener("change", applyMotionPreference);
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const { target, isIntersecting } of entries) {
+        const video = target as HTMLVideoElement;
+        if (isIntersecting) visible.add(video);
+        else visible.delete(video);
+        update(video);
+      }
+    },
+    { threshold: 0.35 },
+  );
+  const setStopped = (demo: HTMLElement, stop: boolean) => {
+    const video = demo.querySelector("video")!;
+    if (stop) stopped.add(video);
+    else stopped.delete(video);
+    demo.toggleAttribute("data-paused", stop);
+    demo
+      .querySelector("button")!
+      .setAttribute("aria-label", stop ? "Play video" : "Pause video");
+    update(video);
+  };
+  for (const demo of demos) {
+    const video = demo.querySelector("video")!;
+    demo
+      .querySelector("button")!
+      .addEventListener("click", () => setStopped(demo, !stopped.has(video)));
+    setStopped(demo, reducedMotion.matches);
+    observer.observe(video);
+  }
+  reducedMotion.addEventListener("change", () => {
+    for (const demo of demos) setStopped(demo, reducedMotion.matches);
+  });
 </script>

@@ -3,26 +3,25 @@ title: Docker
 description: See a host's containers and open a shell in one.
 ---
 
-import dockerScreenshot from "../../../assets/screenshots/docker.png";
+import DemoVideo from "../../../components/DemoVideo.astro";
+import docker from "../../../assets/videos/docker.mp4";
+import dockerPoster from "../../../assets/videos/docker-poster.png";
 
-**Docker** shows every container on the host, including stopped ones. Containers from the same Docker Compose project are grouped together.
+**Docker** shows every container on the host, including stopped ones, grouped by Docker Compose project.
 
-<figure class="docs-screenshot">
-  <a href={dockerScreenshot.src} target="_blank" rel="noreferrer">
-    <img
-      src={dockerScreenshot.src}
-      alt="The Docker graph with containers grouped by Compose project and one container's details open."
-    />
-  </a>
-</figure>
+<DemoVideo
+  src={docker}
+  poster={dockerPoster}
+  label="Selecting the db container, opening a terminal inside it, and running a query with psql."
+/>
 
-Each container shows its state, health, image, ports, networks, and mounts, with links to its [ports](/control-room/inspection/ports/) and [logs](/control-room/inspection/logs/). **Open terminal** opens a shell inside a running container. Closing the tab ends the shell, not the container.
+**Open terminal** opens a shell inside a running container. Closing the tab ends the shell, not the container.
 
 The view does not show environment variables or where mounts come from on the host.
 
 ## Access
 
-The SSH account needs access to Docker on the host. On Linux, if Docker needs sudo, the view can offer a [sudo retry](/control-room/reference/security/#sudo).
+The SSH account needs access to Docker. On Linux, if Docker needs sudo, the view can offer a [sudo retry](/control-room/reference/security/#sudo).
 
-- **Windows hosts.** Docker must already be running, and `docker.exe` must be installed. Docker that runs only inside WSL is not shown.
-- **Mac hosts.** The view uses the SSH account's current Docker context and shows which one. A context can point to another computer. Then you see that computer's containers.
+- **Windows hosts.** `docker.exe` must be installed and Docker must be running. Docker that runs only inside WSL is not shown.
+- **Mac hosts.** The view uses the SSH account's current Docker context. A context can point to another computer. Then you see that computer's containers.

@@ -4,7 +4,9 @@ description: Connect to Linux, Windows, and macOS hosts over SSH, and see what i
 ---
 
 import { LinkButton } from "@astrojs/starlight/components";
-import homeScreenshot from "../../assets/screenshots/terminal.png";
+import DemoVideo from "../../components/DemoVideo.astro";
+import tour from "../../assets/videos/tour.mp4";
+import tourPoster from "../../assets/videos/tour-poster.png";
 
 <div class="docs-home">
 
@@ -27,22 +29,18 @@ import homeScreenshot from "../../assets/screenshots/terminal.png";
 
 </div>
 
-<figure class="docs-screenshot docs-home-screenshot">
-  <a href={homeScreenshot.src} target="_blank" rel="noreferrer">
-    <img
-      src={homeScreenshot.src}
-      alt="Control Room with saved hosts in the sidebar and a terminal open on one of them."
-    />
-  </a>
-</figure>
+<DemoVideo
+  src={tour}
+  poster={tourPoster}
+  label="Connecting to a host and opening htop, then looking at an open port, the host's containers, and the errors in its logs."
+/>
 
 ## What you can do
 
-- Save a host once, then open it by name.
 - Open SSH and [local terminals](/control-room/local-terminals/) in tabs or side by side.
+- See a host's [services](/control-room/inspection/services/), [ports](/control-room/inspection/ports/), [containers](/control-room/inspection/docker/), and [logs](/control-room/inspection/logs/). These views never change the host.
 - [Copy files](/control-room/files/) to and from a host.
-- See a host's services, ports, Docker containers, and logs. These views only read. They never change the host.
 
-Control Room runs on Windows 11 and Ubuntu 24.04. A macOS preview is in testing.
+Control Room runs on Windows 11. Linux and macOS are in preview.
 
 </div>

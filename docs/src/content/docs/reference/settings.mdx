@@ -4,7 +4,9 @@ description: Change terminal appearance, local shells, host metrics, logs, and u
 ---
 
 import settingsScreenshot from "../../../assets/screenshots/settings.png";
-import metricsScreenshot from "../../../assets/screenshots/live-metrics.png";
+import DemoVideo from "../../../components/DemoVideo.astro";
+import metrics from "../../../assets/videos/metrics.mp4";
+import metricsPoster from "../../../assets/videos/metrics-poster.png";
 
 Changes apply when you select **Save settings**.
 
@@ -19,43 +21,36 @@ Changes apply when you select **Save settings**.
 
 ## Terminal
 
-**Appearance** sets the font, text size, colors, and how many lines each terminal keeps.
+On Windows, **Font family** can search free monospace fonts and install one for your account, without administrator access. On Linux, type the name of a font you already installed.
 
-On Windows, **Font family** can search free monospace fonts. **Install and use** installs one for your account, without administrator access. On Linux, type the name of a font you already installed.
-
-**Tabs & naming** controls whether a tab shows the program running in it, such as `vim` or `npm run dev`, and whether **Reopen terminals from the last app session** brings back your tabs and split groups after a restart. Reopening is off by default.
+**Tabs & naming** sets whether a tab shows the program running in it, such as `vim`, and whether your tabs come back after a restart. Reopening is off by default.
 
 ## Local terminals
 
-**Local shells** sets which shells the **New terminal** menu offers.
-
-Turn on **Local Terminal Mode** to open your **Default local terminal** in focus mode every time Control Room starts.
+**Local shells** sets which shells the **New terminal** menu offers. **Local Terminal Mode** opens your default one in focus mode every time Control Room starts.
 
 ## Host metrics
 
-**Show host metrics in header** shows CPU, RAM, GPU, and disk activity for the current host in the title bar. It is off by default. You choose which readings to show and how often they refresh.
+**Show host metrics in header** shows CPU, RAM, GPU, and disk activity for the current host. It is off by default.
 
-<figure class="docs-screenshot">
-  <a href={metricsScreenshot.src} target="_blank" rel="noreferrer">
-    <img
-      src={metricsScreenshot.src}
-      alt="Host metrics in the title bar with the details panel open, showing CPU, RAM, GPU, and disk charts."
-    />
-  </a>
-</figure>
+<DemoVideo
+  src={metrics}
+  poster={metricsPoster}
+  label="Opening the host metrics panel from the title bar and switching its charts from 2 to 10 minutes."
+/>
 
-Charts cover the last 1, 2, or 10 minutes and are kept only while the app is open. Readings pause while Settings or focus mode is open, or the window is hidden.
+Readings pause while Settings or focus mode is open, or the window is hidden. They are kept only while the app is open.
 
 GPU readings need performance counters on Windows, or `nvidia-smi` or an AMD driver on Linux. Mac hosts show CPU, RAM, and uptime only. A reading that isn't available shows a dash.
 
 ## Logs & History
 
-Choose how many log lines load by default. The History switch turns command saving on or off for every host. Turning it off keeps the commands already saved. See [Command history](/control-room/tools/history/).
+Choose how many log lines load by default. The History switch turns [command saving](/control-room/tools/history/) on or off for every host and keeps the commands already saved.
 
 ## Connections & Permissions
 
-**Elevated commands** lets the host views use sudo without a password, on every host or on one host. See [Security](/control-room/reference/security/#sudo).
+**Elevated commands** lets the host views use [sudo](/control-room/reference/security/#sudo) without a password, on every host or on one host.
 
 ## App & Diagnostics
 
-This shows the app version, update options, and the SSH setup Control Room found: which `ssh` it uses, your SSH config file, and whether ssh-agent has a key. See [Updates](/control-room/start-here/installation/#updates).
+Shows the app version, [updates](/control-room/start-here/installation/#updates), and the SSH setup Control Room found: which `ssh` it uses, your SSH config file, and whether ssh-agent has a key.

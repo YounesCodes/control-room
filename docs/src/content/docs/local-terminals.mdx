@@ -1,0 +1,39 @@
+---
+title: Local terminals
+description: Open shells on your own computer in tabs and splits.
+---
+
+import terminalMenu from "../../assets/screenshots/new-terminal-menu.png";
+
+A local terminal runs a shell on your own computer instead of on a host.
+
+<figure class="docs-screenshot">
+  <a href={terminalMenu.src} target="_blank" rel="noreferrer">
+    <img
+      src={terminalMenu.src}
+      alt="The New terminal menu, listing saved connections, then PowerShell 7, Command Prompt, Git Bash, and WSL under Local terminals."
+    />
+  </a>
+</figure>
+
+| Computer | Shells offered when installed                                       |
+| -------- | ------------------------------------------------------------------- |
+| Windows  | PowerShell 7, Windows PowerShell, Command Prompt, Git Bash, and WSL |
+| Linux    | Your login shell first, then Bash, zsh, fish, and `sh`              |
+| macOS    | zsh, Bash, and fish                                                 |
+
+Each installed WSL distribution gets its own entry and starts in your Linux home folder.
+
+To hide a shell, or to open one every time the app starts, see [Settings](/control-room/reference/settings/#local-terminals).
+
+## Administrator terminals on Windows
+
+PowerShell 7, Windows PowerShell, and Command Prompt can run as administrator. Windows asks you to confirm each time.
+
+This needs Windows 11 version 24H2 or newer and a one-time setup:
+
+1. Press `Windows + I` to open Windows Settings.
+2. Go to **System > Advanced**.
+3. Turn on **Enable sudo** and choose **Inline**.
+
+**Inline** lets Control Room type into the administrator shell, so turn it on only if you trust the programs running under your account.

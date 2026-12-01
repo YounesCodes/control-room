@@ -3,38 +3,43 @@ title: Systemd
 description: Look at Linux systemd units, Windows services, or macOS launchd jobs.
 ---
 
-import servicesScreenshot from "../../../assets/screenshots/services.png";
+import DemoVideo from "../../../components/DemoVideo.astro";
+import systemd from "../../../assets/videos/systemd.mp4";
+import systemdPoster from "../../../assets/videos/systemd-poster.png";
+import dependencyGraph from "../../../assets/screenshots/dependency-graph.png";
 
-On a Linux host, **Systemd** lists the host's services, timers, sockets, and other units. Failed units come first. This view only reads. It never starts or stops anything.
+On a Linux host, **Systemd** lists the host's services, timers, sockets, and other system units. Failed units come first. Routine units are hidden until you choose **All units**.
+
+## Find out why a unit failed
+
+**Failure evidence** shows how the unit ended, such as an exit code or signal. **View journal** opens its logs.
+
+<DemoVideo
+  src={systemd}
+  poster={systemdPoster}
+  label="Selecting the failed certbot.service, reading its exit status, then opening its journal and selecting Start to see the error."
+/>
+
+## Dependency graph
+
+The graph shows how a unit relates to other units, up to 25 at a time.
 
 <figure class="docs-screenshot">
-  <a href={servicesScreenshot.src} target="_blank" rel="noreferrer">
+  <a href={dependencyGraph.src} target="_blank" rel="noreferrer">
     <img
-      src={servicesScreenshot.src}
-      alt="The Systemd unit list with a failed unit at the top and the details of worker.service on the right."
+      src={dependencyGraph.src}
+      alt="The dependency graph of docker.service, with solid lines to the units it requires and dashed lines to the units it wants."
     />
   </a>
 </figure>
 
-By default the list hides routine system units. Choose **All units** to see them. A unit's details include its unit file and everything systemd reports about it. An open service refreshes its memory and runtime details every three seconds.
-
-## Find out why a unit failed
-
-**Failure evidence** shows how a failed unit ended, such as an exit code or signal. **View journal** opens its logs in [Logs](/control-room/inspection/logs/).
-
-## Dependency graph
-
-**Dependency graph** shows how a unit relates to other units, up to 25 at a time. The lines can show:
-
 - **Dependencies.** Units this one pulls in. A solid line means it requires the unit. A dashed line means it only wants it.
-- **Ordering.** Units that start before or after this one. Arrows point from first to last.
+- **Ordering.** Units that start before or after this one.
 - **Activation.** Units that start this one, such as a socket that starts a service.
-
-Systemd shows system units only, not user units. It uses `systemctl` on the host.
 
 ## Windows and Mac hosts
 
 On these hosts the view is called **Services**.
 
 - **Windows.** Shows each service's name, status, startup type, and process ID.
-- **macOS.** Shows loaded launchd daemons and agents. Running jobs show their process ID.
+- **macOS.** Shows loaded launchd daemons and agents.

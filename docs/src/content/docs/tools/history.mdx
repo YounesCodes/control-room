@@ -3,44 +3,40 @@ title: Command history and notes
 description: Save the commands you run on a host, and keep notes beside your terminals.
 ---
 
-import historyScreenshot from "../../../assets/screenshots/history.png";
-import scratchpadScreenshot from "../../../assets/screenshots/scratchpad.png";
+import DemoVideo from "../../../components/DemoVideo.astro";
+import history from "../../../assets/videos/history.mp4";
+import historyPoster from "../../../assets/videos/history-poster.png";
+import scratchpad from "../../../assets/videos/scratchpad.mp4";
+import scratchpadPoster from "../../../assets/videos/scratchpad-poster.png";
 
 ## Command history
 
-**History** can save each command you run on a Linux or Mac host, with its folder, time, and result. It is off until you turn it on. It works in Bash, and in zsh on macOS. Commands from before you turn it on are not imported.
+**History** can save each command you run on a Linux or Mac host, with its folder, time, and result. It works in Bash, and in zsh on macOS. Commands from before you turn it on are not imported.
 
-<figure class="docs-screenshot">
-  <a href={historyScreenshot.src} target="_blank" rel="noreferrer">
-    <img
-      src={historyScreenshot.src}
-      alt="History with saved commands, each showing when it ran, whether it succeeded, and its folder."
-    />
-  </a>
-</figure>
+<DemoVideo
+  src={history}
+  poster={historyPoster}
+  label="Searching the saved commands for docker, then pasting docker ps into the terminal and running it."
+/>
 
-To turn it on:
+To turn it on, open **History** for the host and select **Enable Enhanced History**. If a terminal is already open, restart it when asked. That stops anything running in it.
 
-1. Open **History** for the host and select **Enable Enhanced History**.
-2. If a terminal is already open, select **Restart terminal**. This stops anything running in it. Choose **Not now** to restart later.
-
-Turning it on adds a small marked block to `~/.bashrc` on the host, and to `~/.zshrc` on macOS. It also adds a script under `~/.local/share/control-room/`. To undo this, open **More actions** and choose **Remove from remote Bash**, or **Remove from remote shells** on macOS. This affects every connection that uses the same account on that host.
+Commands can contain passwords or keys, and history is saved without encryption. Turn it on only if that is acceptable. Commands that start with a space are skipped if Bash is set to ignore them (`HISTCONTROL=ignorespace`).
 
 **Pause** stops saving for the current tab. **Clear saved history** deletes the commands saved on your computer for this host.
 
-Commands that start with a space are skipped if Bash is set to ignore them (`HISTCONTROL=ignorespace`). Commands can contain passwords or keys, and history is saved without encryption. Turn it on only if that is acceptable. The global switch is in [Settings](/control-room/reference/settings/#logs--history).
+### What it changes on the host
+
+Turning it on adds a small marked block to `~/.bashrc`, and to `~/.zshrc` on macOS, plus a script under `~/.local/share/control-room/`. To undo this, open **More actions** and choose **Remove from remote Bash**, or **Remove from remote shells** on macOS. This affects every connection that uses the same account on that host.
 
 ## Scratchpad
 
-**Scratchpad** is a plain-text note that you write yourself. Each host has one, each local terminal tab has one, and there is one **Global** note shared by the whole app. Notes save as you type.
+**Scratchpad** is a plain-text note. Each host has one, each local terminal tab has one, and one **Global** note is shared by the whole app. Notes save as you type, without encryption.
 
-<figure class="docs-screenshot">
-  <a href={scratchpadScreenshot.src} target="_blank" rel="noreferrer">
-    <img
-      src={scratchpadScreenshot.src}
-      alt="The Scratchpad note open beside the terminal toolbar, with Connection and Global tabs, Copy, and Paste into terminal."
-    />
-  </a>
-</figure>
+<DemoVideo
+  src={scratchpad}
+  poster={scratchpadPoster}
+  label="Writing a command in the host's note, then pasting it into the terminal without running it."
+/>
 
-If you paste a note with several lines into a shell that would run each one, Control Room asks first. Notes are saved on your computer without encryption.
+Pasting puts the text in the terminal without running it. If a note has several lines and the shell would run each one, Control Room asks first.

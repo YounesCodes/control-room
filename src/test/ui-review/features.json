@@ -518,7 +518,7 @@
     },
     {
       "name": "Local terminals",
-      "docs": "local-terminals.md",
+      "docs": "local-terminals.mdx",
       "capture": [
         {
           "scenario": "tabs",

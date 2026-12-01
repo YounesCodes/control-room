@@ -3,24 +3,21 @@ title: Ports
 description: See which ports are open on a host and what is using them.
 ---
 
-import portsScreenshot from "../../../assets/screenshots/ports.png";
+import DemoVideo from "../../../components/DemoVideo.astro";
+import ports from "../../../assets/videos/ports.mp4";
+import portsPoster from "../../../assets/videos/ports-poster.png";
 
-**Ports** shows which TCP and UDP ports are open on the host and which service, container, or program is listening on each one. It is a snapshot.
+**Ports** shows which TCP and UDP ports are open on the host and which service, container, or program is listening on each one. It is a snapshot, so refresh it to see changes.
 
-<figure class="docs-screenshot">
-  <a href={portsScreenshot.src} target="_blank" rel="noreferrer">
-    <img
-      src={portsScreenshot.src}
-      alt="The Ports graph grouped by service and container, with the details of port 443 open on the right."
-    />
-  </a>
-</figure>
-
-Each port shows how it is bound, its open connections, the firewall policy, and the program behind it, with a link to its container or service.
+<DemoVideo
+  src={ports}
+  poster={portsPoster}
+  label="Selecting port 3000 to see its connections and firewall policy, then opening the container behind it."
+/>
 
 ## Can other computers reach this port?
 
-Ports can't tell you that for sure, so **Reachability** always says **Not tested**. A port on `0.0.0.0` listens on every network the host is on. Whether other computers get through also depends on firewalls, routers, and Docker. Ports does not scan the network.
+Ports doesn't scan the network, so **Reachability** always says **Not tested**. A port on `0.0.0.0` listens on every network the host is on, but firewalls and routers can still block it.
 
 Ports shows the host's own firewall next to each port:
 
@@ -30,4 +27,4 @@ Ports shows the host's own firewall next to each port:
 
 ## Missing owners
 
-Some accounts can't see which program owns a port. The port still appears, with its owner marked unavailable. Select **Resolve owners with sudo** to try again with more access. See [Security](/control-room/reference/security/#sudo).
+Some accounts can't see which program owns a port. Select **Resolve owners with sudo** to try again with more access. See [Security](/control-room/reference/security/#sudo).

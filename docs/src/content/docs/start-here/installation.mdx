@@ -23,8 +23,10 @@ The installer is not signed, so Windows may warn about an unknown publisher. Sel
 
 ## Linux
 
-- **Debian package.** Run `sudo apt install ./<filename>.deb` in the folder where you saved it. This also installs what the app needs. Open Control Room from your applications menu.
-- **AppImage.** Install `libfuse2t64`, `openssh-client`, and `xdg-utils` if you don't have them. Run `chmod +x <filename>.AppImage`, then `./<filename>.AppImage`. Keep the file in a folder you can write to, so the app can update itself.
+Linux builds are a preview for x86_64 computers.
+
+- **Debian package.** For Ubuntu 22.04 or Debian 12 and newer. Run `sudo apt install ./<filename>.deb` in the folder where you saved it. This also installs what the app needs.
+- **AppImage.** For Ubuntu 24.04 or Debian 13 and newer. Install `libfuse2t64`, `openssh-client`, and `xdg-utils` if you don't have them. Run `chmod +x <filename>.AppImage`, then `./<filename>.AppImage`. Keep the file in a folder you can write to, so the app can update itself.
 
 ## macOS preview
 
@@ -50,7 +52,7 @@ The host is the computer you connect to. It needs an SSH server that accepts you
 - **macOS.** Turn on **Remote Login** in System Settings.
 - **Windows 10 or 11.** Turn on OpenSSH Server.
 
-The terminal can sign in with a password. The host views, and the shell list on Windows and Mac hosts, sign in on their own in the background, so they can't ask for a password. They need an SSH key or ssh-agent.
+The terminal can sign in with a password. The host views, and the shell list on Windows and Mac hosts, sign in in the background and can't ask for one. They need an SSH key or ssh-agent.
 
 On Linux, each host view needs a tool on the host. If a tool is missing, only that view is unavailable.
 
@@ -60,19 +62,18 @@ On Linux, each host view needs a tool on the host. If a tool is missing, only th
 | Logs    | journald or Docker       |
 | Ports   | `ss` from iproute2       |
 | Docker  | Docker, and access to it |
+| Files   | SFTP turned on           |
 | History | Bash                     |
 
-Control Room recognizes Debian, Ubuntu, Rocky Linux, AlmaLinux, Oracle Linux, CentOS Stream, Amazon Linux 2023, Fedora Server, openSUSE Leap, Arch Linux, and Alpine Linux. Alpine uses OpenRC instead of systemd, so it has no Systemd view.
-
-Windows and macOS hosts use tools that come with the system. On Windows, Docker needs `docker.exe` and a running Docker engine the SSH account can use. Docker that runs only inside WSL is not shown.
+Windows and macOS hosts need nothing else, except Docker for the Docker view.
 
 ## Updates
 
-The Windows installer and the Linux AppImage check for updates while the app is open. When one is ready, a download icon appears in the title bar. Select it to see what changed, then download the update. The app checks the update's signature before it installs it.
+The Windows installer and the Linux AppImage check for updates while the app is open. When one is ready, a download icon appears in the title bar. Control Room checks the update's signature before it installs it.
 
-**Restart to update** closes your terminals and log streams. Your saved hosts and tabs stay, and the tabs start new sessions after the restart. To check by hand, use **Check for updates** in **Settings > App & Diagnostics**.
+**Restart to update** closes your terminals and log streams. Your saved hosts stay. To check by hand, use **Check for updates** in **Settings > App & Diagnostics**.
 
-The Debian package does not update itself. Select **Open releases** in **Settings > App & Diagnostics**, download the new `.deb`, and install it the same way. Your data is kept.
+The Debian package does not update itself. Download the new `.deb` and install it the same way. Your data is kept.
 
 ## Check a download
 
