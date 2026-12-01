@@ -159,6 +159,40 @@ describe("Resizable panels in the native app", () => {
     }
   });
 
+  it("keeps sidebar rows centered between equal insets with the native scrollbars", async () => {
+    await addConnection("Inset host");
+    await openOfflineConnection("Inset host");
+    await feature("History");
+    const insets = (overflow: boolean) =>
+      browser.execute(
+        (fill, rows) =>
+          rows.map(([listSelector, rowSelector]) => {
+            const list = document.querySelector<HTMLElement>(listSelector)!;
+            const filler = document.createElement("div");
+            filler.style.height = "3000px";
+            if (fill) list.append(filler);
+            const bounds = list.getBoundingClientRect();
+            const row = list.querySelector(rowSelector)!.getBoundingClientRect();
+            const overflows = list.scrollHeight > list.clientHeight;
+            filler.remove();
+            return {
+              overflows,
+              left: Math.round(row.left - bounds.left),
+              right: Math.round(bounds.right - row.right),
+            };
+          }),
+        overflow,
+        [
+          [".host-list", ".host-row"],
+          [".workspace-navigation", ".feature-nav button"],
+        ],
+      );
+    for (const overflow of [false, true]) {
+      const centered = { overflows: overflow, left: 11, right: 11 };
+      expect(await insets(overflow)).toEqual([centered, centered]);
+    }
+  });
+
   it("saves Hosts and Capabilities heights across native restarts and resets them", async () => {
     await setRestoreTerminals(true);
     await addConnection("Layout host");

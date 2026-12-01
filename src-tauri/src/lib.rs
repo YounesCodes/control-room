@@ -142,7 +142,7 @@ pub fn run() {
             #[cfg(any(target_os = "linux", target_os = "macos"))]
             clipboard::write_clipboard,
             #[cfg(target_os = "linux")]
-            window_corners::window_compositing,
+            window_corners::window_corners_rounded,
             documentation::open_documentation,
             documentation::open_releases,
             fonts::list_catalog_fonts,
