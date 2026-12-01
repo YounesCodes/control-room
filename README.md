@@ -2,9 +2,9 @@
 
 > A Windows, Linux, and macOS SSH client with read-only Linux, Windows, and macOS host inspection.
 
-![Control Room connecting to a host, then showing its ports, services, containers, logs, file uploads, and split terminals.](docs/src/assets/control-room-demo.gif)
-
 [![Latest release](https://img.shields.io/github/v/release/YounesCodes/control-room?display_name=tag)](https://github.com/YounesCodes/control-room/releases/latest) [![CI](https://github.com/YounesCodes/control-room/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/YounesCodes/control-room/actions/workflows/ci.yml)
+
+![Control Room connecting to a host, then showing its ports, services, containers, logs, file uploads, and split terminals.](docs/src/assets/control-room-demo.gif)
 
 Save your Linux, Windows, and macOS hosts once. Open a terminal on any of them, and see what is running without typing commands.
 
