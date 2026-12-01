@@ -108,8 +108,7 @@ describe("read-only Ubuntu SSH journeys with independent native processes", () =
       browser.execute(() => document.querySelector<HTMLElement>(".dense-list")!.scrollTop > 0),
     );
     await expect($("input[placeholder='Search units']")).toBeDisplayed();
-    await list.click();
-    await browser.keys("End");
+    await browser.action("wheel").scroll({ origin: list, deltaY: 100_000 }).perform();
     await browser.waitUntil(async () =>
       browser.execute(() => {
         const list = document.querySelector<HTMLElement>(".dense-list")!;
