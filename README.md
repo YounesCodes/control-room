@@ -4,32 +4,30 @@
 
 [![Latest release](https://img.shields.io/github/v/release/YounesCodes/control-room?display_name=tag)](https://github.com/YounesCodes/control-room/releases/latest) [![CI](https://github.com/YounesCodes/control-room/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/YounesCodes/control-room/actions/workflows/ci.yml)
 
-Control Room gives you one place to work with Linux, Windows, and macOS machines over SSH. Save each host once and open it as a Workspace. Inspect services, ports, containers, and logs where supported. Mac hosts offer zsh, Bash, and installed fish shells, launchd services, native ports and connections, unified logs, boot records, baselines, and optional Bash/zsh command history. Docker uses the account's selected context. Windows 10 and 11 hosts offer installed shells, supported Windows Terminal profiles, and WSL distributions before connecting, with Windows services, ports, resource readings, and Docker inspection when available.
+![Control Room connecting to a host, then showing its ports, services, containers, logs, file uploads, and split terminals.](docs/src/assets/control-room-demo.gif)
 
-- A real terminal with tabs and splits. It uses your system OpenSSH client, with your existing keys, `~/.ssh/config`, and ssh-agent.
-- Saved connections with groups and tags, and several Workspaces per host.
-- Read-only views for systemd units, listening ports, Docker containers, and logs.
-- Local terminals for installed shells: PowerShell, Command Prompt, and Git Bash on Windows, or Bash, zsh, and fish on Linux and macOS. Windows also offers administrator terminals.
-- Signed in-app updates for the Windows installer and Linux AppImage.
+Save your Linux, Windows, and macOS hosts once. Open a terminal on any of them, and see what is running without typing commands.
+
+- **Terminals.** Tabs and split panes that use your system OpenSSH client, keys, `~/.ssh/config`, and ssh-agent.
+- **Connections.** Saved hosts with groups and tags.
+- **Host views.** Services, ports, Docker containers, and logs, where the host supports them. These views only read.
+- **Files.** Upload and download over SFTP.
+- **Local shells.** PowerShell, Command Prompt, Git Bash, and WSL on Windows. Bash, zsh, and fish on Linux and macOS.
 
 ## Install
 
-Download the latest installer:
-[GitHub Releases](https://github.com/YounesCodes/control-room/releases/latest)
+Download the latest installer from [GitHub Releases](https://github.com/YounesCodes/control-room/releases/latest).
 
-- **Windows 11 x64.** Run the `.exe` installer for your user. Windows may show an unsigned publisher warning.
-- **Ubuntu 24.04 LTS x86_64.** Install the `.deb` with `sudo apt install ./<filename>.deb`, or make the AppImage executable and run it. Other Debian-based desktops may work with compatible libraries.
+- **Windows 11 x64.** Run the `.exe`. Windows may warn about an unknown publisher.
+- **Linux x86_64 preview, `.deb`.** For Ubuntu 22.04 or Debian 12 and newer. Run `sudo apt install ./<filename>.deb`.
+- **Linux x86_64 preview, AppImage.** For Ubuntu 24.04 or Debian 13 and newer. Run `chmod +x <filename>.AppImage`, then open it. It needs [a few packages](https://younescodes.github.io/control-room/start-here/installation/#linux).
+- **macOS preview.** There is no release download yet. Build it or get a test build with the [macOS steps](https://younescodes.github.io/control-room/start-here/installation/#macos-preview).
 
-See [Install and update](https://younescodes.github.io/control-room/start-here/installation/) for dependencies and update instructions.
+Or give this prompt to your agent:
 
-The macOS port supports Intel and Apple Silicon and is awaiting hands-on testing before release. Build it on a Mac with Node.js 24.22.1 or a newer LTS release, Rust stable, and the Xcode Command Line Tools:
-
-```sh
-npm ci
-npm run tauri build
+```text
+Install Control Room on this computer by following https://younescodes.github.io/control-room/start-here/installation/
 ```
-
-Open `src-tauri/target/release/bundle/macos/Control Room.app`, or install the DMG from `bundle/dmg/`. The macOS workflow produces Intel and Apple Silicon test bundles on `main`, on packaging-related pull requests, and on manual runs. Mac builds use ad-hoc signing and are not notarized, so macOS asks you to approve the first launch. See [Install and update](https://younescodes.github.io/control-room/start-here/installation/#macos-preview).
 
 ## Documentation
 
