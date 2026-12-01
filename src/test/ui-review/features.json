@@ -6,7 +6,7 @@
   "features": [
     {
       "name": "File transfers",
-      "docs": "connections.mdx#transfer-files",
+      "docs": "files.mdx",
       "capture": [
         {
           "scenario": "files",

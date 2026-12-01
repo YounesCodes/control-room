@@ -1,9 +1,12 @@
 import { expect, test } from "@playwright/test";
 
+import { capabilities } from "../src/capabilities.mjs";
+
 const pages = [
   "",
   "connections/",
   "terminal/",
+  "files/",
   "local-terminals/",
   "start-here/quick-start/",
   "reference/security/",
@@ -211,5 +214,21 @@ test("each agent prompt copies in full", async ({ page, context }) => {
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     expect(copied).toBe((await prompt.locator("pre").innerText()).trim());
     expect(copied).toContain("https://younescodes.github.io/control-room/start-here/installation/");
+  }
+});
+
+test("each capability shows its app icon in the sidebar and page title", async ({ page }) => {
+  for (const [route, capability] of Object.entries(capabilities)) {
+    await page.goto(`${route}/`);
+    const title = page.locator("h1");
+    await expect(title).toHaveAttribute("data-capability", capability);
+    for (const target of [page.locator(`.sidebar-content a[href$="/${route}/"] > span`), title]) {
+      const icon = await target.evaluate((element) => {
+        const style = getComputedStyle(element, "::before");
+        return { mask: style.maskImage, width: parseFloat(style.width) };
+      });
+      expect(icon.mask, `${capability} icon`).toContain("url(");
+      expect(icon.width).toBeGreaterThanOrEqual(16);
+    }
   }
 });

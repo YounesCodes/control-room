@@ -9,6 +9,7 @@ const pageOrder = [
   "connections",
   "terminal",
   "local-terminals",
+  "files",
   "inspection/services",
   "inspection/ports",
   "inspection/docker",

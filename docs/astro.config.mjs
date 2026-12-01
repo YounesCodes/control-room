@@ -2,6 +2,7 @@ import { defineConfig } from "astro/config";
 import starlight from "@astrojs/starlight";
 import { satteri } from "@astrojs/markdown-satteri";
 
+import { capabilityLink } from "./src/capabilities.mjs";
 import { codeStyle } from "./src/code-style.mjs";
 import { wrapTables } from "./src/table-plugin.mjs";
 
@@ -43,6 +44,7 @@ export default defineConfig({
       expressiveCode: codeStyle,
       customCss: ["./src/styles/custom.css"],
       components: {
+        PageTitle: "./src/components/PageTitle.astro",
         TableOfContents: "./src/components/TableOfContents.astro",
         MobileTableOfContents: "./src/components/MobileTableOfContents.astro",
       },
@@ -64,25 +66,26 @@ export default defineConfig({
             { label: "Quick start", slug: "start-here/quick-start" },
             { label: "Install and requirements", slug: "start-here/installation" },
             { label: "Connections", slug: "connections" },
-            { label: "Terminals and tabs", slug: "terminal" },
+            capabilityLink("Terminals and tabs", "terminal"),
             { label: "Local terminals", slug: "local-terminals" },
           ],
         },
         {
-          label: "Host inspection",
+          label: "Host views",
           collapsed: false,
           items: [
-            { label: "Systemd", slug: "inspection/services" },
-            { label: "Ports", slug: "inspection/ports" },
-            { label: "Docker", slug: "inspection/docker" },
-            { label: "Logs", slug: "inspection/logs" },
+            capabilityLink("Files", "files"),
+            capabilityLink("Systemd", "inspection/services"),
+            capabilityLink("Ports", "inspection/ports"),
+            capabilityLink("Docker", "inspection/docker"),
+            capabilityLink("Logs", "inspection/logs"),
           ],
         },
         {
           label: "More",
           collapsed: false,
           items: [
-            { label: "History and notes", slug: "tools/history" },
+            capabilityLink("History and notes", "tools/history"),
             { label: "Settings", slug: "reference/settings" },
             { label: "Security and storage", slug: "reference/security" },
             { label: "Keyboard shortcuts", slug: "reference/keyboard-shortcuts" },

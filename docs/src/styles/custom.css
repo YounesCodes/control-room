@@ -1,6 +1,7 @@
 @import "./reading-font.css";
 @import "./shell.css";
 @import "./content.css";
+@import "./capabilities.css";
 
 @font-face {
   font-family: "Space Grotesk Local";

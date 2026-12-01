@@ -1,0 +1,35 @@
+---
+title: Files
+description: Browse a host's files and copy them to and from your computer.
+---
+
+import filesScreenshot from "../../assets/screenshots/file-transfers.png";
+
+**Files** browses a host's files and copies them between the host and your computer. It works on Linux, macOS, and Windows hosts.
+
+<figure class="docs-screenshot">
+  <a href={filesScreenshot.src} target="_blank" rel="noreferrer">
+    <img
+      src={filesScreenshot.src}
+      alt="Files open on an example host, listing a folder's contents with the transfer queue below."
+    />
+  </a>
+</figure>
+
+## What the host needs
+
+Files uses SFTP over your saved connection. The host must have SFTP turned on and accept an SSH key or ssh-agent login. Files uses the SSH account's own permissions and never uses sudo.
+
+On Windows hosts, a path such as `/C:/Users/Lee` means `C:\Users\Lee`.
+
+## Uploads
+
+You can upload one or more files into the open folder. Files dropped on a host terminal go to the account's home folder.
+
+If a file with the same name is already there, the transfer waits until you choose to replace it or keep it.
+
+## Downloads
+
+You can download single files or whole folders. Folder downloads include subfolders, empty folders, and hidden files. They skip symbolic links and special files.
+
+If your computer already has something with the folder's name in that place, choose another place to save it.
