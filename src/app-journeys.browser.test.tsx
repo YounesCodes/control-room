@@ -3205,7 +3205,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
     const item = (name: string) => menu.getByRole("menuitem", { name, exact: true });
     await expect.element(item("Copy")).toBeDisabled();
     await expect.element(item("Paste")).toHaveFocus();
-    await userEvent.keyboard("{End}");
+    await userEvent.keyboard("{ArrowUp}");
     await expect.element(item("Focus terminal")).toHaveFocus();
     await userEvent.keyboard("{ArrowDown}");
     await expect.element(item("Paste")).toHaveFocus();
