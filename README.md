@@ -2,6 +2,8 @@
 
 > A Windows, Linux, and macOS SSH client with read-only Linux, Windows, and macOS host inspection.
 
+![Control Room connecting to a host, then showing its ports, services, containers, logs, file uploads, and split terminals.](docs/src/assets/control-room-demo.gif)
+
 [![Latest release](https://img.shields.io/github/v/release/YounesCodes/control-room?display_name=tag)](https://github.com/YounesCodes/control-room/releases/latest) [![CI](https://github.com/YounesCodes/control-room/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/YounesCodes/control-room/actions/workflows/ci.yml)
 
 Save your Linux, Windows, and macOS hosts once. Open a terminal on any of them, and see what is running without typing commands.
@@ -17,8 +19,8 @@ Save your Linux, Windows, and macOS hosts once. Open a terminal on any of them, 
 Download the latest installer from [GitHub Releases](https://github.com/YounesCodes/control-room/releases/latest).
 
 - **Windows 11 x64.** Run the `.exe`. Windows may warn about an unknown publisher.
-- **Linux x86_64, `.deb`.** For Ubuntu 22.04 or Debian 12 and newer. Run `sudo apt install ./<filename>.deb`.
-- **Linux x86_64, AppImage.** For Ubuntu 24.04 or Debian 13 and newer. Run `chmod +x <filename>.AppImage`, then open it. It needs [a few packages](https://younescodes.github.io/control-room/start-here/installation/#linux).
+- **Linux x86_64 preview, `.deb`.** For Ubuntu 22.04 or Debian 12 and newer. Run `sudo apt install ./<filename>.deb`.
+- **Linux x86_64 preview, AppImage.** For Ubuntu 24.04 or Debian 13 and newer. Run `chmod +x <filename>.AppImage`, then open it. It needs [a few packages](https://younescodes.github.io/control-room/start-here/installation/#linux).
 - **macOS preview.** There is no release download yet. Build it or get a test build with the [macOS steps](https://younescodes.github.io/control-room/start-here/installation/#macos-preview).
 
 Or give this prompt to your agent:
