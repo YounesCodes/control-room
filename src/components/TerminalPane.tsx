@@ -12,6 +12,12 @@ import { notifyHistoryChanged } from "../lib/history-events";
 import { nextFrameOrTimeout } from "../lib/animation-timing";
 import { BoundedByteQueue, terminalRightClickAction } from "../lib/terminal-flow";
 import { trackCodexMouse } from "../lib/terminal-mouse";
+import {
+  isContextClick,
+  openedWithKeyboard,
+  pointAnchor,
+  type ContextMenuAnchor,
+} from "../lib/context-menu";
 import { buildTerminalTheme } from "../lib/terminal-theme";
 import { TerminalProcessing } from "../lib/terminal-processing";
 import { TerminalTitle } from "../lib/terminal-title";
@@ -31,6 +37,7 @@ export interface TerminalPaneHandle {
   focus: () => void;
   copySelection: () => void;
   pasteClipboard: () => void;
+  selectAll: () => void;
   pasteText: (text: string) => void;
   bracketedPasteActive: () => boolean;
   toggleSearch: () => void;
@@ -54,6 +61,7 @@ interface TerminalPaneProps {
   onTitle?: (title: string | null) => void;
   findRequest?: number;
   onReconnect?: () => void;
+  onMenu?: (anchor: ContextMenuAnchor) => void;
   concealed?: boolean;
 }
 
@@ -85,6 +93,7 @@ export function TerminalPane({
   onTitle = () => undefined,
   findRequest = 0,
   onReconnect,
+  onMenu,
   concealed = false,
 }: TerminalPaneProps) {
   const remote = isRemoteWorkspace(workspace) ? workspace : null;
@@ -115,6 +124,7 @@ export function TerminalPane({
   const onActivityRef = useRef(onActivity);
   const onProcessingRef = useRef(onProcessing);
   const onTitleRef = useRef(onTitle);
+  const onMenuRef = useRef(onMenu);
   const titleRef = useRef<TerminalTitle | null>(null);
   if (!titleRef.current) titleRef.current = new TerminalTitle((title) => onTitleRef.current(title));
   const processingRef = useRef<TerminalProcessing | null>(null);
@@ -173,6 +183,7 @@ export function TerminalPane({
     focus: () => terminalRef.current?.focus(),
     copySelection,
     pasteClipboard,
+    selectAll: () => terminalRef.current?.selectAll(),
     pasteText: (text) => terminalRef.current?.paste(text),
     bracketedPasteActive: () => terminalRef.current?.modes.bracketedPasteMode ?? false,
     toggleSearch: () => (searchOpen ? closeSearch() : openSearch()),
@@ -190,6 +201,7 @@ export function TerminalPane({
   onActivityRef.current = onActivity;
   onProcessingRef.current = onProcessing;
   onTitleRef.current = onTitle;
+  onMenuRef.current = onMenu;
 
   handleSessionStateRef.current = (event) => {
     onStateRef.current(event.state, event.reason);
@@ -291,7 +303,25 @@ export function TerminalPane({
     const binaryDisposable = terminal.onBinary((data) =>
       send(Uint8Array.from(data, (character) => character.charCodeAt(0))),
     );
+    let lastKeyDown = "";
+    const openMenuFromKeyboard = () => {
+      const { cursorX, cursorY } = terminal.buffer.active;
+      const screen = container.querySelector(".xterm-screen") ?? container;
+      const bounds = screen.getBoundingClientRect();
+      const rowHeight = bounds.height / terminal.rows;
+      const left = bounds.left + (bounds.width / terminal.cols) * cursorX;
+      const top = bounds.top + rowHeight * cursorY;
+      onMenuRef.current?.({
+        left,
+        right: left,
+        top,
+        bottom: top + rowHeight,
+        align: "start",
+        keyboard: true,
+      });
+    };
     terminal.attachCustomKeyEventHandler((event) => {
+      if (event.type === "keydown") lastKeyDown = event.key;
       const useMetaKey = platformRef.current === "macos";
       const primary = useMetaKey ? event.metaKey : event.ctrlKey;
       const other = useMetaKey ? event.ctrlKey : event.metaKey;
@@ -313,15 +343,16 @@ export function TerminalPane({
     const rightClickAction = (event: MouseEvent) =>
       terminalRightClickAction({
         button: event.button,
+        shiftKey: event.shiftKey,
         hasSelection: terminal.hasSelection(),
         mouseTrackingMode: terminal.modes.mouseTrackingMode,
         isCodex: codexMouse.isCodex(),
       });
 
     const handleMouseDown = (event: MouseEvent) => {
-      if (event.button !== 2) return;
+      if (!isContextClick(event)) return;
       const action = rightClickAction(event);
-      if (action !== "copy" && action !== "paste") return;
+      if (action === "terminal") return;
       event.preventDefault();
       event.stopPropagation();
     };
@@ -342,10 +373,13 @@ export function TerminalPane({
     // Runs before xterm moves its textarea for the browser context menu.
     const handleContextMenu = (event: MouseEvent) => {
       const action = rightClickAction(event);
-      if (action === "ignore") return;
-
       event.preventDefault();
       event.stopPropagation();
+      if (action === "menu") {
+        const sentToProgram = lastKeyDown === "F10";
+        if (!openedWithKeyboard(event)) onMenuRef.current?.(pointAnchor(event));
+        else if (!sentToProgram) openMenuFromKeyboard();
+      }
       if (action === "copy") copySelection();
       if (action === "paste") pasteClipboard();
     };

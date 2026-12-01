@@ -1,22 +1,27 @@
 # Control Room
 
-> A desktop SSH client that shows what is running on your hosts.
+> A Windows, Linux, and macOS SSH client with read-only Linux, Windows, and macOS host inspection.
 
 [![Latest release](https://img.shields.io/github/v/release/YounesCodes/control-room?display_name=tag)](https://github.com/YounesCodes/control-room/releases/latest) [![CI](https://github.com/YounesCodes/control-room/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/YounesCodes/control-room/actions/workflows/ci.yml)
 
-Save your Linux, macOS, and Windows hosts once and open a terminal on any of them. See their services, ports, Docker containers, and logs without typing commands. These views only read. They never change the host.
+![Control Room connecting to a host, then showing its ports, services, containers, logs, file uploads, and split terminals.](docs/src/assets/control-room-demo.gif)
 
-- Terminals in tabs and split panes, using your own OpenSSH client, keys, `~/.ssh/config`, and ssh-agent.
-- Local shells too, such as PowerShell, Git Bash, and WSL on Windows, or Bash, zsh, and fish on Linux.
-- In-app updates for the Windows installer and the Linux AppImage.
+Save your Linux, Windows, and macOS hosts once. Open a terminal on any of them, and see what is running without typing commands.
+
+- **Terminals.** Tabs and split panes that use your system OpenSSH client, keys, `~/.ssh/config`, and ssh-agent.
+- **Connections.** Saved hosts with groups and tags.
+- **Host views.** Services, ports, Docker containers, and logs, where the host supports them. These views only read.
+- **Files.** Upload and download over SFTP.
+- **Local shells.** PowerShell, Command Prompt, Git Bash, and WSL on Windows. Bash, zsh, and fish on Linux and macOS.
 
 ## Install
 
-Download from [GitHub Releases](https://github.com/YounesCodes/control-room/releases/latest).
+Download the latest installer from [GitHub Releases](https://github.com/YounesCodes/control-room/releases/latest).
 
-- **Windows 11 x64.** Run the `.exe` installer. Windows may warn that the publisher is unknown.
-- **Linux.** See the [Linux install steps](https://younescodes.github.io/control-room/start-here/installation/#linux).
-- **macOS.** See the [macOS preview steps](https://younescodes.github.io/control-room/start-here/installation/#macos-preview).
+- **Windows 11 x64.** Run the `.exe`. Windows may warn about an unknown publisher.
+- **Linux x86_64 preview, `.deb`.** For Ubuntu 22.04 or Debian 12 and newer. Run `sudo apt install ./<filename>.deb`.
+- **Linux x86_64 preview, AppImage.** For Ubuntu 24.04 or Debian 13 and newer. Run `chmod +x <filename>.AppImage`, then open it. It needs [a few packages](https://younescodes.github.io/control-room/start-here/installation/#linux).
+- **macOS preview.** There is no release download yet. Build it or get a test build with the [macOS steps](https://younescodes.github.io/control-room/start-here/installation/#macos-preview).
 
 Or give this prompt to your agent:
 
@@ -26,4 +31,4 @@ Install Control Room on this computer by following https://younescodes.github.io
 
 ## Documentation
 
-Start with the [Quick start](https://younescodes.github.io/control-room/start-here/quick-start/), or browse the [full docs](https://younescodes.github.io/control-room/).
+**[Quick start](https://younescodes.github.io/control-room/start-here/quick-start/)**

@@ -16,6 +16,7 @@ import {
 import { flushSync } from "react-dom";
 import { ChevronLeft, ChevronRight, GalleryVerticalEnd, X } from "lucide-react";
 import { usePopoverExit } from "../hooks/use-popover-exit";
+import { isContextClick } from "../lib/context-menu";
 
 export type WorkspaceTabKind = "local" | "remote" | "group";
 
@@ -594,7 +595,7 @@ export function WorkspaceTabScroller({
 
   function beginDrag(event: ReactPointerEvent<HTMLDivElement>) {
     if (!onReorder || count < 2 || activeDragRef.current || pendingDragRef.current) return;
-    if (event.button !== 0 || !event.isPrimary) return;
+    if (event.button !== 0 || !event.isPrimary || isContextClick(event)) return;
     const content = contentRef.current;
     const hit = tabFromEvent(event.target);
     if (!content || !hit) return;

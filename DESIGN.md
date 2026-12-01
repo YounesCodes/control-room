@@ -44,8 +44,8 @@ Bound dense lists and detail pages so wide windows do not stretch their
 contents across the screen. Do not repeat a connection's identity in a second
 header or status rail.
 
-Restored windows have rounded corners and maximized or fullscreen windows are
-square.
+Restored windows have rounded corners and maximized, tiled, or fullscreen windows
+are square.
 
 On macOS, the native traffic lights overlay one continuous app bar with no
 system titlebar, and the same leading space stays reserved in every header that
@@ -197,6 +197,10 @@ Reach every action through a visible control. Keep keyboard shortcuts to
 clipboard, search, and list or graph navigation, and make them discoverable
 through tooltips or nearby hints. The full shortcut list belongs in
 `docs/src/content/docs/reference/keyboard-shortcuts.md`.
+
+Right-click menus gather one item's actions in the shared context menu, grouped
+by separators with destructive actions last. They supplement visible controls.
+Text fields keep the system editing menu, and empty areas show no menu.
 
 ## Accessibility
 

@@ -259,11 +259,24 @@ export async function addConnection(
   )!;
 }
 
-export async function connectionMenu(name: string) {
+async function connectionMenu(name: string) {
   const button = $(`aria/Open actions for ${name}`);
   if (isLinux) await browser.execute((node: HTMLElement) => node.focus(), await button);
   else await button.moveTo();
   await button.click();
+}
+
+export async function contextMenuClosed() {
+  await browser.waitUntil(
+    () => browser.execute(() => document.querySelector(".context-menu") === null),
+    { timeoutMsg: "The context menu did not close" },
+  );
+}
+
+export async function chooseConnectionAction(name: string, action: string) {
+  await connectionMenu(name);
+  await $(`aria/${action}`).click();
+  await contextMenuClosed();
 }
 
 export async function openOfflineConnection(name: string, forceNew = false) {

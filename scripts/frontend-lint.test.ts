@@ -68,6 +68,12 @@ describe("frontend lint boundaries", () => {
        export const icon = <Clipboard />;`,
       "no-restricted-syntax",
     ],
+    [
+      component,
+      `import { Clipboard } from "lucide-react";
+       export const copy = { label: "Copy", icon: <Clipboard /> };`,
+      "no-restricted-syntax",
+    ],
   ])("rejects a prohibited construct in %s: %s", async (filePath, code, ruleId) => {
     const [result] = await eslint.lintText(code, { filePath });
     expect(result.messages.map((message) => message.ruleId)).toEqual([ruleId]);
@@ -112,6 +118,11 @@ describe("frontend lint boundaries", () => {
       component,
       `import { Clipboard } from "lucide-react";
        export const paste = <button aria-label="Paste into terminal" title="Paste"><Clipboard /></button>;`,
+    ],
+    [
+      component,
+      `import { Clipboard } from "lucide-react";
+       export const paste = { label: "Paste", icon: <Clipboard /> };`,
     ],
     [
       "src/components/Example.browser.test.tsx",

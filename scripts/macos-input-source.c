@@ -19,6 +19,17 @@ static TISInputSourceRef source(const char *identifier) {
   if (!found) fail("The requested native input source is not installed");
   return found;
 }
+static CGEventFlags flags_from(int argc, char **argv, int first) {
+  CGEventFlags flags = 0;
+  for (int index = first; index < argc; index++) {
+    if (!strcmp(argv[index], "command")) flags |= kCGEventFlagMaskCommand;
+    else if (!strcmp(argv[index], "shift")) flags |= kCGEventFlagMaskShift;
+    else if (!strcmp(argv[index], "control")) flags |= kCGEventFlagMaskControl;
+    else if (!strcmp(argv[index], "option")) flags |= kCGEventFlagMaskAlternate;
+    else fail("Unknown modifier name");
+  }
+  return flags;
+}
 static int enabled(TISInputSourceRef item) {
   CFBooleanRef value = (CFBooleanRef)TISGetInputSourceProperty(item, kTISPropertyInputSourceIsEnabled);
   return value && CFBooleanGetValue(value);
@@ -41,7 +52,7 @@ static int key_for(const UCKeyboardLayout *layout, UniChar expected, int dead) {
   return 0;
 }
 int main(int argc, char **argv) {
-  if (argc < 2) fail("Expected desktop, key, doubleclick, current, enabled, select, disable, or keys");
+  if (argc < 2) fail("Expected desktop, key, click, doubleclick, current, enabled, select, disable, or keys");
   if (!strcmp(argv[1], "desktop")) {
     // Synthetic keys and clicks need an unlocked console session and Accessibility approval.
     CFDictionaryRef session = CGSessionCopyCurrentDictionary();
@@ -53,14 +64,7 @@ int main(int argc, char **argv) {
   // HID events need only Accessibility approval; System Events scripting also needs Automation.
   if (!strcmp(argv[1], "key")) {
     if (argc < 3) fail("Expected a virtual key code and optional modifier names");
-    CGEventFlags flags = 0;
-    for (int index = 3; index < argc; index++) {
-      if (!strcmp(argv[index], "command")) flags |= kCGEventFlagMaskCommand;
-      else if (!strcmp(argv[index], "shift")) flags |= kCGEventFlagMaskShift;
-      else if (!strcmp(argv[index], "control")) flags |= kCGEventFlagMaskControl;
-      else if (!strcmp(argv[index], "option")) flags |= kCGEventFlagMaskAlternate;
-      else fail("Unknown modifier name");
-    }
+    CGEventFlags flags = flags_from(argc, argv, 3);
     CGEventSourceRef origin = CGEventSourceCreate(kCGEventSourceStateHIDSystemState);
     for (int down = 1; down >= 0; down--) {
       CGEventRef event = CGEventCreateKeyboardEvent(origin, (CGKeyCode)atoi(argv[2]), down);
@@ -69,6 +73,27 @@ int main(int argc, char **argv) {
       CGEventPost(kCGHIDEventTap, event);
       CFRelease(event);
       usleep(30000);
+    }
+    if (origin) CFRelease(origin);
+    return 0;
+  }
+  if (!strcmp(argv[1], "click")) {
+    if (argc < 5) fail("Expected global x and y coordinates, a button, and optional modifier names");
+    CGPoint point = CGPointMake(atof(argv[2]), atof(argv[3]));
+    int right = !strcmp(argv[4], "right");
+    CGEventFlags flags = flags_from(argc, argv, 5);
+    CGEventType pressed = right ? kCGEventRightMouseDown : kCGEventLeftMouseDown;
+    CGEventType released = right ? kCGEventRightMouseUp : kCGEventLeftMouseUp;
+    CGEventSourceRef origin = CGEventSourceCreate(kCGEventSourceStateHIDSystemState);
+    const CGEventType types[] = {kCGEventMouseMoved, pressed, released};
+    for (int index = 0; index < 3; index++) {
+      CGEventRef event = CGEventCreateMouseEvent(origin, types[index], point, right ? kCGMouseButtonRight : kCGMouseButtonLeft);
+      if (!event) fail("Could not create the native mouse event");
+      CGEventSetFlags(event, flags);
+      if (index) CGEventSetIntegerValueField(event, kCGMouseEventClickState, 1);
+      CGEventPost(kCGHIDEventTap, event);
+      CFRelease(event);
+      usleep(60000);
     }
     if (origin) CFRelease(origin);
     return 0;

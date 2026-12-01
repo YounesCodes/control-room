@@ -21,6 +21,7 @@ import {
   memo,
   Suspense,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -29,8 +30,14 @@ import {
 } from "react";
 import {
   RotateCcw,
+  RotateCw,
+  SquareSplitHorizontal,
+  SquareSplitVertical,
+  TextSelect,
   ChevronDown,
   Clipboard,
+  SquarePlus,
+  ListX,
   Ungroup,
   LayoutPanelLeft,
   Copy,
@@ -61,6 +68,11 @@ import { HostMetrics } from "./components/HostMetrics";
 import { displayedHeaderMetrics } from "./lib/header-metrics";
 import { UpdateIndicator } from "./components/UpdateIndicator";
 import { TerminalTargetMenu } from "./components/TerminalTargetMenu";
+import {
+  ContextMenu,
+  type ContextMenuContent,
+  type ContextMenuItem,
+} from "./components/ContextMenu";
 import type { TerminalPaneHandle } from "./components/TerminalPane";
 import type { TerminalTargetGroup } from "./components/TerminalTargetMenu";
 import { WhatsNewDialog } from "./components/WhatsNewDialog";
@@ -101,6 +113,13 @@ import { organizeConnections } from "./lib/connection-organization";
 import { tagBadgeStyle } from "./lib/connection-tag-color";
 import { connectionTarget } from "./lib/format";
 import { detectHostCapabilities } from "./lib/host-capabilities";
+import {
+  contextMenuAnchor,
+  elementAnchor,
+  isContextClick,
+  keepsNativeContextMenu,
+  type ContextMenuAnchor,
+} from "./lib/context-menu";
 import { connectionTargetKey } from "./lib/connection-validation";
 import { pasteRunsLines, trimTrailingLineBreaks } from "./lib/terminal-flow";
 import { clearScratchpadDraft, quiesceScratchpad, resumeScratchpad } from "./lib/scratchpad-draft";
@@ -254,6 +273,7 @@ type TerminalHandlers = {
   processing: (workspace: Workspace, busy: boolean) => void;
   searchOpen: (workspace: Workspace, open: boolean) => void;
   reconnect: (workspace: Workspace) => void;
+  menu: (workspace: Workspace, anchor: ContextMenuAnchor) => void;
 };
 
 const WorkspaceTerminal = memo(function WorkspaceTerminal({
@@ -304,6 +324,7 @@ const WorkspaceTerminal = memo(function WorkspaceTerminal({
       concealed={concealed}
       onSearchOpenChange={(open) => handlers.searchOpen(workspace, open)}
       onReconnect={() => handlers.reconnect(workspace)}
+      onMenu={(anchor) => handlers.menu(workspace, anchor)}
     />
   );
 });
@@ -467,6 +488,18 @@ interface AnchoredPopover {
 
 const POPOVER_GAP = 6;
 
+type ContextMenuTarget =
+  | { kind: "terminal" | "tab" | "pane"; workspaceId: string }
+  | { kind: "group"; groupId: string }
+  | { kind: "connection"; connectionId: string }
+  | { kind: "selection"; range: Range };
+
+interface OpenContextMenu {
+  target: ContextMenuTarget;
+  anchor: ContextMenuAnchor;
+  trigger: Element | null;
+}
+
 interface TabSplit {
   id: string;
   target: string;
@@ -589,10 +622,30 @@ export function App() {
   const [ungroupedCollapsed, setUngroupedCollapsed] = useState(false);
   const [connectionGroupsOpen, setConnectionGroupsOpen] = useState(false);
   const [hostCapabilities, setHostCapabilities] = useState<Record<string, HostCapabilities>>({});
-  const [hostMenuConnectionId, setHostMenuConnectionId] = useState<string | null>(null);
-  const [hostMenuPosition, setHostMenuPosition] = useState<{ top: number; left: number } | null>(
-    null,
+  const [contextMenu, setContextMenu] = useState<OpenContextMenu | null>(null);
+  const [contextMenuOpen, setContextMenuOpen] = useState(false);
+  const { present: contextMenuPresent, closing: contextMenuClosing } =
+    usePopoverExit(contextMenuOpen);
+  const openContextMenu = useCallback(
+    (target: ContextMenuTarget, anchor: ContextMenuAnchor, trigger: Element | null = null) => {
+      setContextMenu({ target, anchor, trigger });
+      setContextMenuOpen(true);
+    },
+    [],
   );
+  const contextMenuTrigger = (target: ContextMenuTarget) => ({
+    onMouseDown: (event: React.MouseEvent) => {
+      if (isContextClick(event)) event.preventDefault();
+    },
+    onClickCapture: (event: React.MouseEvent) => {
+      if (isContextClick(event)) event.stopPropagation();
+    },
+    onContextMenu: (event: React.MouseEvent) => {
+      event.preventDefault();
+      openContextMenu(target, contextMenuAnchor(event.nativeEvent, event.currentTarget));
+    },
+  });
+  const [pendingSplit, setPendingSplit] = useState(false);
   const [dialogConnection, setDialogConnection] = useState<SavedConnection | "new" | null>(null);
   const [panelSizes, setPanelSizes] = useState<PanelSizes>({});
   const shellSize = usePanelWidth();
@@ -993,34 +1046,24 @@ export function App() {
   }, [loading, hasActiveWorkspace]);
 
   useEffect(() => {
-    if (!hostMenuConnectionId) return;
-
-    function dismissMenu(event: PointerEvent) {
-      const target = event.target;
+    function replaceNativeMenu(event: MouseEvent) {
+      if (event.defaultPrevented || keepsNativeContextMenu(event.target)) return;
+      event.preventDefault();
+      const selection = document.getSelection();
       if (
-        target instanceof Element &&
-        target.closest(`[data-host-menu="${hostMenuConnectionId}"]`)
-      ) {
-        return;
-      }
-      setHostMenuConnectionId(null);
-      setHostMenuPosition(null);
+        selection &&
+        !selection.isCollapsed &&
+        event.target instanceof Element &&
+        selection.containsNode(event.target, true)
+      )
+        openContextMenu(
+          { kind: "selection", range: selection.getRangeAt(0).cloneRange() },
+          contextMenuAnchor(event, event.target),
+        );
     }
-
-    function dismissMenuWithKeyboard(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setHostMenuConnectionId(null);
-        setHostMenuPosition(null);
-      }
-    }
-
-    document.addEventListener("pointerdown", dismissMenu);
-    document.addEventListener("keydown", dismissMenuWithKeyboard);
-    return () => {
-      document.removeEventListener("pointerdown", dismissMenu);
-      document.removeEventListener("keydown", dismissMenuWithKeyboard);
-    };
-  }, [hostMenuConnectionId]);
+    document.addEventListener("contextmenu", replaceNativeMenu);
+    return () => document.removeEventListener("contextmenu", replaceNativeMenu);
+  }, [openContextMenu]);
 
   useEffect(() => {
     if (!newTerminalMenuOpen) return;
@@ -1232,7 +1275,7 @@ export function App() {
     });
   }
 
-  function splitWithExistingTerminal(workspace: Workspace) {
+  function splitWithExistingTerminal(workspace: Workspace, direction = splitDirection) {
     if (!activeWorkspace || !terminalFocusMode) return;
     const groupId = activeTerminalGroup?.id ?? crypto.randomUUID();
     setTerminalGroups((current) =>
@@ -1245,7 +1288,7 @@ export function App() {
                     item.layout,
                     activeWorkspace.id,
                     workspace.id,
-                    splitDirection,
+                    direction,
                   ),
                 }
               : item,
@@ -1259,7 +1302,7 @@ export function App() {
                 createTerminalLayout(activeWorkspace.id),
                 activeWorkspace.id,
                 workspace.id,
-                splitDirection,
+                direction,
               ),
             },
           ],
@@ -1594,6 +1637,13 @@ export function App() {
   const canSplitTerminal = splitTargetGroups.some((group) => group.options.length > 0);
   const splitAvailable = terminalFocusMode && !settingsOpen && activeWorkspace?.view === "terminal";
   const splitting = splitAvailable && newTerminalMode === "split";
+  const openPendingSplit = useEffectEvent(() => {
+    setPendingSplit(false);
+    openNewTerminalMenu("split");
+  });
+  useEffect(() => {
+    if (pendingSplit && splitAvailable) openPendingSplit();
+  }, [pendingSplit, splitAvailable]);
 
   function tabSplitAt(id: string, x: number, y: number): TabSplit | null {
     if (!splitAvailable || !activeWorkspace) return null;
@@ -1712,6 +1762,36 @@ export function App() {
       return;
     }
     void performCloseWorkspaces([id]);
+  }
+
+  function closeOtherTerminals(id: string) {
+    const others = workspaces.filter((workspace) => workspace.id !== id);
+    const close = () => void performCloseWorkspaces(others.map((workspace) => workspace.id));
+    if (!others.some((workspace) => workspace.sessionId)) {
+      close();
+      return;
+    }
+    const named = others.length === 1 ? "the other terminal" : `${others.length} other terminals`;
+    setConfirmState({
+      title: "Close other terminals",
+      message: `Close ${named}, stop local shells, and disconnect SSH sessions?`,
+      confirmLabel: "Close other terminals",
+      danger: true,
+      onConfirm: close,
+    });
+  }
+
+  function duplicateWorkspace(workspace: Workspace) {
+    if (isLocalWorkspace(workspace)) {
+      openLocalShell(workspace.shell);
+      return;
+    }
+    const connection =
+      connections.find((item) => item.id === workspace.connectionId) ??
+      workspace.connectionSnapshot;
+    const shell = workspace.remoteShell;
+    if (shell) closeSettings(() => openWorkspace(createRemoteWorkspace(connection, shell)));
+    else openConnection(connection, true);
   }
 
   function closeAllTerminals() {
@@ -1945,6 +2025,255 @@ export function App() {
     };
   }
 
+  function toggleTerminalSearch(id: string) {
+    const terminal = terminalHandlesRef.current.get(id);
+    if (terminal) terminal.toggleSearch();
+    else setTerminalFindRequests((current) => ({ ...current, [id]: (current[id] ?? 0) + 1 }));
+  }
+
+  function copyText(text: string) {
+    const write =
+      clientPlatform === "windows" ? navigator.clipboard.writeText(text) : api.writeClipboard(text);
+    void write.catch((error) => setActionError(`Could not copy: ${errorMessage(error)}`));
+  }
+
+  function copyRange(range: Range) {
+    const selection = document.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+    if (!document.execCommand("copy")) setActionError("Could not copy the selected text.");
+  }
+
+  function splitFromMenu(direction: TerminalSplitDirection) {
+    setSplitDirection(direction);
+    setPendingSplit(true);
+    if (!terminalFocusMode) enterTerminalFocus();
+  }
+
+  const copyHint = clientPlatform === "macos" ? "⌘C" : "Ctrl+C";
+
+  function reconnectItems(workspace: Workspace): ContextMenuItem[] {
+    if (workspace.state !== "disconnected" && workspace.state !== "error") return [];
+    return [
+      {
+        label: isLocalWorkspace(workspace) ? "Restart" : "Reconnect",
+        icon: <RotateCw size={14} />,
+        onSelect: () => terminalHandlers.reconnect(workspace),
+      },
+    ];
+  }
+
+  function terminalMenu(workspace: Workspace): ContextMenuContent {
+    const terminal = () => terminalHandlesRef.current.get(workspace.id);
+    return {
+      label: "Terminal menu",
+      sections: [
+        [
+          {
+            label: "Copy",
+            icon: <Copy size={14} />,
+            hint: copyHint,
+            disabled: !terminalHasSelection[workspace.id],
+            onSelect: () => terminal()?.copySelection(),
+          },
+          {
+            label: "Paste",
+            icon: <Clipboard size={14} />,
+            hint: clientPlatform === "macos" ? "⌘V" : "Ctrl+Shift+V",
+            disabled: workspace.state === "disconnected" || workspace.state === "error",
+            onSelect: () => terminal()?.pasteClipboard(),
+          },
+          {
+            label: "Select all",
+            icon: <TextSelect size={14} />,
+            onSelect: () => terminal()?.selectAll(),
+          },
+        ],
+        [
+          {
+            label: terminalSearchOpen[workspace.id] ? "Close find" : "Find",
+            icon: <Search size={14} />,
+            onSelect: () => toggleTerminalSearch(workspace.id),
+          },
+          {
+            label: "Scratchpad",
+            icon: <NotebookPen size={14} />,
+            onSelect: () => setScratchpadOpen(true),
+          },
+        ],
+        [
+          {
+            label: "Split right",
+            icon: <SquareSplitHorizontal size={14} />,
+            disabled: !canSplitTerminal,
+            onSelect: () => splitFromMenu("vertical"),
+          },
+          {
+            label: "Split down",
+            icon: <SquareSplitVertical size={14} />,
+            disabled: !canSplitTerminal,
+            onSelect: () => splitFromMenu("horizontal"),
+          },
+          {
+            label: terminalFocusMode ? "Exit terminal focus" : "Focus terminal",
+            icon: terminalFocusMode ? <Minimize2 size={14} /> : <Maximize2 size={14} />,
+            onSelect: terminalFocusMode ? exitTerminalFocus : enterTerminalFocus,
+          },
+        ],
+        reconnectItems(workspace),
+      ],
+    };
+  }
+
+  function tabMenu(workspace: Workspace, kind: "tab" | "pane"): ContextMenuContent {
+    const splittable =
+      splitAvailable && existingSplitCandidates.some((item) => item.id === workspace.id);
+    const duplicate: ContextMenuItem = {
+      label: "Duplicate",
+      icon: <SquarePlus size={14} />,
+      onSelect: () => duplicateWorkspace(workspace),
+    };
+    const splits: ContextMenuItem[] = [
+      {
+        label: "Split right",
+        icon: <SquareSplitHorizontal size={14} />,
+        onSelect: () => splitWithExistingTerminal(workspace, "vertical"),
+      },
+      {
+        label: "Split down",
+        icon: <SquareSplitVertical size={14} />,
+        onSelect: () => splitWithExistingTerminal(workspace, "horizontal"),
+      },
+    ];
+    const closeOthers: ContextMenuItem = {
+      label: "Close others",
+      icon: <ListX size={14} />,
+      disabled: workspaces.length < 2,
+      onSelect: () => closeOtherTerminals(workspace.id),
+    };
+    return {
+      label: `Actions for ${duplicateLabel(workspace)}`,
+      sections: [
+        [
+          {
+            label: "Rename",
+            icon: <Pencil size={14} />,
+            onSelect: () => renameWorkspace(workspace),
+          },
+          ...(isContainerWorkspace(workspace) ? [] : [duplicate]),
+          ...reconnectItems(workspace),
+        ],
+        splittable ? splits : [],
+        [
+          { label: "Close", icon: <X size={14} />, onSelect: () => closeWorkspace(workspace.id) },
+          ...(kind === "tab" ? [closeOthers] : []),
+        ],
+      ],
+    };
+  }
+
+  function groupMenu(group: TerminalGroup): ContextMenuContent {
+    return {
+      label: `Actions for ${group.name}`,
+      sections: [
+        [
+          {
+            label: "Rename group",
+            icon: <Pencil size={14} />,
+            onSelect: () => setRenameGroupTarget(group),
+          },
+          {
+            label: "Ungroup",
+            icon: <Ungroup size={14} />,
+            onSelect: () => confirmUngroup(group),
+          },
+        ],
+      ],
+    };
+  }
+
+  function connectionMenu(connection: SavedConnection): ContextMenuContent {
+    return {
+      label: `Actions for ${connection.displayName}`,
+      sections: [
+        [
+          {
+            label: "Open",
+            icon: <SquareTerminal size={14} />,
+            onSelect: () => {
+              openConnection(connection);
+              setNavigationOpen(false);
+            },
+          },
+          {
+            label: "New terminal",
+            icon: <Plus size={14} />,
+            onSelect: () => {
+              openConnection(connection, true);
+              setNavigationOpen(false);
+            },
+          },
+        ],
+        [
+          {
+            label: "Copy SSH destination",
+            icon: <Copy size={14} />,
+            onSelect: () => copyText(connectionTarget(connection)),
+          },
+        ],
+        [
+          {
+            label: "Edit connection",
+            icon: <Pencil size={14} />,
+            onSelect: () => setDialogConnection(connection),
+          },
+          {
+            label: "Delete connection",
+            icon: <Trash2 size={14} />,
+            danger: true,
+            onSelect: () => deleteConnection(connection),
+          },
+        ],
+      ],
+    };
+  }
+
+  function contextMenuContent(target: ContextMenuTarget): ContextMenuContent | null {
+    switch (target.kind) {
+      case "terminal":
+      case "tab":
+      case "pane": {
+        const workspace = workspaces.find((item) => item.id === target.workspaceId);
+        if (!workspace) return null;
+        return target.kind === "terminal"
+          ? terminalMenu(workspace)
+          : tabMenu(workspace, target.kind);
+      }
+      case "group": {
+        const group = terminalGroups.find((item) => item.id === target.groupId);
+        return group ? groupMenu(group) : null;
+      }
+      case "connection": {
+        const connection = connections.find((item) => item.id === target.connectionId);
+        return connection ? connectionMenu(connection) : null;
+      }
+      case "selection":
+        return {
+          label: "Selected text",
+          sections: [
+            [
+              {
+                label: "Copy",
+                icon: <Copy size={14} />,
+                hint: copyHint,
+                onSelect: () => copyRange(target.range),
+              },
+            ],
+          ],
+        };
+    }
+  }
+
   function renameWorkspace(workspace: Workspace) {
     setRenameTarget(workspace);
   }
@@ -2020,6 +2349,7 @@ export function App() {
       <li
         className={["host-child-row", active ? "active" : ""].filter(Boolean).join(" ")}
         data-session-state={workspace.state}
+        {...contextMenuTrigger({ kind: "tab", workspaceId: workspace.id })}
         key={workspace.id}
       >
         <button
@@ -2080,6 +2410,10 @@ export function App() {
   }
 
   function renderHostRow(connection: SavedConnection) {
+    const menuOpen =
+      contextMenuOpen &&
+      contextMenu?.target.kind === "connection" &&
+      contextMenu.target.connectionId === connection.id;
     return (
       <div
         className={[
@@ -2089,11 +2423,11 @@ export function App() {
           !settingsOpen
             ? "active"
             : "",
-          hostMenuConnectionId === connection.id ? "menu-open" : "",
+          menuOpen ? "menu-open" : "",
         ]
           .filter(Boolean)
           .join(" ")}
-        data-host-menu={connection.id}
+        {...contextMenuTrigger({ kind: "connection", connectionId: connection.id })}
       >
         <button
           className="host-main"
@@ -2144,61 +2478,22 @@ export function App() {
           className="host-menu"
           type="button"
           onClick={(event) => {
-            if (hostMenuConnectionId === connection.id) {
-              setHostMenuConnectionId(null);
-              setHostMenuPosition(null);
+            if (menuOpen) {
+              setContextMenuOpen(false);
               return;
             }
-            const rect = event.currentTarget.getBoundingClientRect();
-            const width = 190;
-            const height = 76;
-            setHostMenuPosition({
-              top:
-                rect.bottom + height + 8 > window.innerHeight
-                  ? rect.top - height - 4
-                  : rect.bottom + 4,
-              left: Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8)),
-            });
-            setHostMenuConnectionId(connection.id);
+            openContextMenu(
+              { kind: "connection", connectionId: connection.id },
+              elementAnchor(event.currentTarget, "end", event.detail === 0),
+              event.currentTarget,
+            );
           }}
           aria-label={`Open actions for ${connection.displayName}`}
           aria-haspopup="menu"
-          aria-expanded={hostMenuConnectionId === connection.id}
+          aria-expanded={menuOpen}
         >
           <MoreHorizontal size={16} />
         </button>
-        {hostMenuConnectionId === connection.id && (
-          <div
-            className="host-context-menu"
-            role="menu"
-            style={hostMenuPosition ?? undefined}
-            data-app-popover=""
-          >
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setHostMenuConnectionId(null);
-                setHostMenuPosition(null);
-                setDialogConnection(connection);
-              }}
-            >
-              <Pencil size={14} /> Edit connection
-            </button>
-            <button
-              className="danger-text"
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setHostMenuConnectionId(null);
-                setHostMenuPosition(null);
-                void deleteConnection(connection);
-              }}
-            >
-              <Trash2 size={14} /> Delete connection
-            </button>
-          </div>
-        )}
       </div>
     );
   }
@@ -2260,6 +2555,7 @@ export function App() {
           .filter(Boolean)
           .join(" ")}
         data-session-state={workspace.state}
+        {...contextMenuTrigger({ kind: grouped ? "pane" : "tab", workspaceId: workspace.id })}
         key={workspace.id}
       >
         <button
@@ -2428,7 +2724,11 @@ export function App() {
         reconnectToken: workspace.reconnectToken + 1,
       });
     },
+    menu(workspace, anchor) {
+      openContextMenu({ kind: "terminal", workspaceId: workspace.id }, anchor);
+    },
   });
+  const openMenuContent = contextMenu && contextMenuContent(contextMenu.target);
   const inspectionHandlers = useLatestHandlers<InspectionHandlers>({
     servicesCache: updateServicesCache,
     containersCache: updateContainersCache,
@@ -2529,7 +2829,7 @@ export function App() {
       data-compact={compactShell || undefined}
       onClickCapture={(event) => {
         // WebKit does not focus buttons on mouse clicks.
-        if (event.button === 0 && event.target instanceof Element) {
+        if (event.button === 0 && !isContextClick(event) && event.target instanceof Element) {
           event.target.closest("button")?.focus({ preventScroll: true });
         }
       }}
@@ -2880,6 +3180,7 @@ export function App() {
                           className={active ? "session-tab-group active" : "session-tab-group"}
                           role="group"
                           aria-label={group.name}
+                          {...contextMenuTrigger({ kind: "group", groupId: group.id })}
                           key={group.id}
                         >
                           <span className="session-tab-group-label">
@@ -2954,15 +3255,7 @@ export function App() {
                   <button
                     className="session-strip-button"
                     type="button"
-                    onClick={() => {
-                      const terminal = terminalHandlesRef.current.get(activeWorkspace.id);
-                      if (terminal) terminal.toggleSearch();
-                      else
-                        setTerminalFindRequests((current) => ({
-                          ...current,
-                          [activeWorkspace.id]: (current[activeWorkspace.id] ?? 0) + 1,
-                        }));
-                    }}
+                    onClick={() => toggleTerminalSearch(activeWorkspace.id)}
                     aria-expanded={!!terminalSearchOpen[activeWorkspace.id]}
                     aria-label="Find in terminal"
                     title="Find in terminal"
@@ -3415,6 +3708,16 @@ export function App() {
 
       {updater.notice && (
         <WhatsNewDialog notice={updater.notice} onDismiss={updater.dismissNotice} />
+      )}
+
+      {contextMenuPresent && contextMenu && openMenuContent && (
+        <ContextMenu
+          content={openMenuContent}
+          anchor={contextMenu.anchor}
+          trigger={contextMenu.trigger}
+          closing={contextMenuClosing}
+          onClose={() => setContextMenuOpen(false)}
+        />
       )}
 
       {confirmState && (
