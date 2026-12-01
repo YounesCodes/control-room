@@ -3,18 +3,17 @@ title: Local terminals
 description: Open shells on your own computer in tabs and splits.
 ---
 
-import terminalMenu from "../../assets/screenshots/new-terminal-menu.png";
+import DemoVideo from "../../components/DemoVideo.astro";
+import local from "../../assets/videos/local-terminals.mp4";
+import localPoster from "../../assets/videos/local-terminals-poster.png";
 
 A local terminal runs a shell on your own computer instead of on a host.
 
-<figure class="docs-screenshot">
-  <a href={terminalMenu.src} target="_blank" rel="noreferrer">
-    <img
-      src={terminalMenu.src}
-      alt="The New terminal menu, listing saved connections, then PowerShell 7, Command Prompt, Git Bash, and WSL under Local terminals."
-    />
-  </a>
-</figure>
+<DemoVideo
+  src={local}
+  poster={localPoster}
+  label="Opening PowerShell 7, then a WSL distribution, from the New terminal menu."
+/>
 
 | Computer | Shells offered when installed                                       |
 | -------- | ------------------------------------------------------------------- |

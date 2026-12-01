@@ -1,5 +1,6 @@
 /* global window, document */
 import { spawn, execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -124,6 +125,7 @@ class Stage {
     this.frames = [];
     this.cursor = [];
     this.clicks = [];
+    this.cards = [];
     this.camera = [{ from: 0, to: 0, scale: 1, x: WIDTH / 2, y: HEIGHT / 2 }];
     this.recording = false;
     this.dragging = null;
@@ -192,6 +194,17 @@ class Stage {
     }
   }
 
+  async scroll(distance, seconds = 0.6) {
+    const count = Math.round(seconds * FPS);
+    let done = 0;
+    for (let index = 1; index <= count; index++) {
+      const next = Math.round(distance * ease(index / count));
+      if (next !== done) await this.page.mouse.wheel(0, next - done);
+      done = next;
+      await this.tick();
+    }
+  }
+
   async press(key, settle = 0.3) {
     await this.page.keyboard.press(key);
     await this.hold(settle);
@@ -199,6 +212,19 @@ class Stage {
 
   focus(x, y, scale, duration = 0.7) {
     this.camera.push({ from: this.elapsed, to: this.elapsed + duration, scale, x, y });
+  }
+
+  card(icon, title, caption, place = "left") {
+    this.cards.push({ at: this.elapsed, icon, title, caption, place });
+  }
+
+  async liftCard(item, icon, title, caption, place = "left") {
+    const box = await item.first().boundingBox();
+    this.cards.push({ at: this.elapsed, icon, title, caption, place, from: box });
+  }
+
+  hideCard() {
+    this.cards.push({ at: this.elapsed });
   }
 
   wide(duration = 0.7) {
@@ -229,11 +255,40 @@ class Stage {
   }
 }
 
+async function cardIcon(name) {
+  const capability = path.join(assets, "capabilities", `${name}.svg`);
+  const svg = existsSync(capability) ? await readFile(capability, "utf8") : await lucideIcon(name);
+  return svg
+    .replace("<svg ", '<svg width="96" height="96" ')
+    .replace(/stroke="#000"|<path d="M13\.983/, (match) =>
+      match.startsWith("stroke") ? 'stroke="#fafaf8"' : '<path fill="#fafaf8" d="M13.983',
+    );
+}
+
+async function lucideIcon(name) {
+  const { __iconData } = await import(`lucide-react/icons/${name}`);
+  const shapes = __iconData.node.map(([tag, attributes]) => {
+    const pairs = Object.entries(attributes).filter(([key]) => key !== "key");
+    return `<${tag} ${pairs.map(([key, value]) => `${key}="${value}"`).join(" ")} />`;
+  });
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${shapes.join("")}</svg>`;
+}
+
 async function composite(browser, stage, target) {
   const page = await browser.newPage();
   await page.route("http://frames.test/**", async (route) => {
     const name = new URL(route.request().url()).pathname.slice(1);
     if (!name) return route.fulfill({ contentType: "text/html", body: "<canvas></canvas>" });
+    if (name.startsWith("fonts/"))
+      return route.fulfill({
+        contentType: "font/woff2",
+        body: await readFile(path.join(assets, name)),
+      });
+    if (name.startsWith("icons/"))
+      return route.fulfill({
+        contentType: "image/svg+xml",
+        body: await cardIcon(path.basename(name, ".svg")),
+      });
     return route.fulfill({
       contentType: "image/jpeg",
       body: await readFile(path.join(stage.directory, name)),
@@ -241,7 +296,109 @@ async function composite(browser, stage, target) {
   });
   await page.goto("http://frames.test/");
   await page.evaluate(
-    ([width, height, scale]) => {
+    async ([width, height, scale, names]) => {
+      const faces = [
+        ["Card Title", "fonts/space-grotesk-latin.woff2", "300 700"],
+        ["Card Text", "fonts/inter-latin-wght-normal.woff2", "100 900"],
+      ];
+      for (const [family, file, weight] of faces)
+        document.fonts.add(await new window.FontFace(family, `url(/${file})`, { weight }).load());
+      const icons = {};
+      for (const name of names) {
+        icons[name] = new window.Image();
+        icons[name].src = `/icons/${name}.svg`;
+        await icons[name].decode();
+      }
+      const CARD = { height: 84, tile: 52, pad: 16, gap: 16, end: 26, margin: 30, radius: 17 };
+      const TITLE = '600 28px "Card Title"';
+      const CAPTION = '500 18.5px "Card Text"';
+      const lerp = (from, to, u) => from + (to - from) * u;
+      const mix = (from, to, u) =>
+        `rgb(${from.map((value, index) => Math.round(lerp(value, to[index], u))).join(" ")})`;
+      const text = (font, spacing) => {
+        g.font = font;
+        g.letterSpacing = spacing;
+      };
+      const layout = ({ title, caption, place }) => {
+        text(TITLE, "-0.6px");
+        const titleWidth = g.measureText(title).width;
+        text(CAPTION, "-0.1px");
+        const captionWidth = g.measureText(caption).width;
+        const inner = Math.max(titleWidth, captionWidth);
+        const w = CARD.pad + CARD.tile + CARD.gap + inner + CARD.end;
+        const x = { left: CARD.margin, center: (width - w) / 2, right: width - 78 - w }[place];
+        return { x, y: height - CARD.margin - CARD.height, w, h: CARD.height };
+      };
+      const face = (card, box, alpha, shift) => {
+        if (alpha <= 0.004) return;
+        g.globalAlpha = alpha;
+        const size = CARD.tile * 0.54;
+        const inset = (CARD.tile - size) / 2;
+        const top = box.y + (box.h - CARD.tile) / 2;
+        g.drawImage(icons[card.icon], box.x + CARD.pad + inset, top + inset, size, size);
+        const x = box.x + CARD.pad + CARD.tile + CARD.gap;
+        g.textBaseline = "middle";
+        text(TITLE, "-0.6px");
+        g.fillStyle = "#0a0c0f";
+        g.fillText(card.title, x, box.y + 30 + shift);
+        text(CAPTION, "-0.1px");
+        g.fillStyle = "#4b525b";
+        g.fillText(card.caption, x, box.y + 58 + shift);
+      };
+      const drawCard = ({ card, previous, enter, leave, lift }) => {
+        g.save();
+        g.setTransform(scale, 0, 0, scale, 0, 0);
+        const target = layout(card);
+        let box;
+        if (previous) {
+          const from = layout(previous);
+          box = {
+            x: lerp(from.x, target.x, enter),
+            y: target.y,
+            w: lerp(from.w, target.w, enter),
+            h: target.h,
+          };
+        } else if (lift) {
+          const u = enter;
+          box = {
+            x: lerp(lift.x, target.x, u),
+            y: lerp(lift.y, target.y, u),
+            w: lerp(lift.w, target.w, u),
+            h: lerp(lift.h, target.h, u),
+          };
+        } else box = { ...target, y: target.y + 16 * (1 - enter) };
+        const whole = (previous || lift ? 1 : enter) * (1 - leave);
+        g.globalAlpha = whole;
+        g.shadowColor = "rgb(0 0 0 / 55%)";
+        g.shadowBlur = 30 * scale;
+        g.shadowOffsetY = 10 * scale;
+        g.fillStyle = lift && !previous ? mix([44, 44, 43], [250, 250, 248], enter) : "#fafaf8";
+        g.beginPath();
+        g.roundRect(
+          box.x,
+          box.y,
+          box.w,
+          box.h,
+          lerp(lift && !previous ? 6 : CARD.radius, CARD.radius, enter),
+        );
+        g.fill();
+        g.shadowColor = "transparent";
+        g.clip();
+        const tile = previous || !lift ? 1 : Math.max(0, (enter - 0.35) / 0.65);
+        g.globalAlpha = whole * tile;
+        g.fillStyle = "#0b0b0c";
+        g.beginPath();
+        g.roundRect(box.x + CARD.pad, box.y + (box.h - CARD.tile) / 2, CARD.tile, CARD.tile, 12);
+        g.fill();
+        if (previous) face(previous, box, whole * Math.max(0, 1 - enter * 2), -10 * enter);
+        face(
+          card,
+          box,
+          whole * (previous ? Math.max(0, enter * 2 - 1) : lift ? tile : 1),
+          previous ? 10 * (1 - enter) : 0,
+        );
+        g.restore();
+      };
       const canvas = document.querySelector("canvas");
       canvas.width = width * scale;
       canvas.height = height * scale;
@@ -250,7 +407,7 @@ async function composite(browser, stage, target) {
       const arrow = new window.Path2D("M2 2 L2 21 L7 16.5 L10.5 24 L14 22.5 L10.5 15 L17.5 15 Z");
       let image = null;
       let current = "";
-      window.draw = async ({ frame, view, cursor, click }) => {
+      window.draw = async ({ frame, view, cursor, click, card }) => {
         if (frame !== current) {
           image = new window.Image();
           image.src = `/${frame}`;
@@ -271,6 +428,7 @@ async function composite(browser, stage, target) {
           width * scale,
           height * scale,
         );
+        if (card) drawCard(card);
         g.setTransform(k, 0, 0, k, -view.left * k, -view.top * k);
         if (click) {
           g.globalAlpha = 0.85 * (1 - click.u);
@@ -301,7 +459,12 @@ async function composite(browser, stage, target) {
         return canvas.toDataURL("image/png").slice(22);
       };
     },
-    [WIDTH, HEIGHT, VIDEO_SCALE],
+    [
+      WIDTH,
+      HEIGHT,
+      VIDEO_SCALE,
+      [...new Set(stage.cards.flatMap(({ icon }) => (icon ? [icon] : [])))],
+    ],
   );
   await mkdir(path.dirname(target), { recursive: true });
   const encoder = spawn(
@@ -330,6 +493,7 @@ async function composite(browser, stage, target) {
       view,
       cursor,
       click: u < 1 ? { x: last.x, y: last.y, u } : null,
+      card: cardAt(stage, at),
     });
     if (!encoder.stdin.write(Buffer.from(data, "base64")))
       await new Promise((resolve) => encoder.stdin.once("drain", resolve));
@@ -337,6 +501,36 @@ async function composite(browser, stage, target) {
   encoder.stdin.end();
   await finished;
   await page.close();
+}
+
+function cardAt(stage, at) {
+  const index = stage.cards.findLastIndex((card) => card.at <= at);
+  if (index < 0) return null;
+  const card = stage.cards[index];
+  const before = stage.cards[index - 1];
+  if (!card.title) {
+    const leave = (at - card.at) / 0.25;
+    return leave < 1 && before?.title
+      ? { card: before, enter: 1, leave: ease(clamp(leave, 0, 1)) }
+      : null;
+  }
+  const previous = before?.title ? before : null;
+  const duration = previous ? 0.45 : card.from ? 0.6 : 0.4;
+  const enter = ease(clamp((at - card.at) / duration, 0, 1));
+  const view = viewAt(stage.camera, card.at);
+  const lift = card.from && {
+    x: (card.from.x - view.left) * view.scale,
+    y: (card.from.y - view.top) * view.scale,
+    w: card.from.width * view.scale,
+    h: card.from.height * view.scale,
+  };
+  return {
+    card,
+    previous: enter < 1 ? previous : null,
+    enter,
+    leave: 0,
+    lift: enter < 1 ? lift : null,
+  };
 }
 
 function viewAt(camera, at) {
@@ -373,12 +567,14 @@ export async function record(origin, name, { options = [], prepare, run }) {
     await stage.hold(0.5);
     stage.elapsed = 0;
     stage.clicks = [];
+    stage.cards = [];
     stage.camera = stage.camera.slice(0, 1);
     stage.recording = true;
     await stage.hold(0.35);
     await run(stage);
+    stage.hideCard();
     stage.wide();
-    await stage.hold(1.6);
+    await stage.hold(1.5);
     await context.close();
     if (errors.length) throw new Error(`${name}: ${errors.join("; ")}`);
     const target = path.join(assets, "videos", `${name}.mp4`);

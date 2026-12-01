@@ -6,7 +6,8 @@ description: Look at Linux systemd units, Windows services, or macOS launchd job
 import DemoVideo from "../../../components/DemoVideo.astro";
 import systemd from "../../../assets/videos/systemd.mp4";
 import systemdPoster from "../../../assets/videos/systemd-poster.png";
-import dependencyGraph from "../../../assets/screenshots/dependency-graph.png";
+import graph from "../../../assets/videos/dependency-graph.mp4";
+import graphPoster from "../../../assets/videos/dependency-graph-poster.png";
 
 On a Linux host, **Systemd** lists the host's services, timers, sockets, and other system units. Failed units come first. Routine units are hidden until you choose **All units**.
 
@@ -17,21 +18,18 @@ On a Linux host, **Systemd** lists the host's services, timers, sockets, and oth
 <DemoVideo
   src={systemd}
   poster={systemdPoster}
-  label="Selecting the failed certbot.service, reading its exit status, then opening its journal and selecting Start to see the error."
+  label="Selecting the failed certbot.service, reading its exit status and unit file, then searching for a unit."
 />
 
 ## Dependency graph
 
 The graph shows how a unit relates to other units, up to 25 at a time.
 
-<figure class="docs-screenshot">
-  <a href={dependencyGraph.src} target="_blank" rel="noreferrer">
-    <img
-      src={dependencyGraph.src}
-      alt="The dependency graph of docker.service, with solid lines to the units it requires and dashed lines to the units it wants."
-    />
-  </a>
-</figure>
+<DemoVideo
+  src={graph}
+  poster={graphPoster}
+  label="The graph of docker.service, switching between Dependencies, Ordering, and Activation."
+/>
 
 - **Dependencies.** Units this one pulls in. A solid line means it requires the unit. A dashed line means it only wants it.
 - **Ordering.** Units that start before or after this one.

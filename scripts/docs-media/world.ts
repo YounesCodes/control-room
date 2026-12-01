@@ -412,6 +412,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const sessions = new Map<string, Shell>();
 let sessionCount = 0;
 let streamCount = 0;
+const streams = new Set<string>();
 
 function startShell(kind: string, args: Record<string, any>) {
   const sessionId = `session-${sessionCount++}`;
@@ -427,7 +428,21 @@ function startShell(kind: string, args: Record<string, any>) {
 }
 function startStream(args: Record<string, any>, text: string) {
   const streamId = `stream-${streamCount++}`;
-  setTimeout(() => args.output.onmessage(new TextEncoder().encode(text).buffer), 160);
+  const send = (chunk: string) =>
+    streams.has(streamId) && args.output.onmessage(new TextEncoder().encode(chunk).buffer);
+  streams.add(streamId);
+  setTimeout(() => send(text), 160);
+  if (args.follow)
+    for (let index = 0; index < 60; index++)
+      setTimeout(
+        () => {
+          const request = ["/", "/api/products", "/api/login", "/assets/app.js"][index % 4];
+          send(
+            `${stamp(Date.now(), 6)}+00:00 web-01 nginx[76]: 203.0.113.24 "GET ${request} HTTP/1.1" 200\n`,
+          );
+        },
+        900 + index * 520,
+      );
   return { streamId };
 }
 
@@ -477,6 +492,10 @@ const replies: Record<string, (args: Record<string, any>) => unknown> = {
             SubState: found?.subState ?? "running",
             LoadState: "loaded",
             UnitFileState: "enabled",
+            FragmentPath: `/lib/systemd/system/${unit}`,
+            SourcePath: "",
+            DropInPaths: "",
+            NeedDaemonReload: "no",
             MainPID: "812",
             MemoryCurrent: "26107904",
             TasksCurrent: "5",
@@ -484,7 +503,7 @@ const replies: Record<string, (args: Record<string, any>) => unknown> = {
             ...unitProperties[unit],
           }
         : {},
-      "[Service]\nRestart=on-failure\n",
+      `[Unit]\nDescription=${found?.description ?? unit}\nAfter=network-online.target\n\n[Service]\nType=oneshot\nExecStart=${unitProperties[unit]?.ExecStart ?? "/usr/sbin/service"}\nPrivateTmp=true\n`,
     );
   },
   list_containers: async () => {
@@ -539,6 +558,7 @@ const replies: Record<string, (args: Record<string, any>) => unknown> = {
   start_docker_log_stream: (args) => startStream(args, dockerLog()),
   start_journal_stream: (args) =>
     startStream(args, journal(units.some(({ id }) => id === args.service) ? args.service : "")),
+  stop_log_stream: ({ streamId }) => void streams.delete(streamId),
   get_history_integration_status: () => "installed",
   get_history: ({ search }) =>
     history.filter(({ command }) => command.includes(search)).toReversed(),
@@ -584,17 +604,17 @@ const replies: Record<string, (args: Record<string, any>) => unknown> = {
   resize_session: ({ sessionId, cols, rows }) => sessions.get(sessionId)?.resize(cols, rows),
   list_transfer_folder: ({ folder }) => ({
     path: folder ?? "/home/deploy",
-    entries: folder?.endsWith("/app") ? [] : [...remoteFiles],
+    entries: [...remoteFiles],
   }),
   choose_transfer_paths: ({ direction }) =>
     direction === "upload" ? ["C:\\Users\\dev\\backup.sql.gz"] : ["C:\\Users\\dev\\Downloads"],
-  transfer_file: async ({ progress }) => {
+  transfer_file: async ({ progress, spec }) => {
     const total = 25_165_824;
     for (let step = 1; step <= 24; step++) {
-      await wait(90);
+      await wait(70);
       progress.onmessage({ bytes: (total * step) / 24, total, bytesPerSecond: 12_582_912 });
     }
-    if (!remoteFiles.some(({ name }) => name === "backup.sql.gz"))
+    if (spec.direction === "upload" && !remoteFiles.some(({ name }) => name === "backup.sql.gz"))
       remoteFiles.splice(3, 0, { name: "backup.sql.gz", kind: "file", size: total });
     return "complete";
   },
@@ -615,7 +635,6 @@ const replies: Record<string, (args: Record<string, any>) => unknown> = {
   }),
 };
 const ignored = new Set([
-  "stop_log_stream",
   "save_workspace_state",
   "acknowledge_session_output",
   "close_session",
