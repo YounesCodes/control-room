@@ -3,7 +3,7 @@ title: Troubleshooting
 description: Fix common SSH, host view, Docker, and local shell problems.
 ---
 
-**The terminal works, but the host views fail.** The views can't type a password. Set up an SSH key or ssh-agent for the host. Then open **Edit connection** and select **Test structured access** to check.
+**The terminal works, but the host views fail.** The views can't type a password, so they need an SSH key. See [Password or SSH key](/control-room/connections/#password-or-ssh-key).
 
 **SSH is missing.** On Windows, turn on **OpenSSH Client** in Windows optional features. On Ubuntu, install `openssh-client`. Then restart Control Room.
 

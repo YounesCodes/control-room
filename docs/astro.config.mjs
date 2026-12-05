@@ -15,7 +15,6 @@ export default defineConfig({
     "/start-here/requirements": "/control-room/start-here/installation/#what-the-host-needs",
     "/inspection/overview": "/control-room/inspection/services/",
     "/workspaces": "/control-room/terminal/",
-    "/tools/scratchpad": "/control-room/tools/history/#scratchpad",
     "/help/faq": "/control-room/reference/security/",
   },
   integrations: [
@@ -60,14 +59,23 @@ export default defineConfig({
       sidebar: [
         { label: "Home", link: "/" },
         {
-          label: "Start",
+          label: "Get started",
           collapsed: false,
           items: [
             { label: "Quick start", slug: "start-here/quick-start" },
             { label: "Install and requirements", slug: "start-here/installation" },
+          ],
+        },
+        {
+          label: "Work",
+          collapsed: false,
+          items: [
             { label: "Connections", slug: "connections" },
             capabilityLink("Terminals and tabs", "terminal"),
             { label: "Local terminals", slug: "local-terminals" },
+            capabilityLink("Command history", "tools/history"),
+            capabilityLink("Scratchpad", "tools/scratchpad"),
+            capabilityLink("Host metrics", "tools/metrics"),
           ],
         },
         {
@@ -82,10 +90,9 @@ export default defineConfig({
           ],
         },
         {
-          label: "More",
+          label: "Reference",
           collapsed: false,
           items: [
-            capabilityLink("History and notes", "tools/history"),
             { label: "Settings", slug: "reference/settings" },
             { label: "Security and storage", slug: "reference/security" },
             { label: "Keyboard shortcuts", slug: "reference/keyboard-shortcuts" },

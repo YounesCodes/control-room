@@ -1,0 +1,23 @@
+---
+title: Scratchpad
+description: Keep plain-text notes beside your terminals and paste them in.
+---
+
+import DemoVideo from "../../../components/DemoVideo.astro";
+import scratchpad from "../../../assets/videos/scratchpad.mp4";
+import scratchpadPoster from "../../../assets/videos/scratchpad-poster.png";
+
+**Scratchpad** is a plain-text note next to the terminal. Open it with the notebook button in the tab bar, or right-click the terminal and choose **Scratchpad**.
+
+<DemoVideo
+  src={scratchpad}
+  poster={scratchpadPoster}
+  label="Writing a command in the host's note, looking at the Global note, then pasting the command into the terminal."
+/>
+
+- Each host has its own note, and so does each local terminal tab.
+- One **Global** note is shared by the whole app.
+
+Notes save as you type, on your computer only and without encryption.
+
+Pasting puts the text in the terminal without running it. If a note has several lines and the shell would run each one, Control Room asks first.

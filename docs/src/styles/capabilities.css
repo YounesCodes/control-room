@@ -26,6 +26,14 @@
   --capability-icon: url("../assets/capabilities/history.svg");
 }
 
+[data-capability="scratchpad"] {
+  --capability-icon: url("../assets/capabilities/scratchpad.svg");
+}
+
+[data-capability="metrics"] {
+  --capability-icon: url("../assets/capabilities/metrics.svg");
+}
+
 .sidebar-content a[data-capability] > span,
 h1[data-capability] {
   display: flex;

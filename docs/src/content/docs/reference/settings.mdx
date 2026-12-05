@@ -4,9 +4,6 @@ description: Change terminal appearance, local shells, host metrics, logs, and u
 ---
 
 import settingsScreenshot from "../../../assets/screenshots/settings.png";
-import DemoVideo from "../../../components/DemoVideo.astro";
-import metrics from "../../../assets/videos/metrics.mp4";
-import metricsPoster from "../../../assets/videos/metrics-poster.png";
 
 Changes apply when you select **Save settings**.
 
@@ -19,29 +16,21 @@ Changes apply when you select **Save settings**.
   </a>
 </figure>
 
+## General & Monitoring
+
+Turns on [host metrics](/control-room/tools/metrics/) in the title bar, and sets which readings they show and how often.
+
 ## Terminal
 
 On Windows, **Font family** can search free monospace fonts and install one for your account, without administrator access. On Linux, type the name of a font you already installed.
+
+**Scrollback lines** sets how much output each terminal keeps, and so how far back [Find](/control-room/terminal/#find-text) can search.
 
 **Tabs & naming** sets whether a tab shows the program running in it, such as `vim`, and whether your tabs come back after a restart. Reopening is off by default.
 
 ## Local terminals
 
 **Local shells** sets which shells the **New terminal** menu offers. **Local Terminal Mode** opens your default one in focus mode every time Control Room starts.
-
-## Host metrics
-
-**Show host metrics in header** shows CPU, RAM, GPU, and disk activity for the current host. It is off by default.
-
-<DemoVideo
-  src={metrics}
-  poster={metricsPoster}
-  label="Host metrics in the title bar, then the charts panel switching from 2 to 10 minutes."
-/>
-
-Readings pause while Settings or focus mode is open, or the window is hidden. They are kept only while the app is open.
-
-GPU readings need performance counters on Windows, or `nvidia-smi` or an AMD driver on Linux. Mac hosts show CPU, RAM, and uptime only. A reading that isn't available shows a dash.
 
 ## Logs & History
 

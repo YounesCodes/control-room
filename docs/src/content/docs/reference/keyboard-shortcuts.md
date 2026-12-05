@@ -8,6 +8,8 @@ description: Keys for terminals, logs, and host views.
 | `Ctrl+C`       | Copy the selected terminal text. With nothing selected, send it to the program. |
 | `Ctrl+Shift+C` | Copy the selected terminal text.                                                |
 | `Ctrl+Shift+V` | Paste into the terminal.                                                        |
+| `Enter`        | In terminal Find, go to the next match. Add `Shift` for the previous one.       |
+| `Escape`       | Close terminal Find.                                                            |
 | `Ctrl+F`       | Search the lines loaded in Logs.                                                |
 | Arrow keys     | Move between items in the Systemd, Ports, and Docker graphs.                    |
 

@@ -1,15 +1,11 @@
 ---
-title: Command history and notes
-description: Save the commands you run on a host, and keep notes beside your terminals.
+title: Command history
+description: Save the commands you run on a host, then search and reuse them.
 ---
 
 import DemoVideo from "../../../components/DemoVideo.astro";
 import history from "../../../assets/videos/history.mp4";
 import historyPoster from "../../../assets/videos/history-poster.png";
-import scratchpad from "../../../assets/videos/scratchpad.mp4";
-import scratchpadPoster from "../../../assets/videos/scratchpad-poster.png";
-
-## Command history
 
 **History** can save each command you run on a Linux or Mac host, with its folder, time, and result. It works in Bash, and in zsh on macOS. Commands from before you turn it on are not imported.
 
@@ -25,18 +21,6 @@ Commands can contain passwords or keys, and history is saved without encryption.
 
 **Pause** stops saving for the current tab. **Clear saved history** deletes the commands saved on your computer for this host.
 
-### What it changes on the host
+## What it changes on the host
 
 Turning it on adds a small marked block to `~/.bashrc`, and to `~/.zshrc` on macOS, plus a script under `~/.local/share/control-room/`. To undo this, open **More actions** and choose **Remove from remote Bash**, or **Remove from remote shells** on macOS. This affects every connection that uses the same account on that host.
-
-## Scratchpad
-
-**Scratchpad** is a plain-text note. Each host has one, each local terminal tab has one, and one **Global** note is shared by the whole app. Notes save as you type, without encryption.
-
-<DemoVideo
-  src={scratchpad}
-  poster={scratchpadPoster}
-  label="Writing a command in the host's note, looking at the Global note, then pasting the command into the terminal."
-/>
-
-Pasting puts the text in the terminal without running it. If a note has several lines and the shell would run each one, Control Room asks first.

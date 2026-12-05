@@ -1,15 +1,35 @@
 ---
 title: Terminals and tabs
-description: Open SSH and local terminals in tabs and split panes.
+description: Open, find, reconnect, rename, split, and close terminals.
 ---
 
 import DemoVideo from "../../components/DemoVideo.astro";
 import splitPanes from "../../assets/videos/split-panes.mp4";
 import splitPanesPoster from "../../assets/videos/split-panes-poster.png";
 
-Each tab holds a terminal on a saved host or a [local shell](/control-room/local-terminals/). Opening the same host twice gives you two separate sessions.
+Each tab holds a terminal on a saved host or a [local shell](/control-room/local-terminals/). Select a host in the sidebar to open one, or use **New terminal** at the end of the tab bar. Opening the same host twice gives you two separate sessions.
 
-To get your tabs and split groups back after a restart, turn on **Reopen terminals from the last app session** in [Settings](/control-room/reference/settings/#terminal). Reopened tabs start new sessions, and old terminal output is not kept.
+## Find text
+
+Select the search button in the tab bar, or right-click the terminal and choose **Find**. Press Enter for the next match, Shift+Enter for the previous one, and Escape to close.
+
+Find searches what the terminal still keeps. To keep more lines, raise **Scrollback lines** in [Settings](/control-room/reference/settings/#terminal).
+
+## When a session ends
+
+If the connection drops or the shell exits, the tab stays open with a message at the top. Select **Reconnect** to start a new session on the same host, or **Restart** for a local shell. Programs that were running in the old session are gone. Control Room doesn't reconnect by itself.
+
+## Manage tabs
+
+Right-click a tab to:
+
+- **Rename** it.
+- **Duplicate** it, which opens a new session on the same host or shell.
+- **Close** it, or **Close others**.
+
+Closing a tab that is still connected asks first, because it ends the session. To find a tab when you have many open, use the menu at the end of the tab bar. It lists every terminal and has **Close all terminals**.
+
+To get your tabs and split groups back after a restart, turn on **Reopen terminals from the last app session** in [Settings](/control-room/reference/settings/#terminal). Reopened tabs start new sessions, and old output is not kept.
 
 ## Split panes
 
@@ -20,3 +40,7 @@ In focus mode, one tab can hold several terminals side by side. A group can mix 
   poster={splitPanesPoster}
   label="Turning on focus mode, then using Split right and Split down to put two hosts and a local shell in one group."
 />
+
+Right-click a terminal and choose **Split right** or **Split down**, or drag a tab onto the terminal. Right-click a group's tab to rename it or **Ungroup** it.
+
+For copy, paste, and other keys, see [Keyboard shortcuts](/control-room/reference/keyboard-shortcuts/).

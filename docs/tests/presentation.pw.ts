@@ -17,6 +17,8 @@ const pages = [
   "inspection/ports/",
   "inspection/services/",
   "tools/history/",
+  "tools/scratchpad/",
+  "tools/metrics/",
   "reference/settings/",
   "help/troubleshooting/",
 ];
@@ -26,7 +28,6 @@ const movedPages = {
   "start-here/requirements/": "/control-room/start-here/installation/",
   "inspection/overview/": "/control-room/inspection/services/",
   "workspaces/": "/control-room/terminal/",
-  "tools/scratchpad/": "/control-room/tools/history/",
   "help/faq/": "/control-room/reference/security/",
 };
 

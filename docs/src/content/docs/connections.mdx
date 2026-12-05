@@ -11,6 +11,12 @@ A connection is a saved host. Control Room uses the OpenSSH client on your compu
 
 On Linux and macOS, the host views share one SSH connection, which closes after a minute of no use. For those views, this replaces any `ControlMaster` setting in your SSH config. Terminals always open their own connection.
 
+## Password or SSH key
+
+The terminal can ask for your password like any SSH client. The host views can't, because they run commands in the background. For **Files**, **Systemd**, **Ports**, **Docker**, **Logs**, and **History**, the host needs to accept an SSH key, or a key in ssh-agent.
+
+**Test structured access** in **Add connection** and **Edit connection** checks this. It signs in the way the views do and tells you whether it worked.
+
 ## Windows and Mac hosts
 
 On these hosts, you choose a shell before the terminal opens.

@@ -68,7 +68,7 @@
     },
     {
       "name": "Settings > General & Monitoring",
-      "docs": "reference/settings.mdx#host-metrics",
+      "docs": "tools/metrics.mdx",
       "capture": [
         {
           "scenario": "settings",
@@ -321,7 +321,7 @@
     },
     {
       "name": "Host metrics",
-      "docs": "reference/settings.mdx#host-metrics",
+      "docs": "tools/metrics.mdx",
       "capture": [
         {
           "scenario": "dialogs",
@@ -733,7 +733,7 @@
     },
     {
       "name": "Scratchpad",
-      "docs": "tools/history.mdx#scratchpad",
+      "docs": "tools/scratchpad.mdx",
       "capture": [
         {
           "scenario": "scratchpad",
