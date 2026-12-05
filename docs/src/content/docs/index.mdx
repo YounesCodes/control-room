@@ -1,18 +1,20 @@
 ---
 title: Control Room docs
-description: Connect to Linux, Windows, and macOS SSH hosts from Windows and macOS.
+description: Connect to Linux, Windows, and macOS hosts over SSH, and see what is running on them.
 ---
 
 import { LinkButton } from "@astrojs/starlight/components";
-import terminalScreenshot from "../../assets/screenshots/terminal.png";
+import DemoVideo from "../../components/DemoVideo.astro";
+import tour from "../../assets/videos/tour.mp4";
+import tourPoster from "../../assets/videos/tour-poster.png";
 
 <div class="docs-home">
 
 <div class="docs-home-intro">
 
 <p class="docs-home-lede">
-  Save your SSH hosts in one place. Open a terminal and check services, ports, containers, and logs
-  without switching apps.
+  Keep your SSH hosts in one window. Open a terminal on any of them, and see their services, ports,
+  containers, and logs without typing commands.
 </p>
 
 <div class="docs-home-actions">
@@ -27,23 +29,20 @@ import terminalScreenshot from "../../assets/screenshots/terminal.png";
 
 </div>
 
-<figure class="docs-screenshot docs-home-screenshot">
-  <a href={terminalScreenshot.src} target="_blank" rel="noreferrer">
-    <img
-      src={terminalScreenshot.src}
-      alt="Control Room with a saved Web server connection and its Terminal view."
-    />
-  </a>
-  <figcaption>Connections, terminals, and host views in one window. Example data shown.</figcaption>
-</figure>
+<DemoVideo
+  src={tour}
+  poster={tourPoster}
+  label="Opening a host's terminal, then its Files, Docker, Systemd, Logs, and Ports views, each named by a card."
+/>
 
 ## What you can do
 
-- Save a host once, with an optional SSH port or key path, and open it by name.
-- Use SSH and [local terminals](/control-room/local-terminals/) in tabs or split panes.
-- Read host details, services, ports, Docker containers, and logs where supported. These views do not change the host.
-- Keep several tabs open for the same host, each with its own terminal.
+- Open [SSH](/control-room/terminal/) and [local terminals](/control-room/local-terminals/) in tabs or side by side.
+- See a host's [services](/control-room/inspection/services/), [ports](/control-room/inspection/ports/), [containers](/control-room/inspection/docker/), and [logs](/control-room/inspection/logs/). These views only read the host.
+- [Copy files](/control-room/files/) to and from a host.
+- Search and reuse your [command history](/control-room/tools/history/), and keep notes in the [Scratchpad](/control-room/tools/scratchpad/).
+- Watch a host's CPU, memory, and disk with [host metrics](/control-room/tools/metrics/).
 
-[Quick start](/control-room/start-here/quick-start/) shows how to install the app and open your first host.
+The app runs on Windows 11. Versions for Linux and macOS are in preview. It connects to Linux, Windows, and macOS hosts.
 
 </div>

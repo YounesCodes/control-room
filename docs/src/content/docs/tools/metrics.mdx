@@ -1,0 +1,24 @@
+---
+title: Host metrics
+description: Watch CPU, RAM, GPU, and disk activity for the host you are working on.
+---
+
+import DemoVideo from "../../../components/DemoVideo.astro";
+import metrics from "../../../assets/videos/metrics.mp4";
+import metricsPoster from "../../../assets/videos/metrics-poster.png";
+
+Host metrics show live readings for the current host in the title bar. Select them to open charts of the last 1, 2, or 10 minutes.
+
+<DemoVideo
+  src={metrics}
+  poster={metricsPoster}
+  label="Host metrics in the title bar, then the charts panel switching from 2 to 10 minutes."
+/>
+
+To turn them on, open [Settings](/control-room/reference/settings/) and select **Show host metrics in header**. They are off by default. In the same place, you can choose which readings to show and how often they refresh, from every 2 to every 30 seconds.
+
+Readings pause while Settings or focus mode is open, or the window is hidden. They are kept only while the app is open.
+
+## What each host shows
+
+GPU readings need performance counters on Windows, or `nvidia-smi` or an AMD driver on Linux. Mac hosts show CPU, RAM, and uptime only. A reading that isn't available shows a dash.

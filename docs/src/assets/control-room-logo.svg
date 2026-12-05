@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Control Room">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b2b2d" />
+      <stop offset="0.55" stop-color="#121213" />
+      <stop offset="1" stop-color="#050505" />
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6a6a6c" />
+      <stop offset="0.5" stop-color="#2e2e30" />
+      <stop offset="1" stop-color="#1a1a1b" />
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.2" />
+      <stop offset="1" stop-color="#fff" stop-opacity="0.02" />
+    </linearGradient>
+    <linearGradient id="bar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" />
+      <stop offset="1" stop-color="#dcdcd6" />
+    </linearGradient>
+    <radialGradient id="green" cx="0.4" cy="0.35" r="0.75">
+      <stop offset="0" stop-color="#9af5bd" />
+      <stop offset="0.55" stop-color="#42d17a" />
+      <stop offset="1" stop-color="#23a85a" />
+    </radialGradient>
+    <radialGradient id="grey" cx="0.4" cy="0.35" r="0.75">
+      <stop offset="0" stop-color="#b4b4b0" />
+      <stop offset="1" stop-color="#6c6c68" />
+    </radialGradient>
+    <filter id="glow" x="-1" y="-1" width="3" height="3">
+      <feGaussianBlur stdDeviation="6" />
+    </filter>
+    <filter id="lift" x="-0.2" y="-0.4" width="1.4" height="1.9">
+      <feGaussianBlur stdDeviation="3" />
+    </filter>
+    <clipPath id="inside">
+      <rect x="10" y="10" width="236" height="236" rx="54" />
+    </clipPath>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#edge)" />
+  <rect x="10" y="10" width="236" height="236" rx="54" fill="url(#tile)" />
+  <path clip-path="url(#inside)" d="M10 10H246V104C190 126 66 126 10 104Z" fill="url(#sheen)" />
+  <rect x="58" y="78" width="144" height="44" rx="12" fill="#000" opacity="0.55" filter="url(#lift)" />
+  <rect x="58" y="146" width="144" height="44" rx="12" fill="#000" opacity="0.55" filter="url(#lift)" />
+  <rect x="56" y="72" width="144" height="44" rx="12" fill="url(#bar)" />
+  <rect x="56" y="140" width="144" height="44" rx="12" fill="url(#bar)" />
+  <rect x="168" y="84" width="20" height="20" rx="6" fill="#42d17a" opacity="0.8" filter="url(#glow)" />
+  <rect x="168" y="84" width="20" height="20" rx="6" fill="url(#green)" />
+  <rect x="168" y="152" width="20" height="20" rx="6" fill="url(#grey)" />
+  <ellipse cx="174" cy="89" rx="3.2" ry="2.2" fill="#fff" opacity="0.75" />
+  <ellipse cx="174" cy="157" rx="3.2" ry="2.2" fill="#fff" opacity="0.4" />
+</svg>

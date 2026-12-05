@@ -92,22 +92,18 @@ export function ContextMenu({ content, anchor, trigger, closing, onClose }: Cont
       close();
       return;
     }
-    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+    if (!["ArrowDown", "ArrowUp"].includes(event.key)) return;
     event.preventDefault();
     const targets = enabledItems();
     if (!targets.length) return;
     const current = targets.findIndex((target) => target === document.activeElement);
     const last = targets.length - 1;
     const next =
-      event.key === "Home"
-        ? 0
-        : event.key === "End"
+      event.key === "ArrowDown"
+        ? (current + 1) % targets.length
+        : current <= 0
           ? last
-          : event.key === "ArrowDown"
-            ? (current + 1) % targets.length
-            : current <= 0
-              ? last
-              : current - 1;
+          : current - 1;
     setKeyboardNav(true);
     targets[next].focus();
   }

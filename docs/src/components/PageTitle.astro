@@ -1,0 +1,17 @@
+---
+import { capabilities } from "../capabilities.mjs";
+
+const { entry } = Astro.locals.starlightRoute;
+const capability = (capabilities as Record<string, string | undefined>)[entry.id];
+---
+
+<h1 id="_top" data-capability={capability}>{entry.data.title}</h1>
+
+<style>
+  h1 {
+    margin-top: 1rem;
+    color: var(--sl-color-white);
+    font-size: var(--sl-text-h1);
+    line-height: var(--sl-line-height-headings);
+  }
+</style>

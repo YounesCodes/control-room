@@ -1,0 +1,28 @@
+---
+title: Files
+description: Browse a host's files and copy them to and from your computer.
+---
+
+import DemoVideo from "../../components/DemoVideo.astro";
+import files from "../../assets/videos/files.mp4";
+import filesPoster from "../../assets/videos/files-poster.png";
+
+Browse a host's files, and copy them between the host and your computer.
+
+<DemoVideo
+  src={files}
+  poster={filesPoster}
+  label="Dropping a file into a host's folder to upload it, downloading a folder, and filtering the list."
+/>
+
+Files uses SFTP with your SSH account's own permissions. It never uses sudo.
+
+## Uploads
+
+Upload files into the open folder. Files dropped on a host terminal go to the account's home folder. If a file with the same name is already there, the transfer waits until you choose to replace it or keep it.
+
+On Windows hosts, a path such as `/C:/Users/Lee` means `C:\Users\Lee`.
+
+## Downloads
+
+Download single files or whole folders. Folder downloads include hidden files and empty folders, but skip symbolic links and special files. If your computer already has something with that name in the place you chose, choose another place.

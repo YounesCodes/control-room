@@ -11,9 +11,15 @@ describe("Native keyboard navigation", () => {
     await categories.$("button=General & Monitoring").click();
     await nativeKey("down");
     await expect(categories.$("button=Terminal")).toHaveAttribute("aria-current", "page");
-    await nativeKey("end");
-    await expect(categories.$("button=App & Diagnostics")).toHaveAttribute("aria-current", "page");
-    await nativeKey("home");
+    for (const category of ["Logs & History", "Connections & Permissions", "App & Diagnostics"]) {
+      await nativeKey("down");
+      await expect(categories.$(`button=${category}`)).toHaveAttribute("aria-current", "page");
+    }
+    for (const category of ["Connections & Permissions", "Logs & History", "Terminal"]) {
+      await nativeKey("up");
+      await expect(categories.$(`button=${category}`)).toHaveAttribute("aria-current", "page");
+    }
+    await nativeKey("up");
     await expect(categories.$("button=General & Monitoring")).toHaveAttribute(
       "aria-current",
       "page",
@@ -22,11 +28,11 @@ describe("Native keyboard navigation", () => {
     await nativeKey("tab");
     await nativeKey("right");
     await expect($('[role="tab"]=Tabs & naming')).toHaveAttribute("aria-selected", "true");
-    await nativeKey("end");
+    await nativeKey("right");
     await expect($('[role="tab"]=Local shells')).toHaveAttribute("aria-selected", "true");
     await nativeKey("left");
     await expect($('[role="tab"]=Tabs & naming')).toHaveAttribute("aria-selected", "true");
-    await nativeKey("home");
+    await nativeKey("left");
     await expect($('[role="tab"]=Appearance')).toHaveAttribute("aria-selected", "true");
     const font = $(
       "input[aria-describedby='linux-font-help'], [role=combobox][aria-controls=font-suggestions]",
