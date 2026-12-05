@@ -20,7 +20,7 @@ const macBundleInputs = [
   /^(?:package\.json|package-lock\.json|\.npmrc|index\.html)$/,
   /^(?:vite\.config\.|tsconfig(?:\.|$))/,
   /^(?:\.cargo\/|rust-toolchain(?:\.toml)?$|Cargo\.(?:toml|lock)$)/,
-  /^(?:assets|public)\//,
+  /^public\//,
   /^src-tauri\/(?!src\/|tests\/|test-fixtures\/)/,
   /^src-tauri\/src\/updater[._/]/,
   /^\.github\/workflows\/(?:macos|release|verify-signing)\.yml$/,
