@@ -148,13 +148,13 @@ h1#_top,
    wordmark and the two stop reading as one lockup, so the title takes its size
    directly and the mark is sized to match it. */
 .site-title {
-  gap: 0.5rem;
+  gap: 0.625rem;
   font-size: 1.3125rem;
   letter-spacing: -0.025em;
 }
 
 .site-title img {
-  height: 1.75rem;
+  height: 2rem;
 }
 
 /* The current page was a filled off-white block, the highest-contrast object on

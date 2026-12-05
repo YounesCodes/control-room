@@ -22,14 +22,8 @@ export default defineConfig({
       title: "Control Room",
       description:
         "Documentation for Control Room, a desktop SSH client that shows what is running on your hosts.",
-      // The shipped app tile carries its own near-black fill and border, which
-      // reads as a floating button in the nav and as the heaviest object on the
-      // page in light mode. The header gets the bare glyph instead; the tile
-      // stays the favicon, where a filled icon is what the format wants. An
-      // <img> cannot inherit the page colour, so the ink ships per theme.
       logo: {
-        light: "./src/assets/control-room-mark-light.svg",
-        dark: "./src/assets/control-room-mark-dark.svg",
+        src: "./src/assets/control-room-logo.svg",
         alt: "Control Room",
       },
       favicon: "/app-icon.svg",
