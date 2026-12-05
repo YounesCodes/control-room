@@ -22,11 +22,26 @@ site-search > button[data-open-modal]:hover {
   background: var(--sl-color-gray-6);
 }
 
-/* Starlight's shortcut badge renders Ctrl and K as two boxed keys; the
-   duplicate visual hint reads as clutter, and the script behind the button
-   still binds the shortcut without it. */
-site-search button[data-open-modal] kbd {
-  display: none;
+site-search button[data-open-modal] > kbd {
+  margin-inline-start: auto;
+  align-items: center;
+  gap: 0.2em;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 5px;
+  padding: 0.125rem 0.4rem;
+  background: var(--sl-color-gray-6);
+  color: var(--sl-color-gray-2);
+  font-size: var(--sl-text-xs);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+site-search button[data-open-modal] > kbd > kbd {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
 }
 
 site-search dialog {
