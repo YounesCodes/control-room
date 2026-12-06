@@ -25,7 +25,7 @@ Enter a display name, SSH destination, and username. **Port** (1–65535) and **
 
 The terminal accepts a normal SSH password prompt. The host views, shell detection, and file transfers read the host in the background, where nobody can type a password, so they need an SSH key or an SSH agent.
 
-When a host asks for a password, those views show **Key sign-in is not set up** with a **Set up key sign-in** button. The shell picker shows the same button, and a terminal that signed in with a password shows a notice with it.
+When a host asks for a password, those views show **Key sign-in is not set up** with a **Set up key sign-in** button. The shell picker shows the same button, and a terminal that signed in with a password shows a notice with it. On the first connection to a Windows host that asks for a password, sign in to the terminal; when that first terminal ends, the shell picker opens with **Set up key sign-in**.
 
 **Set up key sign-in** asks for the account password once and then:
 

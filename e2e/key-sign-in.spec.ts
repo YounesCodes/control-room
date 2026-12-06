@@ -116,7 +116,8 @@ async function submitPassword(value: string) {
 }
 
 (host && user && password ? describe : describe.skip)("key sign-in setup on a real host", () => {
-  it("installs a key with one password and unlocks the host views", async () => {
+  it("installs a key with one password and unlocks the host views", async function () {
+    this.timeout(600_000);
     const folder = mkdtempSync(join(tmpdir(), "control-room-key-sign-in-"));
     const keyFile = join(folder, "id_ed25519");
     if (!createKey)
