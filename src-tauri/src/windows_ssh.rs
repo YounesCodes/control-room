@@ -358,12 +358,18 @@ fn default_shell_is_cmd(default_shell: Option<&str>) -> bool {
         .is_some_and(|name| name.eq_ignore_ascii_case("cmd.exe"))
 }
 
+fn windows_10_sshd_splits_quoted_spaces_in_terminals(character: char) -> bool {
+    character.is_whitespace()
+}
+
 fn cmd_quoted(value: &str) -> Option<String> {
     if value.is_empty()
         || value.len() > 2048
-        || value
-            .chars()
-            .any(|character| character.is_control() || matches!(character, '"' | '%' | '!'))
+        || value.chars().any(|character| {
+            character.is_control()
+                || windows_10_sshd_splits_quoted_spaces_in_terminals(character)
+                || matches!(character, '"' | '%' | '!')
+        })
     {
         return None;
     }
@@ -742,11 +748,7 @@ mod tests {
         let command = launch(&hostile, Some(POWERSHELL)).unwrap();
         assert!(!command.contains("touch"));
         assert!(!command.contains('&'));
-        assert!(
-            launch(&hostile, Some(CMD))
-                .unwrap()
-                .contains(r#"--distribution "Ubuntu's $(touch x); & whoami")"#)
-        );
+        assert!(!launch(&hostile, Some(CMD)).unwrap().contains("touch"));
         assert!(literal("line\ncommand").is_err());
         assert!(literal("").is_err());
     }
@@ -790,8 +792,8 @@ mod tests {
 
     #[test]
     fn cmd_default_shell_starts_each_detected_shell_without_a_wrapper() {
-        let pwsh = r"C:\Program Files\PowerShell\7\pwsh.exe";
-        let bash = r"C:\Program Files\Git\bin\bash.exe";
+        let pwsh = r"C:\PowerShell\7\pwsh.exe";
+        let bash = r"C:\Git\bin\bash.exe";
         let wsl = r"C:\Windows\System32\wsl.exe";
         let cases = [
             (
@@ -814,8 +816,8 @@ mod tests {
                 ),
             ),
             (
-                shell("wsl:Ubuntu 24.04", wsl, &["--distribution", "Ubuntu 24.04"]),
-                direct(wsl, &format!("\"{wsl}\" --distribution \"Ubuntu 24.04\"")),
+                shell("wsl:Ubuntu-24.04", wsl, &["--distribution", "Ubuntu-24.04"]),
+                direct(wsl, &format!("\"{wsl}\" --distribution Ubuntu-24.04")),
             ),
             (
                 shell("ssh-default", CMD, &[]),
@@ -838,16 +840,42 @@ mod tests {
                 &shell(
                     "terminal:x",
                     r"C:\Tools\x.exe",
-                    &[r"C:\My Dir\", "a&b|c", "(x)"]
+                    &[r"C:\MyDir\", "a&b|c", "(x)"]
                 ),
                 Some(CMD),
             )
             .unwrap(),
             direct(
                 r"C:\Tools\x.exe",
-                r#""C:\Tools\x.exe" "C:\My Dir\\" "a&b|c" "(x)""#,
+                r#""C:\Tools\x.exe" C:\MyDir\ "a&b|c" "(x)""#,
             )
         );
+    }
+
+    #[test]
+    fn values_with_spaces_keep_the_powershell_wrapper_because_windows_10_sshd_splits_them() {
+        for resolved in [
+            shell(
+                "git-bash",
+                r"C:\Program Files\Git\bin\bash.exe",
+                &["--login", "-i"],
+            ),
+            shell(
+                "powershell-7",
+                r"C:\Program Files\PowerShell\7\pwsh.exe",
+                &["-NoLogo"],
+            ),
+            shell(
+                "wsl:Ubuntu 24.04",
+                r"C:\Windows\System32\wsl.exe",
+                &["--distribution", "Ubuntu 24.04"],
+            ),
+        ] {
+            assert_eq!(
+                launch(&resolved, Some(CMD)).unwrap(),
+                powershell_launch(&resolved).unwrap()
+            );
+        }
     }
 
     #[test]
