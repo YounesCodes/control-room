@@ -20,6 +20,7 @@ const state = params.get("state") ?? "populated";
 const linux = scenario === "settings" && state.startsWith("linux-");
 const loading = scenario === "loading" ? state : null;
 const pending = <T>() => new Promise<T>(() => {});
+let securityChecks = 0;
 const keySignInPicker =
   scenario === "dialogs" && (state === "key-sign-in-picker" || state === "key-sign-in-form");
 const firstMacConnection = scenario === "dialogs" && state === "mac-shell-picker";
@@ -70,6 +71,11 @@ const workspaceView = {
       "container-terminal": "docker",
       "history-restart": "history",
       "security-files": "security",
+      "security-loading": "security",
+      "security-error": "security",
+      "security-sudo": "security",
+      "security-stale": "security",
+      "security-fallback": "security",
       "key-sign-in": "services",
     }[state] ?? state,
   loading: {
@@ -478,8 +484,24 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
       result = historyEntries;
       break;
     case "inspect_ssh_security":
+      securityChecks += 1;
+      if (state === "security-loading") return pending();
+      if (state === "security-error" || (state === "security-stale" && securityChecks > 1)) {
+        throw new Error("Connection timed out: ssh: connect to host 192.0.2.10 port 22");
+      }
+      if (state === "security-fallback") {
+        result = {
+          ...sshSecurityReport("files"),
+          elevated: true,
+          sshdError: "sshd: no hostkeys available -- exiting.",
+          unreadableFiles: [],
+        };
+        break;
+      }
       result = sshSecurityReport(
-        state === "security-files" && !args.sudoPassword ? "files" : "sshd",
+        (state === "security-files" || state === "security-sudo") && !args.sudoPassword
+          ? "files"
+          : "sshd",
       );
       break;
     case "list_ports":

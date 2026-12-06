@@ -976,7 +976,15 @@
       "capture": [
         {
           "scenario": "pages",
-          "states": ["security", "security-files"]
+          "states": [
+            "security",
+            "security-files",
+            "security-loading",
+            "security-error",
+            "security-sudo",
+            "security-stale",
+            "security-fallback"
+          ]
         }
       ],
       "entryPoints": [

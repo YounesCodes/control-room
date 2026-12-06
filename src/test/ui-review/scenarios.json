@@ -563,6 +563,11 @@
         "container-terminal",
         "security",
         "security-files",
+        "security-loading",
+        "security-error",
+        "security-sudo",
+        "security-stale",
+        "security-fallback",
         "key-sign-in"
       ],
       "ready": ".app-shell",
@@ -578,6 +583,18 @@
             "role": "button",
             "name": "Enable Enhanced History"
           }
+        ],
+        "security-sudo": [
+          {
+            "role": "button",
+            "name": "Check with sudo"
+          }
+        ],
+        "security-stale": [
+          {
+            "role": "button",
+            "name": "Refresh"
+          }
         ]
       },
       "settled": {
@@ -588,6 +605,11 @@
         "history-restart": ".history-restart",
         "security": ".security-footer",
         "security-files": ".security-page .inline-warning .compact-button",
+        "security-loading": ".security-page .skeleton",
+        "security-error": ".connection-section .panel-state-error",
+        "security-sudo": "[role='dialog']",
+        "security-stale": ".security-page .inline-error",
+        "security-fallback": ".security-footer",
         "key-sign-in": ".connection-section .panel-state .primary-button"
       }
     },
