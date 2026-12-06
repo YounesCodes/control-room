@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { $, $$, browser, expect } from "@wdio/globals";
-import { addConnection, feature, ipc } from "./helpers";
+import { addConnection, feature, ipc, typeTerminalText } from "./helpers";
 import type { HostCapabilities, SavedConnection } from "../src/types";
 
 const host = process.env.CONTROL_ROOM_KEY_SIGN_IN_HOST;
@@ -54,8 +54,41 @@ function removeKeyFromHost(keyFile: string, publicKey: string) {
   );
 }
 
+function trustHostKey() {
+  try {
+    execFileSync(
+      sshTool("ssh"),
+      [
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "StrictHostKeyChecking=accept-new",
+        "-o",
+        "PreferredAuthentications=none",
+        "-p",
+        port,
+        `${user}@${host}`,
+        "exit",
+      ],
+      { stdio: "pipe", timeout: 30_000 },
+    );
+  } catch {
+    return;
+  }
+}
+
+async function terminalAsksForPassword() {
+  return browser.execute(() =>
+    Array.from(
+      document.querySelectorAll(".terminal-workspace-pane.active .xterm-rows > div"),
+      (row) => row.textContent ?? "",
+    ).some((row) => /password:\s*$/i.test(row)),
+  );
+}
+
 async function openKeySignIn() {
   await $(`.host-main*=${name}`).click();
+  let typedTerminalPassword = false;
   await browser.waitUntil(
     async () => {
       for (const button of await $$("button=Set up key sign-in"))
@@ -63,6 +96,12 @@ async function openKeySignIn() {
           await button.click();
           return true;
         }
+      if (!typedTerminalPassword && (await terminalAsksForPassword())) {
+        typedTerminalPassword = true;
+        await $(".terminal-workspace-pane.active .xterm-screen").click();
+        await typeTerminalText(password!);
+        await browser.keys("Enter");
+      }
       return false;
     },
     { timeout: 90_000, timeoutMsg: "Control Room did not offer key sign-in" },
@@ -87,6 +126,7 @@ async function submitPassword(value: string) {
     let installedKey: string | null = null;
     let installedPublicKey = "";
     try {
+      trustHostKey();
       const saved = await addConnection(name, host!, user!, port);
       if (!createKey)
         await ipc<SavedConnection>("update_connection", {
