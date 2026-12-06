@@ -1,5 +1,37 @@
+[data-capability="home"] {
+  --capability-icon: url("../assets/capabilities/home.svg");
+}
+
+[data-capability="quick-start"] {
+  --capability-icon: url("../assets/capabilities/quick-start.svg");
+}
+
+[data-capability="install"] {
+  --capability-icon: url("../assets/capabilities/install.svg");
+}
+
+[data-capability="connections"] {
+  --capability-icon: url("../assets/capabilities/connections.svg");
+}
+
 [data-capability="terminal"] {
   --capability-icon: url("../assets/capabilities/terminal.svg");
+}
+
+[data-capability="local-terminals"] {
+  --capability-icon: url("../assets/capabilities/local-terminals.svg");
+}
+
+[data-capability="history"] {
+  --capability-icon: url("../assets/capabilities/history.svg");
+}
+
+[data-capability="scratchpad"] {
+  --capability-icon: url("../assets/capabilities/scratchpad.svg");
+}
+
+[data-capability="metrics"] {
+  --capability-icon: url("../assets/capabilities/metrics.svg");
 }
 
 [data-capability="files"] {
@@ -22,16 +54,20 @@
   --capability-icon: url("../assets/capabilities/logs.svg");
 }
 
-[data-capability="history"] {
-  --capability-icon: url("../assets/capabilities/history.svg");
+[data-capability="settings"] {
+  --capability-icon: url("../assets/capabilities/settings.svg");
 }
 
-[data-capability="scratchpad"] {
-  --capability-icon: url("../assets/capabilities/scratchpad.svg");
+[data-capability="security"] {
+  --capability-icon: url("../assets/capabilities/security.svg");
 }
 
-[data-capability="metrics"] {
-  --capability-icon: url("../assets/capabilities/metrics.svg");
+[data-capability="shortcuts"] {
+  --capability-icon: url("../assets/capabilities/shortcuts.svg");
+}
+
+[data-capability="troubleshooting"] {
+  --capability-icon: url("../assets/capabilities/troubleshooting.svg");
 }
 
 .sidebar-content a[data-capability] > span,

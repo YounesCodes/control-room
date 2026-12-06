@@ -91,13 +91,13 @@ for (const theme of ["dark", "light"]) {
                   ),
             ),
           );
-          const toc = document.querySelector(".right-sidebar")!;
+          const toc = document.querySelector(".right-sidebar");
           const interFaces = await document.fonts.load('400 16px "Inter Local"', "Control Room");
           return {
             page: document.documentElement.scrollWidth,
             viewport: document.documentElement.clientWidth,
             article: article.getBoundingClientRect().width,
-            tocOverflow: toc.scrollWidth - toc.clientWidth,
+            tocOverflow: toc ? toc.scrollWidth - toc.clientWidth : 0,
             bodyFont: getComputedStyle(article).fontFamily,
             interLoaded:
               interFaces.length > 0 && interFaces.every((face) => face.status === "loaded"),
@@ -211,7 +211,7 @@ test("llms.txt lists every page and llms-full.txt holds each page as plain Markd
 
 test("each agent prompt copies in full", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.goto("start-here/installation/");
+  await page.goto("./");
   const prompts = page.locator(".expressive-code").filter({ hasText: "younescodes.github.io" });
   await expect(prompts).toHaveCount(1);
   for (const prompt of await prompts.all()) {
@@ -237,4 +237,19 @@ test("each capability shows its app icon in the sidebar and page title", async (
       expect(icon.width).toBeGreaterThanOrEqual(16);
     }
   }
+});
+
+test("each page names its section and copies itself as Markdown", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("terminal/");
+  await expect(page.locator(".docs-eyebrow")).toHaveText("Work");
+  const copy = page.locator(".docs-copy-page");
+  await expect(copy).toHaveAccessibleName("Copy page");
+  await copy.click();
+  await expect(copy).toHaveText("Copied");
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toMatch(/^# Terminals and tabs\r?\n/);
+  expect(copied).toContain("## Find text");
+  expect(copied).not.toContain("import ");
+  expect(copied).not.toContain("<DemoVideo");
 });

@@ -2,7 +2,7 @@ import { defineConfig } from "astro/config";
 import starlight from "@astrojs/starlight";
 import { satteri } from "@astrojs/markdown-satteri";
 
-import { capabilityLink } from "./src/capabilities.mjs";
+import { capabilityLink, iconLink } from "./src/capabilities.mjs";
 import { codeStyle } from "./src/code-style.mjs";
 import { wrapTables } from "./src/table-plugin.mjs";
 
@@ -45,28 +45,29 @@ export default defineConfig({
         baseUrl: "https://github.com/YounesCodes/control-room/edit/main/docs/",
       },
       disable404Route: true,
+      routeMiddleware: "./src/routeData.ts",
       lastUpdated: true,
       tableOfContents: {
         minHeadingLevel: 2,
         maxHeadingLevel: 3,
       },
       sidebar: [
-        { label: "Home", link: "/" },
+        iconLink("Home", "/", "home"),
         {
           label: "Get started",
           collapsed: false,
           items: [
-            { label: "Quick start", slug: "start-here/quick-start" },
-            { label: "Install and requirements", slug: "start-here/installation" },
+            capabilityLink("Quick start", "start-here/quick-start"),
+            capabilityLink("Install and requirements", "start-here/installation"),
           ],
         },
         {
           label: "Work",
           collapsed: false,
           items: [
-            { label: "Connections", slug: "connections" },
+            capabilityLink("Connections", "connections"),
             capabilityLink("Terminals and tabs", "terminal"),
-            { label: "Local terminals", slug: "local-terminals" },
+            capabilityLink("Local terminals", "local-terminals"),
             capabilityLink("Command history", "tools/history"),
             capabilityLink("Scratchpad", "tools/scratchpad"),
             capabilityLink("Host metrics", "tools/metrics"),
@@ -87,10 +88,10 @@ export default defineConfig({
           label: "Reference",
           collapsed: false,
           items: [
-            { label: "Settings", slug: "reference/settings" },
-            { label: "Security and storage", slug: "reference/security" },
-            { label: "Keyboard shortcuts", slug: "reference/keyboard-shortcuts" },
-            { label: "Troubleshooting", slug: "help/troubleshooting" },
+            capabilityLink("Settings", "reference/settings"),
+            capabilityLink("Security and storage", "reference/security"),
+            capabilityLink("Keyboard shortcuts", "reference/keyboard-shortcuts"),
+            capabilityLink("Troubleshooting", "help/troubleshooting"),
           ],
         },
       ],

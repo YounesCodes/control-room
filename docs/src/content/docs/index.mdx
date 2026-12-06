@@ -1,10 +1,12 @@
 ---
 title: Control Room docs
 description: Connect to Linux, Windows, and macOS hosts over SSH, and see what is running on them.
+tableOfContents: false
 ---
 
 import { LinkButton } from "@astrojs/starlight/components";
 import DemoVideo from "../../components/DemoVideo.astro";
+import FeatureCards from "../../components/FeatureCards.astro";
 import tour from "../../assets/videos/tour.mp4";
 import tourPoster from "../../assets/videos/tour-poster.png";
 
@@ -27,6 +29,11 @@ import tourPoster from "../../assets/videos/tour-poster.png";
   </LinkButton>
 </div>
 
+<p class="docs-home-platforms">
+  Runs on Windows 11, with Linux and macOS versions in preview. Connects to Linux, Windows, and
+  macOS hosts.
+</p>
+
 </div>
 
 <DemoVideo
@@ -37,12 +44,16 @@ import tourPoster from "../../assets/videos/tour-poster.png";
 
 ## What you can do
 
-- Open [SSH](/control-room/terminal/) and [local terminals](/control-room/local-terminals/) in tabs or side by side.
-- See a host's [services](/control-room/inspection/services/), [ports](/control-room/inspection/ports/), [containers](/control-room/inspection/docker/), and [logs](/control-room/inspection/logs/). These views only read the host.
-- [Copy files](/control-room/files/) to and from a host.
-- Search and reuse your [command history](/control-room/tools/history/), and keep notes in the [Scratchpad](/control-room/tools/scratchpad/).
-- Watch a host's CPU, memory, and disk with [host metrics](/control-room/tools/metrics/).
+<FeatureCards />
 
-The app runs on Windows 11. Versions for Linux and macOS are in preview. It connects to Linux, Windows, and macOS hosts.
+## Let your agent set it up
+
+Paste this into your AI coding agent, and it installs Control Room for you:
+
+```text wrap
+Install Control Room on this computer by following https://younescodes.github.io/control-room/start-here/installation/
+```
+
+Agents can read all of these docs as plain text at [llms-full.txt](https://younescodes.github.io/control-room/llms-full.txt), or start from the index at [llms.txt](https://younescodes.github.io/control-room/llms.txt). Each page also has a **Copy page** button.
 
 </div>

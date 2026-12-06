@@ -2,40 +2,42 @@ const button = (stage, name) => stage.page.getByRole("button", { name, exact: tr
 const textbox = (stage, name) => stage.page.getByRole("textbox", { name });
 const host = (stage, name) => stage.page.locator(".host-list").getByText(name, { exact: true });
 const view = (stage, name) => stage.page.locator(".workspace-navigation").getByText(name);
-const viewRow = (stage, name) =>
-  stage.page.locator(".workspace-navigation button").filter({ hasText: name });
 const menuTarget = (stage, name) =>
   stage.page.locator(".terminal-target-menu [data-terminal-target]").filter({ hasText: name });
 const unit = (stage, name) => stage.page.locator(".dense-row").filter({ hasText: name });
 const node = (stage, name) => stage.page.locator(".arch-viewport").getByText(name);
 const detail = (stage, name) => stage.page.locator("summary, button").filter({ hasText: name });
 
+async function run(stage, command, settle = 0.8, delay = 0.045) {
+  await stage.type(command, delay);
+  await stage.press("Enter", settle);
+}
+
 const connect =
-  (...views) =>
+  (...commands) =>
   async (stage) => {
     await stage.click(host(stage, "web-01"), 0.8);
-    for (const name of views) await stage.click(view(stage, name), 0.8);
+    for (const command of commands) await run(stage, command, 0.4, 0);
     await stage.move([700, 560]);
   };
 
-async function openView(stage, name, icon, title, caption) {
-  await stage.click(view(stage, name), 0.05);
-  await stage.liftCard(viewRow(stage, name), icon, title, caption);
-  await stage.hold(1.5);
-}
+const inView = (name) => async (stage) => {
+  await stage.click(host(stage, "web-01"), 0.8);
+  await stage.click(view(stage, name), 1);
+  await stage.move([700, 560]);
+};
 
-async function run(stage, command, settle = 0.8) {
-  await stage.type(command);
-  await stage.press("Enter", settle);
+async function openView(stage, icon, title, caption) {
+  stage.card(icon, title, caption);
+  await stage.hold(1.6);
 }
 
 export const videos = {
   tour: {
+    prepare: connect("htop"),
     async run(stage) {
-      await stage.click(host(stage, "web-01"), 0.1);
       stage.card("terminal", "Terminal", "Open a host and start typing.", "center");
-      await stage.hold(0.6);
-      await run(stage, "htop", 1.4);
+      await stage.hold(1.6);
       await stage.click(view(stage, "Files"), 0.1);
       stage.card("files", "Files", "Copy files to and from it.", "center");
       await stage.hold(1.5);
@@ -56,6 +58,8 @@ export const videos = {
   },
   "add-connection": {
     options: ["without-worker"],
+    poster: 4.2,
+    prepare: connect("uptime"),
     async run(stage) {
       await stage.click(button(stage, "Add connection"), 0.2);
       stage.focus(500, 375, 1.2);
@@ -81,8 +85,11 @@ export const videos = {
     },
   },
   "shell-picker": {
+    async prepare(stage) {
+      await stage.click(host(stage, "win-build"), 0.6);
+      await stage.move([700, 560]);
+    },
     async run(stage) {
-      await stage.click(host(stage, "win-build"), 0.3);
       stage.focus(500, 375, 1.2);
       stage.card("terminal", "Windows host", "Choose a shell to open.");
       await stage.move([620, 300]);
@@ -100,7 +107,8 @@ export const videos = {
     },
   },
   "split-panes": {
-    prepare: connect(),
+    poster: 9.5,
+    prepare: connect("uptime"),
     async run(stage) {
       const split = async (direction, name, command) => {
         await stage.click(button(stage, "New terminal"), 0.2);
@@ -110,8 +118,7 @@ export const videos = {
       };
       await stage.click(button(stage, "Focus terminal"), 0.1);
       stage.card("terminal", "Focus mode", "The terminal fills the window.", "center");
-      await stage.hold(0.8);
-      await run(stage, "uptime", 0.5);
+      await stage.hold(1.4);
       stage.card("columns-2", "Split right", "Another host beside it.", "center");
       await split("Split right, side by side", "db-01", "df -h");
       stage.card("rows-2", "Split down", "Mix in a local shell.", "center");
@@ -120,11 +127,15 @@ export const videos = {
     },
   },
   "local-terminals": {
+    async prepare(stage) {
+      await stage.click(button(stage, "New terminal"), 0.5);
+      await stage.click(menuTarget(stage, "PowerShell 7"), 0.7);
+      await run(stage, "git status -sb", 0.5, 0);
+      await stage.move([700, 560]);
+    },
     async run(stage) {
       stage.card("monitor", "Local terminals", "Shells on your own computer.", "center");
-      await stage.click(button(stage, "New terminal"), 1);
-      await stage.click(menuTarget(stage, "PowerShell 7"), 0.7);
-      await run(stage, "git status -sb", 0.7);
+      await stage.hold(1.6);
       stage.card("terminal", "WSL", "Each distribution has an entry.", "center");
       await stage.click(button(stage, "New terminal"), 0.5);
       await stage.click(menuTarget(stage, "WSL: Ubuntu-24.04"), 0.7);
@@ -132,9 +143,9 @@ export const videos = {
     },
   },
   files: {
-    prepare: connect(),
+    prepare: inView("Files"),
     async run(stage) {
-      await openView(stage, "Files", "files", "Files", "Browse the host's folders.");
+      await openView(stage, "files", "Files", "Browse the host's folders.");
       stage.focus(720, 330, 1.2);
       stage.card("upload", "Upload", "Drop files into the folder.");
       await stage.drop(stage.page.locator(".file-list"), "backup.sql.gz");
@@ -148,9 +159,9 @@ export const videos = {
     },
   },
   systemd: {
-    prepare: connect(),
+    prepare: inView("Systemd"),
     async run(stage) {
-      await openView(stage, "Systemd", "systemd", "Systemd", "Failed units come first.");
+      await openView(stage, "systemd", "Systemd", "Failed units come first.");
       await stage.click(unit(stage, "certbot.service"), 0.2);
       stage.focus(840, 360, 1.2);
       stage.card("circle-x", "Failure evidence", "See how the unit ended.");
@@ -169,11 +180,11 @@ export const videos = {
   },
   "dependency-graph": {
     prepare: async (stage) => {
-      await connect("Systemd")(stage);
+      await inView("Systemd")(stage);
       await stage.click(unit(stage, "docker.service"), 0.5);
+      await stage.click(stage.page.getByRole("button", { name: /^Dependency graph/ }), 0.8);
     },
     async run(stage) {
-      await stage.click(stage.page.getByRole("button", { name: /^Dependency graph/ }), 0.2);
       stage.card("git-fork", "Dependencies", "What it requires or wants.", "center");
       await stage.move([900, 420]);
       await stage.hold(1.5);
@@ -184,9 +195,9 @@ export const videos = {
     },
   },
   ports: {
-    prepare: connect(),
+    prepare: inView("Ports"),
     async run(stage) {
-      await openView(stage, "Ports", "ports", "Ports", "What is listening, and who owns it.");
+      await openView(stage, "ports", "Ports", "What is listening, and who owns it.");
       await stage.click(node(stage, "3000").first(), 0.2);
       stage.focus(900, 420, 1.12);
       stage.card("ports", "Bindings", "Where the port is open.");
@@ -203,9 +214,9 @@ export const videos = {
     },
   },
   docker: {
-    prepare: connect(),
+    prepare: inView("Docker"),
     async run(stage) {
-      await openView(stage, "Docker", "docker", "Docker", "Containers, by Compose project.");
+      await openView(stage, "docker", "Docker", "Containers, by Compose project.");
       await stage.click(node(stage, "postgres:16-alpine"), 0.2);
       stage.focus(900, 420, 1.12);
       stage.card("heart-pulse", "State", "Health, start time, restarts.");
@@ -222,9 +233,10 @@ export const videos = {
     },
   },
   logs: {
-    prepare: connect(),
+    poster: 6.5,
+    prepare: inView("Logs"),
     async run(stage) {
-      await openView(stage, "Logs", "logs", "Logs", "The whole system journal.");
+      await openView(stage, "logs", "Logs", "The whole system journal.");
       stage.card("play", "Follow", "New lines arrive live.");
       await stage.click(button(stage, "Start"), 2);
       stage.focus(740, 400, 1.15);
@@ -242,9 +254,9 @@ export const videos = {
     },
   },
   history: {
-    prepare: connect(),
+    prepare: inView("History"),
     async run(stage) {
-      await openView(stage, "History", "history", "History", "Every command, with its result.");
+      await openView(stage, "history", "History", "Every command, with its result.");
       stage.focus(740, 330, 1.2);
       stage.card("search", "Search", "Find a command you ran.");
       await stage.click(textbox(stage, "Search commands"), 0.2);
@@ -261,7 +273,8 @@ export const videos = {
     },
   },
   scratchpad: {
-    prepare: connect(),
+    poster: 3,
+    prepare: connect("uptime"),
     async run(stage) {
       await stage.click(button(stage, "Scratchpad"), 0.1);
       stage.focus(960, 260, 1.3);
@@ -280,7 +293,7 @@ export const videos = {
   metrics: {
     options: ["metrics"],
     async prepare(stage) {
-      await connect()(stage);
+      await connect("htop")(stage);
       await stage.page.clock.runFor(9 * 60_000);
     },
     async run(stage) {

@@ -41,6 +41,7 @@ export function plainMarkdown(body: string, url: string) {
     .replace(/^import .*$/gm, "")
     .replace(/<figure[\s\S]*?<\/figure>/g, "")
     .replace(/<DemoVideo[\s\S]*?\/>/g, "")
+    .replace(/<FeatureCards\s*\/>/g, "")
     .replace(
       /^[ \t]*<LinkButton\s+href="([^"]+)"[^>]*>\s*([\s\S]*?)\s*<\/LinkButton>/gm,
       "- [$2]($1)",

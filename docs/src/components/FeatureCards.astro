@@ -1,0 +1,101 @@
+---
+import { capabilities } from "../capabilities.mjs";
+
+const features = [
+  ["terminal", "Terminals and tabs", "Tabs, split panes, find, and reconnect."],
+  ["files", "Files", "Copy files to and from a host."],
+  ["inspection/services", "Systemd", "Find the service that failed, and why."],
+  ["inspection/ports", "Ports", "See what is listening, and who is connected."],
+  ["inspection/docker", "Docker", "Containers by Compose project, with a shell."],
+  ["inspection/logs", "Logs", "Follow the journal and filter the errors."],
+  ["tools/history", "Command history", "Search the commands you ran and reuse them."],
+  ["tools/scratchpad", "Scratchpad", "Keep notes beside your terminals."],
+  ["tools/metrics", "Host metrics", "Watch CPU, memory, and disk live."],
+] as const;
+const icons = capabilities as Record<string, string>;
+---
+
+<ul class="docs-feature-cards not-content">
+  {
+    features.map(([slug, title, text]) => (
+      <li>
+        <a href={`/control-room/${slug}/`}>
+          <span class="docs-feature-icon" data-capability={icons[slug]} aria-hidden="true" />
+          <span class="docs-feature-title">{title}</span>
+          <span class="docs-feature-text">{text}</span>
+        </a>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .docs-feature-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
+    gap: 0.75rem;
+    margin: 1.25rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  a {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 0.75rem;
+    row-gap: 0.2rem;
+    height: 100%;
+    padding: 1rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 10px;
+    background: var(--sl-color-gray-6);
+    color: inherit;
+    text-decoration: none;
+    transition:
+      border-color 120ms ease,
+      background-color 120ms ease;
+  }
+  a:hover {
+    border-color: var(--sl-color-gray-4);
+    background: var(--sl-color-accent-low);
+  }
+  a:focus-visible {
+    outline: 2px solid var(--sl-color-text-accent);
+    outline-offset: 2px;
+  }
+  .docs-feature-icon {
+    grid-row: span 2;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 8px;
+    background: var(--sl-color-black);
+    box-shadow: inset 0 0 0 1px var(--sl-color-gray-5);
+  }
+  .docs-feature-icon::before {
+    content: "";
+    width: 1.1rem;
+    height: 1.1rem;
+    background: var(--sl-color-text-accent);
+    mask: var(--capability-icon) center / contain no-repeat;
+    forced-color-adjust: none;
+  }
+  .docs-feature-title {
+    align-self: end;
+    color: var(--sl-color-white);
+    font-family: var(--sl-font-display);
+    font-size: 1.02rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .docs-feature-text {
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-sm);
+    line-height: 1.45;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    a {
+      transition: none;
+    }
+  }
+</style>

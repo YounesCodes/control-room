@@ -1,17 +1,113 @@
 ---
 import { capabilities } from "../capabilities.mjs";
 
-const { entry } = Astro.locals.starlightRoute;
+type SidebarEntry =
+  | { type: "link"; isCurrent: boolean }
+  | { type: "group"; label: string; entries: SidebarEntry[] };
+
+const { entry, sidebar } = Astro.locals.starlightRoute;
 const capability = (capabilities as Record<string, string | undefined>)[entry.id];
+const isCurrent = (item: SidebarEntry): boolean =>
+  item.type === "link" ? item.isCurrent : item.entries.some(isCurrent);
+const section = (sidebar as SidebarEntry[]).find(
+  (item) => item.type === "group" && isCurrent(item),
+) as { label: string } | undefined;
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const isHome = entry.id === "" || entry.id === "index";
+const markdown = entry.body ? `${base}/${entry.id || "index"}.md` : null;
 ---
 
-<h1 id="_top" data-capability={capability}>{entry.data.title}</h1>
+{
+  !isHome && (
+    <div class="docs-title-bar">
+      {section && <p class="docs-eyebrow">{section.label}</p>}
+      {markdown && (
+        <button type="button" class="docs-copy-page" data-markdown={markdown}>
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+            <rect x="8" y="8" width="14" height="14" rx="2" />
+            <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+          </svg>
+          <span>Copy page</span>
+        </button>
+      )}
+    </div>
+  )
+}
+<h1 id="_top" data-capability={capability} class:list={{ "docs-home-title": isHome }}>
+  {entry.data.title}
+</h1>
 
 <style>
-  h1 {
+  .docs-title-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 2rem;
     margin-top: 1rem;
+  }
+  .docs-eyebrow {
+    margin: 0;
+    color: var(--sl-color-text-accent);
+    font-family: var(--sl-font-display);
+    font-size: var(--sl-text-xs);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .docs-copy-page {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-inline-start: auto;
+    padding: 0.3rem 0.65rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--sl-color-gray-2);
+    font: 500 var(--sl-text-xs) / 1.2 var(--sl-font);
+    cursor: pointer;
+  }
+  .docs-copy-page:hover {
+    border-color: var(--sl-color-gray-4);
+    color: var(--sl-color-white);
+  }
+  .docs-copy-page:focus-visible {
+    outline: 2px solid var(--sl-color-text-accent);
+    outline-offset: 2px;
+  }
+  .docs-copy-page svg {
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .docs-home-title {
+    margin-top: 1.5rem;
+    font-size: clamp(2.5rem, 1.8rem + 2vw, 3.5rem);
+    letter-spacing: -0.045em;
+  }
+  h1 {
+    margin-top: 0.35rem;
     color: var(--sl-color-white);
     font-size: var(--sl-text-h1);
     line-height: var(--sl-line-height-headings);
   }
 </style>
+
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>(".docs-copy-page")) {
+    const label = button.querySelector("span")!;
+    button.addEventListener("click", async () => {
+      try {
+        const response = await fetch(button.dataset.markdown!);
+        await navigator.clipboard.writeText(await response.text());
+        label.textContent = "Copied";
+      } catch {
+        label.textContent = "Copy failed";
+      }
+      setTimeout(() => (label.textContent = "Copy page"), 2000);
+    });
+  }
+</script>

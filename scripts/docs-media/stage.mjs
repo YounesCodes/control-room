@@ -16,6 +16,7 @@ const HEIGHT = 750;
 const CAPTURE_SCALE = 3;
 const VIDEO_SCALE = 2;
 const FPS = 60;
+const POSTER_AT = "1.3";
 const CAPTURE_STEP = 2;
 const TICK = 1 / FPS;
 const WEBVIEW2_PROGRESS_BAR = `
@@ -554,7 +555,7 @@ function viewAt(camera, at) {
   };
 }
 
-export async function record(origin, name, { options = [], prepare, run }) {
+export async function record(origin, name, { options = [], prepare, run, poster = POSTER_AT }) {
   const directory = path.join(work, name);
   await rm(directory, { recursive: true, force: true });
   await mkdir(directory, { recursive: true });
@@ -580,7 +581,7 @@ export async function record(origin, name, { options = [], prepare, run }) {
     const target = path.join(assets, "videos", `${name}.mp4`);
     await composite(browser, stage, target);
     execFileSync("ffmpeg", [
-      ...["-y", "-loglevel", "error", "-sseof", "-0.1", "-i", target, "-frames:v", "1"],
+      ...["-y", "-loglevel", "error", "-ss", String(poster), "-i", target, "-frames:v", "1"],
       ...["-update", "1", path.join(assets, "videos", `${name}-poster.png`)],
     ]);
     await rm(directory, { recursive: true, force: true });
