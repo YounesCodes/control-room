@@ -2,17 +2,23 @@
    These overrides target its public component classes, never generated hashes. */
 @media (min-width: 50rem) {
   header.header > .header {
-    grid-template-columns: calc(var(--sl-sidebar-width) - 2 * var(--sl-nav-pad-x)) 1fr auto;
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, 28rem) minmax(max-content, 1fr);
   }
 
-  site-search {
-    width: min(100%, 24rem);
+  header.header > .header > :last-child {
+    justify-self: end;
+  }
+
+  site-search,
+  site-search > button[data-open-modal] {
+    width: 100%;
+    max-width: none;
   }
 }
 
 site-search > button[data-open-modal] {
   border-color: var(--sl-color-gray-4);
-  border-radius: 6px;
+  border-radius: 10px;
   background: var(--sl-color-bg);
   min-height: 2.5rem;
 }
@@ -46,7 +52,7 @@ site-search button[data-open-modal] > kbd > kbd {
 
 site-search dialog {
   border: 1px solid var(--sl-color-gray-4);
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--sl-color-bg);
 }
 
