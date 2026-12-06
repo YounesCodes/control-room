@@ -3598,7 +3598,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
       Array.from(element.querySelectorAll<HTMLButtonElement>(".feature-nav button")).map((button) =>
         button.textContent?.trim(),
       ),
-    ).toEqual(["Terminal", "Files", "Docker", "Systemd", "Logs", "Ports", "History", "Security"]);
+    ).toEqual(["Terminal", "Files", "Docker", "Systemd", "Logs", "Ports", "History"]);
     for (const [view, heading] of [
       ["Files", "Files"],
       ["Docker", "Containers"],
@@ -3606,7 +3606,6 @@ describe("complete app journeys with typed IPC fixtures", () => {
       ["Logs", "Logs"],
       ["Ports", "Ports"],
       ["History", "Command History"],
-      ["Security", "SSH security"],
     ]) {
       await navigate(view);
       await expect.element(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
@@ -3616,6 +3615,22 @@ describe("complete app journeys with typed IPC fixtures", () => {
     expect(
       native.invoke.mock.calls.filter(([command]) => command === "start_session"),
     ).toHaveLength(1);
+  });
+
+  it("checks SSH security from the host actions menu", async () => {
+    await mount();
+    await userEvent.hover(
+      page
+        .getByRole("button", { name: "Open actions for Fixture Alpha" })
+        .element()
+        .closest(".host-row")!,
+    );
+    await page.getByRole("button", { name: "Open actions for Fixture Alpha" }).click();
+    await page.getByRole("menuitem", { name: /Check SSH security/ }).click();
+    const dialog = page.getByRole("dialog", { name: "SSH security on Fixture Alpha" });
+    await expect.element(dialog.getByRole("list", { name: "SSH security findings" })).toBeVisible();
+    await page.getByRole("button", { name: "Close" }).click();
+    await expect.element(dialog).not.toBeInTheDocument();
   });
 
   it("clears a Systemd port filter when its Saved Connection changes SSH target", async () => {

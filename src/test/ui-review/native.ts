@@ -70,12 +70,6 @@ const workspaceView = {
     {
       "container-terminal": "docker",
       "history-restart": "history",
-      "security-files": "security",
-      "security-loading": "security",
-      "security-error": "security",
-      "security-sudo": "security",
-      "security-stale": "security",
-      "security-fallback": "security",
       "key-sign-in": "services",
     }[state] ?? state,
   loading: {
@@ -89,15 +83,7 @@ const workspaceView = {
     "ports-discovering": "ports",
   }[state],
 }[scenario] as
-  | "files"
-  | "services"
-  | "terminal"
-  | "ports"
-  | "docker"
-  | "logs"
-  | "history"
-  | "security"
-  | undefined;
+  "files" | "services" | "terminal" | "ports" | "docker" | "logs" | "history" | undefined;
 const containers = [
   {
     ...container,
@@ -486,6 +472,25 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
     case "inspect_ssh_security":
       securityChecks += 1;
       if (state === "security-loading") return pending();
+      if (state === "security-key-sign-in") throw KEY_SIGN_IN_REQUIRED;
+      if (state === "security-no-keys") {
+        const base = sshSecurityReport("sshd");
+        result = {
+          ...base,
+          findings: base.findings.map((finding) =>
+            finding.id === "account-keys"
+              ? {
+                  ...finding,
+                  status: "warning",
+                  title: "No keys are listed for this account",
+                  detail:
+                    "No authorized keys were found for fixture. This check signed in some other way, such as an SSH certificate.",
+                }
+              : finding,
+          ),
+        };
+        break;
+      }
       if (state === "security-error" || (state === "security-stale" && securityChecks > 1)) {
         throw new Error("Connection timed out: ssh: connect to host 192.0.2.10 port 22");
       }

@@ -975,7 +975,7 @@
       "docs": "reference/security.md#ssh-security-check",
       "capture": [
         {
-          "scenario": "pages",
+          "scenario": "dialogs",
           "states": [
             "security",
             "security-files",
@@ -983,25 +983,42 @@
             "security-error",
             "security-sudo",
             "security-stale",
-            "security-fallback"
+            "security-fallback",
+            "security-key-sign-in",
+            "security-no-keys"
           ]
         }
       ],
       "entryPoints": [
         {
-          "kind": "sidebar",
-          "role": "button",
-          "name": "Security",
+          "kind": "menu",
+          "role": "menuitem",
+          "name": "Check SSH security",
           "within": {
-            "role": "navigation",
-            "name": "Workspace features"
-          }
+            "role": "menu",
+            "name": "Actions for Example host"
+          },
+          "open": [
+            {
+              "role": "button",
+              "name": "Open actions for Example host",
+              "key": "Enter"
+            }
+          ]
         },
         {
           "kind": "page",
           "role": "button",
           "name": "Check with sudo",
-          "fixture": { "scenario": "pages", "state": "security-files" }
+          "open": [
+            {
+              "role": "button",
+              "name": "Open actions for Example host",
+              "key": "Enter"
+            },
+            { "role": "menuitem", "name": "Check SSH security" }
+          ],
+          "fixture": { "scenario": "dialogs", "state": "security-files" }
         }
       ]
     },

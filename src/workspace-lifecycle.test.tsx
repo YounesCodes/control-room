@@ -435,6 +435,7 @@ describe("App Workspace behavior", () => {
       "Open",
       "New terminal",
       "Copy SSH destination",
+      "Check SSH security",
       "Edit connection",
       "Delete connection",
     ]);

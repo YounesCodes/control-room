@@ -19,7 +19,7 @@ A container terminal on a Linux host where sudo is allowed runs `docker exec` th
 
 ## SSH security check
 
-On a Linux host, **Security** reads how the SSH server is set up and explains each result: password sign-in, root sign-in, empty passwords, the sign-in attempt limit, keys for your account, protection against repeated failed sign-ins such as fail2ban, and X11 forwarding. It does not change anything on the host.
+To check a Linux host, open its three-dot menu in the sidebar or right-click it, and choose **Check SSH security**. The check reads how the SSH server is set up and explains each result: password sign-in, root sign-in, empty passwords, the sign-in attempt limit, keys for your account, protection against repeated failed sign-ins such as fail2ban, and X11 forwarding. It does not change anything on the host. When the host has no keys for your account, or asks for a password, the check offers **Set up key sign-in**.
 
 The check asks `sshd -T` for the settings the server uses, which needs sudo. Without sudo it reads `/etc/ssh/sshd_config` and its included files the same way sshd does, so a cloud-init file such as `50-cloud-init.conf` can override the main file. Select **Check with sudo** to repeat the check with a one-time sudo password. Settings changed by a `Match` block apply only to some users or addresses and are listed separately.
 

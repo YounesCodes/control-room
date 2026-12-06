@@ -83,7 +83,7 @@ import { updateInfo } from "./lib/app-update";
 import { ConnectionDialog } from "./components/ConnectionDialog";
 import { RemoteShellDialog } from "./components/RemoteShellDialog";
 import { KeySignInDialog, KeySignInState } from "./components/KeySignIn";
-import { SecurityPane } from "./pages/SecurityPane";
+import { SshSecurityDialog } from "./components/SshSecurityDialog";
 import { ConnectionGroupsDialog } from "./components/ConnectionGroupsDialog";
 import { ErrorState, LoadingState } from "./components/PanelState";
 import { PromptDialog } from "./components/PromptDialog";
@@ -258,7 +258,6 @@ const navigation: {
   { id: "logs", label: "Logs", icon: FileClock },
   { id: "ports", label: "Ports", icon: Network },
   { id: "history", label: "History", icon: History },
-  { id: "security", label: "Security", icon: ShieldCheck },
 ];
 
 const TerminalPane = lazy(() =>
@@ -496,7 +495,6 @@ const WorkspaceInspection = memo(function WorkspaceInspection({
           canPaste={Boolean(workspace.sessionId)}
         />
       )}
-      {workspace.view === "security" && <SecurityPane key={id} connection={connection} />}
     </>
   );
 });
@@ -724,6 +722,7 @@ export function App() {
     keySignInRequired.getSnapshot,
   );
   const [keySignInTarget, setKeySignInTarget] = useState<SavedConnection | null>(null);
+  const [securityTarget, setSecurityTarget] = useState<SavedConnection | null>(null);
   const [terminalFindRequests, setTerminalFindRequests] = useState<Record<string, number>>({});
   const [terminalSearchOpen, setTerminalSearchOpen] = useState<Record<string, boolean>>({});
   const [terminalHasSelection, setTerminalHasSelection] = useState<Record<string, boolean>>({});
@@ -892,9 +891,9 @@ export function App() {
             )
             .map((item) => (item.id === "services" ? { ...item, label: "Services" } : item))
         : macosWorkspace
-          ? navigation
-              .filter((item) => item.id !== "security")
-              .map((item) => (item.id === "services" ? { ...item, label: "Services" } : item))
+          ? navigation.map((item) =>
+              item.id === "services" ? { ...item, label: "Services" } : item,
+            )
           : navigation;
   const activeSavedConnection = activeRemoteWorkspace
     ? (connections.find((connection) => connection.id === activeRemoteWorkspace.connectionId) ??
@@ -2265,6 +2264,18 @@ export function App() {
             icon: <Copy size={14} />,
             onSelect: () => copyText(connectionTarget(connection)),
           },
+          ...(["windows", "macos"].includes(hostCapabilities[connection.id]?.osId ?? "")
+            ? []
+            : [
+                {
+                  label: "Check SSH security",
+                  icon: <ShieldCheck size={14} />,
+                  onSelect: () => {
+                    setSecurityTarget(connection);
+                    setNavigationOpen(false);
+                  },
+                },
+              ]),
         ],
         [
           {
@@ -3710,6 +3721,17 @@ export function App() {
           discovery={remoteShellRequest.discovery}
           onClose={closeRemoteShellRequest}
           onSelect={selectRemoteShell}
+        />
+      )}
+
+      {securityTarget && (
+        <SshSecurityDialog
+          connection={securityTarget}
+          onClose={() => setSecurityTarget(null)}
+          onSetUpKeySignIn={() => {
+            setSecurityTarget(null);
+            setKeySignInTarget(securityTarget);
+          }}
         />
       )}
 

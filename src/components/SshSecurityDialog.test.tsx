@@ -6,9 +6,21 @@ import type { SavedConnection, SshFinding, SshSecurityReport } from "../types";
 
 const inspectSshSecurity = vi.hoisted(() => vi.fn());
 vi.mock("../lib/api", () => ({ api: { inspectSshSecurity }, errorMessage: String }));
-import { SecurityPane, securitySummary } from "./SecurityPane";
+import { KEY_SIGN_IN_REQUIRED } from "../lib/key-sign-in";
+import { SshSecurityDialog, securitySummary } from "./SshSecurityDialog";
 
 const connection = { id: "web", displayName: "Web server" } as SavedConnection;
+const onSetUpKeySignIn = vi.fn();
+
+function renderDialog() {
+  render(
+    <SshSecurityDialog
+      connection={connection}
+      onClose={() => undefined}
+      onSetUpKeySignIn={onSetUpKeySignIn}
+    />,
+  );
+}
 
 function finding(id: string, status: SshFinding["status"], title: string): SshFinding {
   return {
@@ -41,12 +53,15 @@ function report(overrides: Partial<SshSecurityReport> = {}): SshSecurityReport {
   };
 }
 
-beforeEach(() => inspectSshSecurity.mockReset().mockResolvedValue(report()));
+beforeEach(() => {
+  inspectSshSecurity.mockReset().mockResolvedValue(report());
+  onSetUpKeySignIn.mockReset();
+});
 afterEach(cleanup);
 
 describe("SSH security check", () => {
   it("lists the most serious findings first with their explanations", async () => {
-    render(<SecurityPane connection={connection} />);
+    renderDialog();
     const list = await screen.findByRole("list", { name: "SSH security findings" });
     const rows = within(list).getAllByRole("listitem");
     expect(rows.map((row) => row.querySelector("strong")?.textContent)).toEqual([
@@ -74,7 +89,7 @@ describe("SSH security check", () => {
         unreadableFiles: ["/etc/ssh/sshd_config.d/50-cloud-init.conf"],
       }),
     );
-    render(<SecurityPane connection={connection} />);
+    renderDialog();
     const sudo = await screen.findByRole("button", { name: "Check with sudo" });
     expect(
       screen.getByText(/One file could not be read: \/etc\/ssh\/sshd_config.d\/50-cloud-init.conf/),
@@ -94,7 +109,7 @@ describe("SSH security check", () => {
         ],
       }),
     );
-    render(<SecurityPane connection={connection} />);
+    renderDialog();
     expect(
       await screen.findByText(
         "PasswordAuthentication is changed by “Match User deploy” in /etc/ssh/sshd_config",
@@ -104,10 +119,32 @@ describe("SSH security check", () => {
 
   it("offers a retry when the first read fails", async () => {
     inspectSshSecurity.mockRejectedValueOnce("Connection timed out");
-    render(<SecurityPane connection={connection} />);
+    renderDialog();
     expect(await screen.findByText("Connection timed out")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
     await screen.findByRole("list", { name: "SSH security findings" });
+  });
+
+  it("names the host in the dialog title", async () => {
+    renderDialog();
+    expect(await screen.findByRole("dialog", { name: "SSH security on Web server" })).toBeTruthy();
+  });
+
+  it("offers key sign-in when the host only accepts a password", async () => {
+    inspectSshSecurity.mockRejectedValueOnce(KEY_SIGN_IN_REQUIRED);
+    renderDialog();
+    await userEvent.click(await screen.findByRole("button", { name: "Set up key sign-in" }));
+    expect(onSetUpKeySignIn).toHaveBeenCalledOnce();
+  });
+
+  it("offers key sign-in next to a finding that lists no keys", async () => {
+    inspectSshSecurity.mockResolvedValueOnce(
+      report({ findings: [finding("account-keys", "warning", "No keys are listed")] }),
+    );
+    renderDialog();
+    const row = (await screen.findByText("No keys are listed")).closest("li")!;
+    await userEvent.click(within(row).getByRole("button", { name: "Set up key sign-in" }));
+    expect(onSetUpKeySignIn).toHaveBeenCalledOnce();
   });
 
   it("summarizes a clean report", () => {
