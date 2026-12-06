@@ -4,6 +4,7 @@ import { page, userEvent } from "vitest/browser";
 import { createRoot, type Root } from "react-dom/client";
 import { runAxe } from "./test/axe";
 import * as fixtures from "./test/app-fixtures";
+import { sshSecurityReport } from "./test/security-fixtures";
 import type { AppSettings, HistoryEntry, PersistedWorkspaceState } from "./types";
 import "@xterm/xterm/css/xterm.css";
 import "@fontsource-variable/inter/opsz.css";
@@ -183,6 +184,8 @@ async function respond(command: string, args: any = {}) {
       return { ...args.input, id: "note", createdAt: "", updatedAt: "" };
     case "open_documentation":
       return;
+    case "inspect_ssh_security":
+      return sshSecurityReport("sshd");
     default:
       throw new Error(`Missing typed fixture for ${command}`);
   }
@@ -3595,7 +3598,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
       Array.from(element.querySelectorAll<HTMLButtonElement>(".feature-nav button")).map((button) =>
         button.textContent?.trim(),
       ),
-    ).toEqual(["Terminal", "Files", "Docker", "Systemd", "Logs", "Ports", "History"]);
+    ).toEqual(["Terminal", "Files", "Docker", "Systemd", "Logs", "Ports", "History", "Security"]);
     for (const [view, heading] of [
       ["Files", "Files"],
       ["Docker", "Containers"],
@@ -3603,6 +3606,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
       ["Logs", "Logs"],
       ["Ports", "Ports"],
       ["History", "Command History"],
+      ["Security", "SSH security"],
     ]) {
       await navigate(view);
       await expect.element(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
