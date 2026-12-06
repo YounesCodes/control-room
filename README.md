@@ -1,6 +1,6 @@
 # Control Room
 
-> A Windows, Linux, and macOS SSH client with read-only Linux, Windows, and macOS host inspection.
+> See and run every server from one window.
 
 [![Latest release](https://img.shields.io/github/v/release/YounesCodes/control-room?display_name=tag)](https://github.com/YounesCodes/control-room/releases/latest) [![CI](https://github.com/YounesCodes/control-room/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/YounesCodes/control-room/actions/workflows/ci.yml)
 
