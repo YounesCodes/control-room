@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { $, $$, browser, expect } from "@wdio/globals";
-import { addConnection, feature, ipc, typeTerminalText } from "./helpers";
+import { feature, ipc, openConnectionDialog, typeTerminalText } from "./helpers";
 import type { HostCapabilities, SavedConnection } from "../src/types";
 
 const host = process.env.CONTROL_ROOM_KEY_SIGN_IN_HOST;
@@ -52,6 +52,20 @@ function removeKeyFromHost(keyFile: string, publicKey: string) {
     ],
     { stdio: "pipe", timeout: 60_000 },
   );
+}
+
+async function addHost(keyFile: string | null) {
+  await openConnectionDialog();
+  await $("input[aria-label='Display name']").setValue(name);
+  await $("input[aria-label='SSH destination']").setValue(host!);
+  await $("input[aria-label='Username']").setValue(user!);
+  await $("//label[span[normalize-space()='Port']]/input").setValue(port);
+  if (keyFile) await $(".connection-key-field input").setValue(keyFile);
+  await $(".modal-actions button[type=submit]").click();
+  await expect($(`.host-main*=${name}`)).toBeDisplayed();
+  return (await ipc<SavedConnection[]>("list_connections")).find(
+    (connection) => connection.displayName === name,
+  )!;
 }
 
 function trustHostKey() {
@@ -128,22 +142,8 @@ async function submitPassword(value: string) {
     let installedPublicKey = "";
     try {
       trustHostKey();
-      const saved = await addConnection(name, host!, user!, port);
-      if (!createKey)
-        await ipc<SavedConnection>("update_connection", {
-          id: saved.id,
-          input: {
-            displayName: saved.displayName,
-            destination: saved.destination,
-            username: saved.username,
-            port: saved.port,
-            identityFile: keyFile,
-            historyEnabled: false,
-            sudoEnabled: false,
-            groupId: saved.groupId,
-            tagNames: [],
-          },
-        });
+      const saved = await addHost(createKey ? null : keyFile);
+      expect(saved.identityFile).toBe(createKey ? null : keyFile);
 
       await openKeySignIn();
       await submitPassword(`${password}-wrong`);
@@ -163,17 +163,30 @@ async function submitPassword(value: string) {
       if (expectedHostFile) expect(summary).toContain(expectedHostFile);
       installedPublicKey = readFileSync(`${installedKey}.pub`, "utf8");
       await $("[role=dialog]").$("button=Done").click();
-      const picker = $("[role=dialog]").$("button=Cancel");
-      if (await picker.isExisting()) await picker.click();
+      const connect = $("[role=dialog]").$("button=Connect");
+      if (await connect.isExisting()) {
+        await $("[role=dialog] input[name='remote-shell']:checked").waitForExist({
+          timeout: 60_000,
+        });
+        await connect.click();
+        await browser.waitUntil(
+          async () => $('.session-tab-wrap.active[data-session-state="connected"]').isExisting(),
+          { timeout: 60_000, timeoutMsg: "The chosen shell did not connect with the new key" },
+        );
+      }
 
-      const connection = (await ipc<SavedConnection[]>("list_connections")).find(
-        (item) => item.id === saved.id,
-      )!;
-      const capabilities = await ipc<HostCapabilities>("refresh_capabilities", {
-        connectionId: connection.id,
-      });
-      expect(capabilities.osId).toBeTruthy();
-      await feature(capabilities.osId === "windows" ? "Ports" : "Systemd");
+      let capabilities: HostCapabilities | null = null;
+      await browser.waitUntil(
+        async () => {
+          capabilities = await ipc<HostCapabilities | null>("get_cached_capabilities", {
+            connectionId: saved.id,
+          });
+          return !!capabilities?.osId;
+        },
+        { timeout: 120_000, timeoutMsg: "Control Room did not read the host after key sign-in" },
+      );
+      const osId = (capabilities as HostCapabilities | null)?.osId;
+      await feature(osId === "windows" ? "Ports" : "Systemd");
       await expect($("h3=Key sign-in is not set up")).not.toBeDisplayed();
     } finally {
       if (installedKey && installedPublicKey)
