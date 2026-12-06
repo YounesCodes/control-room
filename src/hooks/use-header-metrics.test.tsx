@@ -5,6 +5,7 @@ import type { HeaderMetrics } from "../types";
 const mock = vi.hoisted(() => ({ sampleHeaderMetrics: vi.fn() }));
 vi.mock("../lib/api", () => ({ api: mock, errorMessage: (value: unknown) => String(value) }));
 import { useHeaderMetrics } from "./use-header-metrics";
+import { KEY_SIGN_IN_REQUIRED, keySignInRequired } from "../lib/key-sign-in";
 const sample: HeaderMetrics = {
   sampledAt: new Date().toISOString(),
   cpuPercent: 15,
@@ -55,6 +56,26 @@ describe("header sampling lifecycle", () => {
   afterEach(() => {
     cleanup();
     vi.useRealTimers();
+  });
+  it("stops polling a host that needs key sign-in until that is cleared", async () => {
+    mock.sampleHeaderMetrics.mockRejectedValue(
+      new Error(`${KEY_SIGN_IN_REQUIRED}: host asked for a password`),
+    );
+    const { result } = renderHook(() => useHeaderMetrics("password-host", ["cpu"], 2));
+    await tick();
+    expect(mock.sampleHeaderMetrics).toHaveBeenCalledTimes(1);
+    expect(keySignInRequired.getSnapshot().has("password-host")).toBe(true);
+    await tick(20_000);
+    expect(mock.sampleHeaderMetrics).toHaveBeenCalledTimes(1);
+    expect(result.current.error).toContain(KEY_SIGN_IN_REQUIRED);
+    mock.sampleHeaderMetrics.mockImplementation(async () => ({
+      ...sample,
+      sampledAt: new Date().toISOString(),
+    }));
+    act(() => keySignInRequired.clear("password-host"));
+    await tick();
+    expect(mock.sampleHeaderMetrics).toHaveBeenCalledTimes(2);
+    expect(result.current.sample).not.toBeNull();
   });
   it("does no work without a target or any selected metrics", async () => {
     const { rerender } = renderHook(({ target, metrics }) => useHeaderMetrics(target, metrics, 5), {

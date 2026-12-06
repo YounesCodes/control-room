@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { api, errorMessage } from "../lib/api";
+import { keySignInRequired, needsKeySignIn } from "../lib/key-sign-in";
 import { appendReading, type TimedReading } from "../lib/metric-history";
 import type { HeaderMetric, HeaderMetrics } from "../types";
 
@@ -22,6 +23,10 @@ export function useHeaderMetrics(target: string | null, metrics: HeaderMetric[],
   );
   const [retry, setRetry] = useState(0);
   const [now, setNow] = useState(Date.now());
+  const waitingForKeySignIn = useSyncExternalStore(
+    keySignInRequired.subscribe,
+    keySignInRequired.getSnapshot,
+  ).has(target ?? "");
   useEffect(() => {
     if (typeof document === "undefined") return;
     const changed = () => {
@@ -32,7 +37,7 @@ export function useHeaderMetrics(target: string | null, metrics: HeaderMetric[],
     return () => document.removeEventListener("visibilitychange", changed);
   }, []);
   useEffect(() => {
-    if (target === null || !selection || !visible) return;
+    if (target === null || !selection || !visible || waitingForKeySignIn) return;
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
     const schedule = () => {
@@ -68,6 +73,7 @@ export function useHeaderMetrics(target: string | null, metrics: HeaderMetric[],
             history: appendReading(current?.target === target ? current.history : [], sample),
           }));
       } catch (error) {
+        if (target !== "local" && needsKeySignIn(error)) keySignInRequired.report(target);
         if (active)
           setReading((current) => ({
             key,
@@ -87,7 +93,7 @@ export function useHeaderMetrics(target: string | null, metrics: HeaderMetric[],
       active = false;
       clearTimeout(timer);
     };
-  }, [target, selection, interval, key, visible, retry]);
+  }, [target, selection, interval, key, visible, retry, waitingForKeySignIn]);
   const current = reading?.key === key ? reading : null;
   const sample = current?.sample ?? null;
   const sampledAt = sample ? Date.parse(sample.sampledAt) : NaN;
