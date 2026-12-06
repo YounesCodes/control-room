@@ -133,11 +133,15 @@ async function submitPassword(value: string) {
   it("installs a key with one password and unlocks the host views", async function () {
     this.timeout(600_000);
     const folder = mkdtempSync(join(tmpdir(), "control-room-key-sign-in-"));
-    const keyFile = join(folder, "id_ed25519");
+    const keyFile = join(folder, "id_rsa");
     if (!createKey)
-      execFileSync(sshTool("ssh-keygen"), ["-q", "-t", "ed25519", "-N", "", "-f", keyFile], {
-        stdio: "pipe",
-      });
+      execFileSync(
+        sshTool("ssh-keygen"),
+        ["-q", "-t", "rsa", "-b", "4096", "-N", "", "-f", keyFile],
+        {
+          stdio: "pipe",
+        },
+      );
     let installedKey: string | null = null;
     let installedPublicKey = "";
     try {

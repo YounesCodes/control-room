@@ -16,7 +16,7 @@ use crate::{
         background_command, connection_arguments, detect_ssh_path, host_wants_a_password,
         password_sign_in_arguments, refused_sign_in_methods, ssh_not_found_message,
     },
-    windows_ssh::powershell_command,
+    windows_ssh::{piped_script_command, piped_script_input},
 };
 
 /// What every background read reports when the host refused keys but offered
@@ -187,8 +187,8 @@ fn install(
     let output = run_with_password(
         connection,
         "install_key_windows",
-        &powershell_command(&windows_install_script(key)),
-        None,
+        &piped_script_command(),
+        Some(piped_script_input(&windows_install_script(key)).as_bytes()),
         password,
     )?;
     match parse_install_report(&String::from_utf8_lossy(&output.stdout)) {

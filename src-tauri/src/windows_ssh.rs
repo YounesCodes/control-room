@@ -91,7 +91,7 @@ pub fn run_piped_script(
     .success_text()
 }
 
-fn piped_script_command() -> String {
+pub(crate) fn piped_script_command() -> String {
     powershell_command(&format!(
         "$lines = New-Object System.Collections.Generic.List[string]; \
          while (($null -ne ($line = [Console]::In.ReadLine())) -and ($line -ne '{PIPED_SCRIPT_END}')) {{ $lines.Add($line) }}; \
@@ -99,7 +99,7 @@ fn piped_script_command() -> String {
     ))
 }
 
-fn piped_script_input(script: &str) -> String {
+pub(crate) fn piped_script_input(script: &str) -> String {
     format!("{script}\n{PIPED_SCRIPT_END}\n")
 }
 

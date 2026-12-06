@@ -145,9 +145,21 @@ fn the_windows_script_picks_the_file_sshd_reads_and_locks_it_down() {
         script.contains("$text.Contains($blob)"),
         "a key already listed is not added twice"
     );
-    let command = crate::windows_ssh::powershell_command(&script);
+}
+
+#[test]
+fn the_windows_script_travels_on_stdin_so_long_keys_fit_cmd_exe() {
+    let long_key = AuthorizedKey {
+        line: format!("ssh-rsa {} user@laptop", "A".repeat(4096)),
+        blob: "A".repeat(4096),
+    };
+    let command = crate::windows_ssh::piped_script_command();
     assert!(command.starts_with("powershell.exe -NoLogo -NoProfile -EncodedCommand "));
-    assert!(!command.contains(&key().blob), "the script travels encoded");
+    assert!(command.len() < 8191, "cmd.exe refuses longer command lines");
+    assert!(
+        crate::windows_ssh::piped_script_input(&windows_install_script(&long_key))
+            .contains(&long_key.blob)
+    );
 }
 
 #[test]
