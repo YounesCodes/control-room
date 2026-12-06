@@ -647,7 +647,7 @@
         "key-sign-in-picker": ".remote-shell-error .remote-shell-recovery",
         "key-sign-in-form": "[role='dialog'] .key-sign-in input[type='password']",
         "security": ".ssh-security-dialog .security-footer",
-        "security-files": ".ssh-security-dialog .inline-warning .compact-button",
+        "security-files": ".ssh-security-dialog .inline-warning .inline-action",
         "security-loading": ".ssh-security-dialog .skeleton",
         "security-error": ".ssh-security-dialog .panel-state-error",
         "security-sudo": "[role='dialog'] input[type='password']",

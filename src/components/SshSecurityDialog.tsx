@@ -143,7 +143,7 @@ export function SshSecurityDialog({
               </span>
               {!report.elevated && (
                 <button
-                  className="compact-button"
+                  className="inline-action"
                   type="button"
                   disabled={loading}
                   onClick={() => setSudoOpen(true)}
@@ -184,7 +184,7 @@ export function SshSecurityDialog({
                       )}
                       {finding.id === ACCOUNT_KEYS && finding.status === "warning" && (
                         <button
-                          className="compact-button security-finding-action"
+                          className="inline-action security-finding-action"
                           type="button"
                           onClick={onSetUpKeySignIn}
                         >

@@ -1,11 +1,16 @@
 .modal.ssh-security-dialog {
+  display: flex;
   width: min(760px, calc(100vw - 40px));
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .ssh-security {
   display: flex;
+  min-height: 0;
   flex-direction: column;
   gap: 12px;
+  overflow: auto;
   padding: 16px 20px 20px;
 }
 
@@ -24,7 +29,13 @@
 
 .ssh-security .inline-error,
 .ssh-security .inline-warning {
+  gap: 13px;
   margin: 0;
+}
+
+.ssh-security .inline-warning > .inline-action {
+  align-self: center;
+  margin-block: 0;
 }
 
 .security-findings {
@@ -71,6 +82,7 @@
   color: var(--text);
   font-size: 13px;
   font-weight: 600;
+  line-height: 18px;
 }
 
 .security-finding-detail {
@@ -99,6 +111,7 @@
 
 .security-finding-status {
   min-width: 56px;
+  line-height: 18px;
   color: var(--text-muted);
   font-size: 11px;
   font-weight: 600;
