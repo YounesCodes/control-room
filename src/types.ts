@@ -26,6 +26,7 @@ import type {
   HistoryIntegrationStatus,
   HostCapabilities,
   HostResources,
+  KeySignInSetup,
   ListeningSocket,
   LocalSessionStarted,
   LocalShellCatalog,
@@ -50,6 +51,10 @@ import type {
   SessionState,
   SessionStateEvent,
   SettingsContract,
+  FindingStatus,
+  SshConfigSource,
+  SshFinding,
+  SshSecurityReport,
   StreamNotice,
   StreamNoticeEvent,
   StreamStarted,
@@ -92,6 +97,7 @@ export type {
   HistoryIntegrationStatus,
   HostCapabilities,
   HostResources,
+  KeySignInSetup,
   ListeningSocket,
   LocalSessionStarted,
   LocalShellCatalog,
@@ -116,6 +122,10 @@ export type {
   SessionState,
   SessionStateEvent,
   SettingsContract,
+  FindingStatus,
+  SshConfigSource,
+  SshFinding,
+  SshSecurityReport,
   StreamNotice,
   StreamNoticeEvent,
   StreamStarted,
@@ -146,7 +156,7 @@ export interface SystemdExplorerState {
 
 export type ConnectionState = "connecting" | SessionState;
 export type WorkspaceView =
-  "terminal" | "files" | "services" | "ports" | "docker" | "logs" | "history";
+  "terminal" | "files" | "services" | "ports" | "docker" | "logs" | "history" | "security";
 
 export interface CachedList<T> {
   items: T[];

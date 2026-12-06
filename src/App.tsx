@@ -55,6 +55,7 @@ import {
   Server,
   Settings,
   ShieldAlert,
+  ShieldCheck,
   SquareTerminal,
   NotebookPen,
   Trash2,
@@ -81,6 +82,8 @@ import { useProvisionalTerminals } from "./hooks/use-provisional-terminals";
 import { updateInfo } from "./lib/app-update";
 import { ConnectionDialog } from "./components/ConnectionDialog";
 import { RemoteShellDialog } from "./components/RemoteShellDialog";
+import { KeySignInDialog, KeySignInState } from "./components/KeySignIn";
+import { SecurityPane } from "./pages/SecurityPane";
 import { ConnectionGroupsDialog } from "./components/ConnectionGroupsDialog";
 import { ErrorState, LoadingState } from "./components/PanelState";
 import { PromptDialog } from "./components/PromptDialog";
@@ -108,6 +111,7 @@ import { useLatestHandlers } from "./hooks/use-latest-handlers";
 import { usePopoverExit } from "./hooks/use-popover-exit";
 import { api, errorMessage } from "./lib/api";
 import { hostProcessing } from "./lib/host-processing";
+import { keySignInRequired } from "./lib/key-sign-in";
 import { workspaceActivityLabel } from "./lib/terminal-title";
 import { organizeConnections } from "./lib/connection-organization";
 import { tagBadgeStyle } from "./lib/connection-tag-color";
@@ -191,6 +195,7 @@ import type {
   DockerContainerDetails,
   EnvironmentInfo,
   HostCapabilities,
+  KeySignInSetup,
   ListeningSocket,
   AdministratorTerminalStatus,
   LocalShellProfile,
@@ -253,6 +258,7 @@ const navigation: {
   { id: "logs", label: "Logs", icon: FileClock },
   { id: "ports", label: "Ports", icon: Network },
   { id: "history", label: "History", icon: History },
+  { id: "security", label: "Security", icon: ShieldCheck },
 ];
 
 const TerminalPane = lazy(() =>
@@ -274,6 +280,7 @@ type TerminalHandlers = {
   searchOpen: (workspace: Workspace, open: boolean) => void;
   reconnect: (workspace: Workspace) => void;
   menu: (workspace: Workspace, anchor: ContextMenuAnchor) => void;
+  keySignIn: (workspace: Workspace) => void;
 };
 
 const WorkspaceTerminal = memo(function WorkspaceTerminal({
@@ -285,6 +292,7 @@ const WorkspaceTerminal = memo(function WorkspaceTerminal({
   nativeClipboard,
   findRequest,
   concealed,
+  keySignInMissing,
   handlers,
 }: {
   workspace: Workspace;
@@ -295,6 +303,7 @@ const WorkspaceTerminal = memo(function WorkspaceTerminal({
   nativeClipboard: boolean;
   findRequest: number;
   concealed: boolean;
+  keySignInMissing: boolean;
   handlers: TerminalHandlers;
 }) {
   const id = workspace.id;
@@ -325,6 +334,7 @@ const WorkspaceTerminal = memo(function WorkspaceTerminal({
       onSearchOpenChange={(open) => handlers.searchOpen(workspace, open)}
       onReconnect={() => handlers.reconnect(workspace)}
       onMenu={(anchor) => handlers.menu(workspace, anchor)}
+      onSetUpKeySignIn={keySignInMissing ? () => handlers.keySignIn(workspace) : undefined}
     />
   );
 });
@@ -347,6 +357,7 @@ type InspectionHandlers = {
   connectionChanged: (workspace: RemoteWorkspace, saved: SavedConnection) => void;
   paste: (command: string) => void;
   restartTerminal: (workspace: RemoteWorkspace) => void;
+  setUpKeySignIn: (workspace: RemoteWorkspace) => void;
 };
 
 const WorkspaceInspection = memo(function WorkspaceInspection({
@@ -354,6 +365,7 @@ const WorkspaceInspection = memo(function WorkspaceInspection({
   windowsHost,
   macosHost,
   capabilities,
+  keySignInMissing,
   settings,
   logTailOptions,
   focusUnit,
@@ -364,6 +376,7 @@ const WorkspaceInspection = memo(function WorkspaceInspection({
   windowsHost: boolean;
   macosHost: boolean;
   capabilities: HostCapabilities | null;
+  keySignInMissing: boolean;
   settings: AppSettings;
   logTailOptions: number[];
   focusUnit: string | undefined;
@@ -372,6 +385,14 @@ const WorkspaceInspection = memo(function WorkspaceInspection({
 }) {
   const id = workspace.id;
   const connection = workspace.connectionSnapshot;
+  if (keySignInMissing && workspace.view !== "terminal") {
+    return (
+      <KeySignInState
+        onSetUp={() => handlers.setUpKeySignIn(workspace)}
+        onRetry={() => keySignInRequired.clear(workspace.connectionId)}
+      />
+    );
+  }
   return (
     <>
       {workspace.view === "files" && (
@@ -475,6 +496,7 @@ const WorkspaceInspection = memo(function WorkspaceInspection({
           canPaste={Boolean(workspace.sessionId)}
         />
       )}
+      {workspace.view === "security" && <SecurityPane key={id} connection={connection} />}
     </>
   );
 });
@@ -697,6 +719,11 @@ export function App() {
   const [terminalProcessing, setTerminalProcessing] = useState<Record<string, boolean>>({});
   const [terminalTitles, setTerminalTitles] = useState<Record<string, string>>({});
   const hostOperations = useSyncExternalStore(hostProcessing.subscribe, hostProcessing.getSnapshot);
+  const keySignInConnections = useSyncExternalStore(
+    keySignInRequired.subscribe,
+    keySignInRequired.getSnapshot,
+  );
+  const [keySignInTarget, setKeySignInTarget] = useState<SavedConnection | null>(null);
   const [terminalFindRequests, setTerminalFindRequests] = useState<Record<string, number>>({});
   const [terminalSearchOpen, setTerminalSearchOpen] = useState<Record<string, boolean>>({});
   const [terminalHasSelection, setTerminalHasSelection] = useState<Record<string, boolean>>({});
@@ -865,9 +892,9 @@ export function App() {
             )
             .map((item) => (item.id === "services" ? { ...item, label: "Services" } : item))
         : macosWorkspace
-          ? navigation.map((item) =>
-              item.id === "services" ? { ...item, label: "Services" } : item,
-            )
+          ? navigation
+              .filter((item) => item.id !== "security")
+              .map((item) => (item.id === "services" ? { ...item, label: "Services" } : item))
           : navigation;
   const activeSavedConnection = activeRemoteWorkspace
     ? (connections.find((connection) => connection.id === activeRemoteWorkspace.connectionId) ??
@@ -1346,6 +1373,24 @@ export function App() {
       ...current,
       [capabilities.connectionId]: capabilities,
     }));
+  }
+
+  function openKeySignIn(connectionId: string) {
+    const connection = connectionsRef.current.find((item) => item.id === connectionId);
+    if (connection) setKeySignInTarget(connection);
+  }
+
+  function keySignInSucceeded(setup: KeySignInSetup) {
+    const id = setup.connection.id;
+    keySignInRequired.clear(id);
+    const previous = connectionsRef.current.find((connection) => connection.id === id);
+    saveConnection(setup.connection);
+    if (!previous || connectionTargetKey(previous) === connectionTargetKey(setup.connection)) {
+      void api
+        .refreshCapabilities(id)
+        .then(rememberCapabilities)
+        .catch(() => undefined);
+    }
   }
 
   function detectConnectionCapabilities(connectionId: string) {
@@ -2727,6 +2772,9 @@ export function App() {
     menu(workspace, anchor) {
       openContextMenu({ kind: "terminal", workspaceId: workspace.id }, anchor);
     },
+    keySignIn(workspace) {
+      if (isRemoteWorkspace(workspace)) openKeySignIn(workspace.connectionId);
+    },
   });
   const openMenuContent = contextMenu && contextMenuContent(contextMenu.target);
   const inspectionHandlers = useLatestHandlers<InspectionHandlers>({
@@ -2768,6 +2816,9 @@ export function App() {
         reconnectToken: workspace.reconnectToken + 1,
         view: "terminal",
       });
+    },
+    setUpKeySignIn(workspace) {
+      openKeySignIn(workspace.connectionId);
     },
   });
 
@@ -3452,6 +3503,11 @@ export function App() {
                           active={terminalVisible && workspace.id === activeWorkspace.id}
                           findRequest={terminalFindRequests[workspace.id] ?? 0}
                           concealed={provisionalTerminals.concealed(workspace.id)}
+                          keySignInMissing={
+                            isRemoteWorkspace(workspace) &&
+                            !workspace.container &&
+                            keySignInConnections.has(workspace.connectionId)
+                          }
                           handlers={terminalHandlers}
                           nativeClipboard={clientPlatform === "linux" || clientPlatform === "macos"}
                         />
@@ -3553,6 +3609,7 @@ export function App() {
                     windowsHost={windowsWorkspace}
                     macosHost={!!macosWorkspace}
                     capabilities={hostCapabilities[activeConnection.id] ?? null}
+                    keySignInMissing={keySignInConnections.has(activeConnection.id)}
                     settings={settings}
                     logTailOptions={settingsContract.logTailOptions}
                     focusUnit={
@@ -3649,9 +3706,18 @@ export function App() {
         <RemoteShellDialog
           connection={remoteShellRequest.connection}
           onCapabilities={rememberCapabilities}
+          onKeySignIn={keySignInSucceeded}
           discovery={remoteShellRequest.discovery}
           onClose={closeRemoteShellRequest}
           onSelect={selectRemoteShell}
+        />
+      )}
+
+      {keySignInTarget && (
+        <KeySignInDialog
+          connection={keySignInTarget}
+          onClose={() => setKeySignInTarget(null)}
+          onSuccess={keySignInSucceeded}
         />
       )}
 

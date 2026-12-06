@@ -971,6 +971,65 @@
       ]
     },
     {
+      "name": "SSH security check",
+      "docs": "reference/security.md#ssh-security-check",
+      "capture": [
+        {
+          "scenario": "pages",
+          "states": ["security", "security-files"]
+        }
+      ],
+      "entryPoints": [
+        {
+          "kind": "sidebar",
+          "role": "button",
+          "name": "Security",
+          "within": {
+            "role": "navigation",
+            "name": "Workspace features"
+          }
+        },
+        {
+          "kind": "page",
+          "role": "button",
+          "name": "Check with sudo",
+          "fixture": { "scenario": "pages", "state": "security-files" }
+        }
+      ]
+    },
+    {
+      "name": "Key sign-in setup",
+      "docs": "connections.mdx#password-or-ssh-key",
+      "capture": [
+        {
+          "scenario": "pages",
+          "states": ["key-sign-in"]
+        },
+        {
+          "scenario": "dialogs",
+          "states": ["key-sign-in-picker", "key-sign-in-form"]
+        },
+        {
+          "scenario": "terminal",
+          "states": ["key-sign-in-notice"]
+        }
+      ],
+      "entryPoints": [
+        {
+          "kind": "page",
+          "role": "button",
+          "name": "Set up key sign-in",
+          "fixture": { "scenario": "pages", "state": "key-sign-in" }
+        },
+        {
+          "kind": "page",
+          "role": "button",
+          "name": "Set up key sign-in",
+          "fixture": { "scenario": "terminal", "state": "key-sign-in-notice" }
+        }
+      ]
+    },
+    {
       "name": "Saved connections",
       "docs": "connections.mdx",
       "capture": [

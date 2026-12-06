@@ -482,12 +482,46 @@ export type FontProgress = {
   total: number | null;
 };
 
+export type KeySignInSetup = {
+  keyPath: string;
+  keyCreated: boolean;
+  hostFile: string;
+  alreadyInstalled: boolean;
+  connection: SavedConnection;
+};
+
+export type FindingStatus = "pass" | "notice" | "warning" | "risk" | "unknown";
+
+export type SshConfigSource = "sshd" | "files";
+
+export type SshFinding = {
+  id: string;
+  status: FindingStatus;
+  title: string;
+  detail: string;
+  explanation: string;
+  source: string | null;
+  uncertain: boolean;
+};
+
+export type SshSecurityReport = {
+  account: string;
+  readFrom: SshConfigSource;
+  elevated: boolean;
+  sshdError: string | null;
+  service: string | null;
+  unreadableFiles: Array<string>;
+  matchOverrides: Array<string>;
+  findings: Array<SshFinding>;
+};
+
 export type ScratchpadScope = "connection" | "global" | "local";
 
-export type PersistedWorkspaceView = "terminal" | "files" | "services" | "ports" | "docker" | "logs" | "history" | "scratchpad";
+export type PersistedWorkspaceView = "terminal" | "files" | "services" | "ports" | "docker" | "logs" | "history" | "security" | "scratchpad";
 
 export const MAX_SCRATCHPAD_CHARS = 16384;
 export const MAX_HISTORY_COMMAND_BYTES = 1048576;
 export const MAX_HISTORY_CWD_BYTES = 32767;
 export const REMOTE_COMMAND_TIMEOUT_SECONDS = 20;
 export const REMOTE_QUEUE_WAIT_SECONDS = 4;
+export const KEY_SIGN_IN_REQUIRED = "Key sign-in is not set up for this host. It asked for a password, which background reads cannot type.";

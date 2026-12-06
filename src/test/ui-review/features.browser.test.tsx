@@ -34,6 +34,7 @@ vi.mock("@tauri-apps/plugin-dialog", () => ({
   save: () => native().save(),
 }));
 import { App } from "../../App";
+import { keySignInRequired } from "../../lib/key-sign-in";
 
 let mounted: { root: Root; element: HTMLElement } | null = null;
 let mounts = 0;
@@ -47,6 +48,7 @@ afterEach(() => {
   mounted?.root.unmount();
   mounted?.element.remove();
   mounted = null;
+  for (const id of keySignInRequired.getSnapshot()) keySignInRequired.clear(id);
 });
 
 async function mount({ scenario, state }: FixtureReference) {

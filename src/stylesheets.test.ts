@@ -29,6 +29,7 @@ const featureSheetOwners: Record<string, RegExp> = {
     /^(modal|remote-shell-|known-tag|tag-color|connection-(organization|dialog|form|key-field|test|tag-selector|groups-dialog|group-(create|list|manage|delete)|tag-(create|color|manage|delete)))/,
   "./styles/features/ports.css": /^(ports-(?!page$)|port-list-controls$)/,
   "./styles/features/font-catalog.css": /^font-/,
+  "./styles/features/security.css": /^(security-|key-sign-in)/,
 };
 
 const scopedTokenOverrides: Record<string, string[]> = {

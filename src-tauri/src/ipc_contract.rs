@@ -85,6 +85,11 @@ fn declarations(config: &Config) -> Vec<String> {
         CatalogFont::decl(config),
         FontCatalog::decl(config),
         FontProgress::decl(config),
+        crate::key_sign_in::KeySignInSetup::decl(config),
+        crate::ssh_security::FindingStatus::decl(config),
+        crate::ssh_security::SshConfigSource::decl(config),
+        crate::ssh_security::SshFinding::decl(config),
+        crate::ssh_security::SshSecurityReport::decl(config),
     ]
 }
 
@@ -172,6 +177,10 @@ fn render() -> String {
     for (name, value) in constants {
         output.push_str(&format!("export const {name} = {value};\n"));
     }
+    output.push_str(&format!(
+        "export const KEY_SIGN_IN_REQUIRED = {};\n",
+        serde_json::to_string(crate::key_sign_in::KEY_SIGN_IN_REQUIRED).expect("a string")
+    ));
     output
 }
 

@@ -316,7 +316,9 @@
         "groups-no-tags",
         "rename",
         "metrics",
-        "mac-shell-picker"
+        "mac-shell-picker",
+        "key-sign-in-picker",
+        "key-sign-in-form"
       ],
       "ready": ".app-shell",
       "prepare": {
@@ -429,6 +431,28 @@
           {
             "selector": ".host-main"
           }
+        ],
+        "key-sign-in-picker": [
+          {
+            "selector": ".compact-navigation-toggle",
+            "optional": true
+          },
+          {
+            "selector": ".host-main"
+          }
+        ],
+        "key-sign-in-form": [
+          {
+            "selector": ".compact-navigation-toggle",
+            "optional": true
+          },
+          {
+            "selector": ".host-main"
+          },
+          {
+            "role": "button",
+            "name": "Set up key sign-in"
+          }
         ]
       },
       "settled": {
@@ -440,7 +464,9 @@
         "groups": ".connection-groups-dialog .connection-tag-manage-list:not(:empty)",
         "rename": ".modal.prompt-dialog",
         "metrics": ".host-metrics-panel",
-        "mac-shell-picker": "[role='dialog'] .remote-shell-option.selected"
+        "mac-shell-picker": "[role='dialog'] .remote-shell-option.selected",
+        "key-sign-in-picker": ".remote-shell-error .remote-shell-recovery",
+        "key-sign-in-form": "[role='dialog'] .key-sign-in input[type='password']"
       }
     },
     "terminal": {
@@ -453,7 +479,8 @@
         "running-command",
         "menu",
         "menu-keyboard",
-        "tab-menu"
+        "tab-menu",
+        "key-sign-in-notice"
       ],
       "ready": ".app-shell",
       "prepare": {
@@ -523,11 +550,21 @@
         "running-command": ".session-tab-main[title^='htop · ']",
         "menu": ".context-menu",
         "menu-keyboard": ".context-menu button:focus",
-        "tab-menu": ".context-menu"
+        "tab-menu": ".context-menu",
+        "key-sign-in-notice": ".terminal-notice[data-kind='key-sign-in']"
       }
     },
     "pages": {
-      "states": ["docker", "logs", "history", "history-restart", "container-terminal"],
+      "states": [
+        "docker",
+        "logs",
+        "history",
+        "history-restart",
+        "container-terminal",
+        "security",
+        "security-files",
+        "key-sign-in"
+      ],
       "ready": ".app-shell",
       "prepare": {
         "container-terminal": [
@@ -548,7 +585,10 @@
         "docker": ".docker-page",
         "logs": ".log-output",
         "history": ".history-list",
-        "history-restart": ".history-restart"
+        "history-restart": ".history-restart",
+        "security": ".security-footer",
+        "security-files": ".security-page .inline-warning .compact-button",
+        "key-sign-in": ".connection-section .panel-state .primary-button"
       }
     },
     "ports": {

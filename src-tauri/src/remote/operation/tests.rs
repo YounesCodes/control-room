@@ -93,7 +93,14 @@ fn a_typed_password_outranks_the_stored_permission() {
 
 #[test]
 fn classifies_useful_ssh_errors() {
-    assert!(classify_failure(255, b"Permission denied (publickey)").starts_with("Permission"));
+    assert!(
+        classify_failure(255, b"user@host: Permission denied (publickey).")
+            .starts_with("SSH sign-in was refused")
+    );
+    assert_eq!(
+        classify_failure(255, b"user@host: Permission denied (publickey,password)."),
+        crate::key_sign_in::KEY_SIGN_IN_REQUIRED
+    );
     assert!(classify_failure(255, b"Connection refused").starts_with("Connection refused"));
     assert!(
         classify_failure(127, b"sh: 1: docker: not found").starts_with("Feature is not installed")

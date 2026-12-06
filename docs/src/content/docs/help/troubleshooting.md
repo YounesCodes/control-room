@@ -3,7 +3,7 @@ title: Troubleshooting
 description: Fix common SSH, inspection, Docker, and local shell problems.
 ---
 
-**The terminal connects, but host views fail.** Open **Edit connection** and run **Test structured access**. The views need SSH access without a password prompt. A terminal password login can still work. Set up an SSH key or agent if you want the views.
+**The terminal connects, but host views fail.** Open **Edit connection** and run **Test structured access**. The views need SSH access without a password prompt. A terminal password login can still work. If the host asks for a password, select **Set up key sign-in** in the view, or set up an SSH key or agent yourself.
 
 **A view needs permission.** Some Docker, port, and firewall reads need more access. Allow passwordless sudo for that host or use the one-time retry offered by the view. The view marks missing information instead of showing it as zero.
 

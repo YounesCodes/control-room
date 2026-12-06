@@ -1,5 +1,6 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { beginHostOperation } from "./host-processing";
+import { observeKeySignIn } from "./key-sign-in";
 import type { FileJob, RemoteFolder, TransferProgress } from "./file-transfers";
 import type { LogTimeBounds } from "./log-time-range";
 import type {
@@ -20,6 +21,8 @@ import type {
   HostCapabilities,
   HostResources,
   HeaderMetric,
+  KeySignInSetup,
+  SshSecurityReport,
   HeaderMetrics,
   ListeningSocket,
   LocalShellCatalog,
@@ -90,7 +93,10 @@ function invokeRemoteInspection<T>(
   timeoutMs = REMOTE_INSPECTION_TIMEOUT_MS,
 ): Promise<T> {
   const finish = beginHostOperation(args.connectionId);
-  return invokeRemoteRead<T>(command, args, timeoutMessage, timeoutMs).finally(finish);
+  return observeKeySignIn(
+    args.connectionId,
+    invokeRemoteRead<T>(command, args, timeoutMessage, timeoutMs),
+  ).finally(finish);
 }
 
 function invokeHostOperation<T>(
@@ -231,6 +237,17 @@ export const api = {
     invokeRemoteInspection<ListeningSocket[]>("list_ports", { connectionId, sudoPassword }),
   inspectFirewall: (connectionId: string, sudoPassword: string | null = null) =>
     invokeRemoteInspection<FirewallStatus>("inspect_firewall", { connectionId, sudoPassword }),
+  setUpKeySignIn: (connectionId: string, password: string) =>
+    invokeHostOperation<KeySignInSetup>(
+      "set_up_key_sign_in",
+      { connectionId, password },
+      connectionId,
+    ),
+  inspectSshSecurity: (connectionId: string, sudoPassword: string | null = null) =>
+    invokeRemoteInspection<SshSecurityReport>("inspect_ssh_security", {
+      connectionId,
+      sudoPassword,
+    }),
   inspectConnections: (connectionId: string) =>
     invokeRemoteInspection<EstablishedConnections>("inspect_connections", { connectionId }),
   inspectContainer: (

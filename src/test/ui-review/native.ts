@@ -8,7 +8,9 @@ import {
   settings,
   socket,
 } from "../app-fixtures";
+import { sshSecurityReport } from "../security-fixtures";
 import { systemdInspection } from "../systemd-fixtures";
+import { KEY_SIGN_IN_REQUIRED } from "../../generated/ipc";
 import type { PersistedWorkspaceState } from "../../types";
 import registry from "./scenarios.json";
 
@@ -18,8 +20,13 @@ const state = params.get("state") ?? "populated";
 const linux = scenario === "settings" && state.startsWith("linux-");
 const loading = scenario === "loading" ? state : null;
 const pending = <T>() => new Promise<T>(() => {});
-const windowsHost = loading === "windows-services" || loading === "shell-picker";
+const keySignInPicker =
+  scenario === "dialogs" && (state === "key-sign-in-picker" || state === "key-sign-in-form");
 const firstMacConnection = scenario === "dialogs" && state === "mac-shell-picker";
+const windowsHost = loading === "windows-services" || loading === "shell-picker" || keySignInPicker;
+const keySignInMissing =
+  (scenario === "pages" && state === "key-sign-in") ||
+  (scenario === "terminal" && state === "key-sign-in-notice");
 const newHostTerminal = loading === "new-host-terminal";
 if (
   !Object.hasOwn(registry.scenarios, scenario) ||
@@ -53,13 +60,18 @@ const workspaceView = {
   scratchpad: "terminal",
   splits: "terminal",
   tabs: "terminal",
-  dialogs: firstMacConnection ? undefined : "terminal",
+  dialogs: firstMacConnection || keySignInPicker ? undefined : "terminal",
   metrics: "terminal",
   terminal: "terminal",
   ports: "ports",
   logs: "logs",
   pages:
-    state === "container-terminal" ? "docker" : state === "history-restart" ? "history" : state,
+    {
+      "container-terminal": "docker",
+      "history-restart": "history",
+      "security-files": "security",
+      "key-sign-in": "services",
+    }[state] ?? state,
   loading: {
     "systemd-inspector": "services",
     "windows-services": "services",
@@ -71,7 +83,15 @@ const workspaceView = {
     "ports-discovering": "ports",
   }[state],
 }[scenario] as
-  "files" | "services" | "terminal" | "ports" | "docker" | "logs" | "history" | undefined;
+  | "files"
+  | "services"
+  | "terminal"
+  | "ports"
+  | "docker"
+  | "logs"
+  | "history"
+  | "security"
+  | undefined;
 const containers = [
   {
     ...container,
@@ -457,6 +477,11 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
       if (loading === "history") return pending();
       result = historyEntries;
       break;
+    case "inspect_ssh_security":
+      result = sshSecurityReport(
+        state === "security-files" && !args.sudoPassword ? "files" : "sshd",
+      );
+      break;
     case "list_ports":
       if (loading === "ports") return pending();
       if (loading === "ports-discovering") {
@@ -539,6 +564,13 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
       break;
     case "get_cached_capabilities":
     case "refresh_capabilities":
+      if (keySignInMissing) {
+        if (command === "refresh_capabilities") throw KEY_SIGN_IN_REQUIRED;
+        if (scenario === "terminal") {
+          result = null;
+          break;
+        }
+      }
       if (firstMacConnection || newHostTerminal) {
         if (command === "refresh_capabilities") return pending();
         result = null;
@@ -549,6 +581,7 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
         : capabilities(scenario === "tabs" ? args.connectionId : host.id);
       break;
     case "discover_remote_shells":
+      if (keySignInPicker || keySignInMissing) throw KEY_SIGN_IN_REQUIRED;
       if (!firstMacConnection) {
         if (loading) return pending();
         throw new Error(`Missing UI review native fixture for ${command}`);
@@ -662,6 +695,7 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
       break;
     case "list_services":
       serviceReads++;
+      if (keySignInMissing) throw KEY_SIGN_IN_REQUIRED;
       if (state === "loading" || loading === "logs") return pending();
       if (state === "error" || (state === "stale" && serviceReads > 1))
         throw new Error("Synthetic read failure. Try again.");

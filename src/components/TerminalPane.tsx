@@ -62,6 +62,7 @@ interface TerminalPaneProps {
   findRequest?: number;
   onReconnect?: () => void;
   onMenu?: (anchor: ContextMenuAnchor) => void;
+  onSetUpKeySignIn?: () => void;
   concealed?: boolean;
 }
 
@@ -94,6 +95,7 @@ export function TerminalPane({
   findRequest = 0,
   onReconnect,
   onMenu,
+  onSetUpKeySignIn,
   concealed = false,
 }: TerminalPaneProps) {
   const remote = isRemoteWorkspace(workspace) ? workspace : null;
@@ -138,6 +140,7 @@ export function TerminalPane({
   }
   const handleSessionStateRef = useRef<(event: SessionStateEvent) => void>(() => undefined);
   const sendInputRef = useRef<(bytes: Uint8Array) => void>(() => undefined);
+  const [keySignInDismissed, setKeySignInDismissed] = useState(false);
   const [localNotice, setLocalNotice] = useState<{
     message: string;
     tone: "error" | "warning";
@@ -851,6 +854,13 @@ export function TerminalPane({
   }, [concealed]);
 
   const terminalEnded = workspace.state === "disconnected" || workspace.state === "error";
+  const offerKeySignIn =
+    !!onSetUpKeySignIn &&
+    !keySignInDismissed &&
+    !concealed &&
+    !localNotice &&
+    !workspace.reason &&
+    workspace.state === "connected";
   const noticeTone =
     localNotice?.tone ?? (workspace.state === "disconnected" ? "neutral" : "error");
   return (
@@ -887,6 +897,27 @@ export function TerminalPane({
               </button>
             )
           )}
+        </div>
+      )}
+      {offerKeySignIn && (
+        <div className="terminal-notice" data-tone="neutral" data-kind="key-sign-in" role="status">
+          <span className="terminal-notice-message">
+            Host views can’t read this host until key sign-in is set up.
+          </span>
+          <button type="button" className="terminal-notice-action" onClick={onSetUpKeySignIn}>
+            Set up key sign-in
+          </button>
+          <button
+            type="button"
+            className="terminal-notice-dismiss"
+            aria-label="Dismiss key sign-in notice"
+            onClick={() => {
+              setKeySignInDismissed(true);
+              terminalRef.current?.focus();
+            }}
+          >
+            <X size={14} aria-hidden="true" />
+          </button>
         </div>
       )}
       <div className="terminal-content">
