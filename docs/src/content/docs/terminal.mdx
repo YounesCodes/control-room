@@ -82,6 +82,8 @@ Drag to select text in Codex CLI. Left clicks and scrolling still go to Codex. I
 
 Use **Paste** or `Ctrl+Shift+V` to paste into the terminal. A right-click with no selection pastes in Codex CLI and at a regular shell prompt. Other programs that use the mouse receive the click.
 
+On Windows 10, local terminals run on the Windows console host (ConPTY) that ships with Control Room rather than the one built into Windows. The built-in one drops the markers that tell a program a paste has started and ended, so a multiline paste ran line by line. Windows 11 keeps its own console host, which keeps the markers. With the bundled console host, Git Bash on Windows 10 can drop the first key you type after a terminal resizes or a new tab opens.
+
 ## Right-click menus
 
 Hold Shift and right-click a terminal to open its menu. On macOS, you can also hold Control and click. Both work in programs that use the mouse. The menu has **Copy**, **Paste**, **Select all**, **Find**, **Scratchpad**, **Split right**, **Split down**, and **Focus terminal**. Splitting outside focus mode enters it first. **Reconnect** or **Restart** appears after the session ends.

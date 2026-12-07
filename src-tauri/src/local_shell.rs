@@ -9,7 +9,7 @@ use std::path::PathBuf;
 #[path = "platform/windows_shell.rs"]
 mod windows;
 #[cfg(windows)]
-pub use windows::{installed_shells, resolve_installed};
+pub use windows::{installed_shells, load_bundled_conpty_before_windows_11, resolve_installed};
 /// A validated local shell that is ready to spawn. Only this module builds one,
 /// so a caller cannot substitute a program or an argument of its own.
 #[derive(Debug, Clone, PartialEq, Eq)]

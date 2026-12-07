@@ -81,6 +81,8 @@ pub fn run() {
         .manage(transfers::Transfers::default())
         .manage(RemoteOperationLimiter::default())
         .setup(|app| {
+            #[cfg(windows)]
+            local_shell::load_bundled_conpty_before_windows_11(&app.path().resource_dir()?);
             #[cfg(all(debug_assertions, not(feature = "desktop-e2e")))]
             if let Some(window) = app.get_webview_window("main") {
                 window.set_title(&dev_window_title(env!("CONTROL_ROOM_BRANCH")))?;
