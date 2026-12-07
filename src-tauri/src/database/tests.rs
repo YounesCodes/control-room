@@ -1197,6 +1197,14 @@ fn history_search_treats_like_metacharacters_literally() {
 
 #[test]
 fn invalid_connection_and_history_inputs_are_rejected() {
+    assert_eq!(
+        validate_connection_input(&input(&"a".repeat(81))).unwrap_err(),
+        "Display name must be at most 80 characters"
+    );
+    assert_eq!(
+        validate_connection_input(&input("web\u{7}box")).unwrap_err(),
+        "Display name cannot contain control characters"
+    );
     let mut connection_input = input("Laptop");
     connection_input.username = None;
     assert_eq!(
@@ -1232,9 +1240,11 @@ fn invalid_connection_and_history_inputs_are_rejected() {
     );
     history.started_at = Utc::now().to_rfc3339();
     history.shell = "zsh".into();
+    assert_eq!(validate_history_input(&history), Ok(()));
+    history.shell = "fish".into();
     assert_eq!(
         validate_history_input(&history).unwrap_err(),
-        "Only Bash Enhanced History is supported"
+        "Only Bash and zsh Enhanced History are supported"
     );
 }
 

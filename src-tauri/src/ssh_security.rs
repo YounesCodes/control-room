@@ -389,22 +389,46 @@ fn read_config_file(
 }
 
 pub fn glob_match(pattern: &str, path: &str) -> bool {
-    fn matches(pattern: &[u8], path: &[u8]) -> bool {
-        match (pattern.first(), path.first()) {
-            (None, None) => true,
-            (Some(b'*'), _) => {
-                matches(&pattern[1..], path)
-                    || (path.first().is_some_and(|byte| *byte != b'/')
-                        && matches(pattern, &path[1..]))
-            }
-            (Some(b'?'), Some(byte)) if *byte != b'/' => matches(&pattern[1..], &path[1..]),
-            (Some(expected), Some(actual)) if expected == actual => {
-                matches(&pattern[1..], &path[1..])
-            }
-            _ => false,
+    let mut patterns = pattern.split('/');
+    let mut segments = path.split('/');
+    loop {
+        match (patterns.next(), segments.next()) {
+            (None, None) => return true,
+            (Some(pattern), Some(segment))
+                if segment_matches(pattern.as_bytes(), segment.as_bytes()) => {}
+            _ => return false,
         }
     }
-    matches(pattern.as_bytes(), path.as_bytes())
+}
+
+fn segment_matches(pattern: &[u8], segment: &[u8]) -> bool {
+    let (mut p, mut s) = (0, 0);
+    let mut last_star: Option<(usize, usize)> = None;
+    while s < segment.len() {
+        match pattern.get(p) {
+            Some(b'*') => {
+                last_star = Some((p, s));
+                p += 1;
+            }
+            Some(b'?') => {
+                p += 1;
+                s += 1;
+            }
+            Some(expected) if *expected == segment[s] => {
+                p += 1;
+                s += 1;
+            }
+            _ => match last_star {
+                Some((star, matched)) => {
+                    p = star + 1;
+                    s = matched + 1;
+                    last_star = Some((star, matched + 1));
+                }
+                None => return false,
+            },
+        }
+    }
+    pattern[p..].iter().all(|byte| *byte == b'*')
 }
 
 pub fn parse_sshd_test(text: &str) -> HashMap<String, String> {

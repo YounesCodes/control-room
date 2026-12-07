@@ -37,6 +37,18 @@ fn globs_match_one_path_segment_at_a_time() {
         "/etc/ssh/sshd_config.d/a.conf"
     ));
     assert!(glob_match("/etc/ssh/extra.conf", "/etc/ssh/extra.conf"));
+    assert!(glob_match("/etc/ssh/*a*b*c", "/etc/ssh/xaybzc"));
+    assert!(!glob_match("/etc/ssh/a?", "/etc/ssh/a"));
+    assert!(!glob_match("/etc/ssh", "/etc/ssh/"));
+}
+
+#[test]
+fn many_stars_do_not_backtrack_exponentially() {
+    let started = std::time::Instant::now();
+    let pattern = format!("/etc/ssh/sshd_config.d/{}b", "*a".repeat(30));
+    let path = format!("/etc/ssh/sshd_config.d/{}", "a".repeat(200));
+    assert!(!glob_match(&pattern, &path));
+    assert!(started.elapsed() < std::time::Duration::from_secs(1));
 }
 
 #[test]

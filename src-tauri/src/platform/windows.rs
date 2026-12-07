@@ -23,7 +23,12 @@ pub(super) fn detect_ssh_path() -> Option<PathBuf> {
 
 fn detect_ssh_path_in(path_entries: &[PathBuf], exists: &dyn Fn(&Path) -> bool) -> Option<PathBuf> {
     std::iter::once(PathBuf::from(r"C:\Windows\System32\OpenSSH\ssh.exe"))
-        .chain(path_entries.iter().map(|entry| entry.join("ssh.exe")))
+        .chain(
+            path_entries
+                .iter()
+                .filter(|entry| entry.is_absolute())
+                .map(|entry| entry.join("ssh.exe")),
+        )
         .find(|candidate| exists(candidate))
 }
 
@@ -76,6 +81,20 @@ mod tests {
         let fallback = installed(&[r"C:\Tools\OpenSSH\ssh.exe"]);
         assert_eq!(
             detect_ssh_path_in(&entries, &fallback),
+            Some(PathBuf::from(r"C:\Tools\OpenSSH\ssh.exe"))
+        );
+    }
+
+    #[test]
+    fn windows_ssh_ignores_relative_path_entries() {
+        let entries = vec![
+            PathBuf::from("."),
+            PathBuf::from(r"tools\bin"),
+            PathBuf::from(r"C:\Tools\OpenSSH"),
+        ];
+        let everywhere_but_system = |path: &Path| !path.starts_with(r"C:\Windows");
+        assert_eq!(
+            detect_ssh_path_in(&entries, &everywhere_but_system),
             Some(PathBuf::from(r"C:\Tools\OpenSSH\ssh.exe"))
         );
     }

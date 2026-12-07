@@ -1,7 +1,7 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { beginHostOperation } from "./host-processing";
 import { observeKeySignIn } from "./key-sign-in";
-import type { FileJob, RemoteFolder, TransferProgress } from "./file-transfers";
+import type { FileJob, RemoteFolder, TransferProgress, TransferReport } from "./file-transfers";
 import type { LogTimeBounds } from "./log-time-range";
 import type {
   AppSettings,
@@ -116,7 +116,7 @@ export const api = {
   cancelTransfer: (id: string) => invoke<void>("cancel_transfer", { id }),
   transferFile: (job: FileJob, progress: Channel<TransferProgress>) => {
     const { destination, username, port, identityFile } = job.connection;
-    return invoke<"complete" | "exists">("transfer_file", {
+    return invoke<TransferReport>("transfer_file", {
       connectionId: job.connection.id,
       expectedTarget: [destination, username, port, identityFile],
       spec: {
@@ -132,6 +132,7 @@ export const api = {
   },
   openDocumentation: () => invoke<void>("open_documentation"),
   openReleases: () => invoke<void>("open_releases"),
+  openTerminalLink: (url: string) => invoke<void>("open_terminal_link", { url }),
   readClipboard: () => invoke<string | null>("read_clipboard"),
   writeClipboard: (text: string) => invoke<void>("write_clipboard", { text }),
   windowCornersRounded: () => invoke<boolean>("window_corners_rounded"),

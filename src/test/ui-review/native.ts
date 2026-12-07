@@ -407,7 +407,13 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
         args.progress.onmessage({ bytes: 28311552, total: 78643200, bytesPerSecond: 5242880 });
         return pending();
       }
-      result = state === "overwrite-prompt" && !args.spec.replace ? "exists" : "complete";
+      result = {
+        outcome: state === "overwrite-prompt" && !args.spec.replace ? "exists" : "complete",
+        skipped:
+          state === "skipped-names"
+            ? ["aux.c", "notes:v2.txt", "logs/report.", "logs/CON .txt", "Case.txt"]
+            : [],
+      };
       break;
     case "get_environment_info":
       if (loading === "ssh-diagnostics") return pending();

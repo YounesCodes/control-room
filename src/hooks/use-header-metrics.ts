@@ -17,7 +17,7 @@ export function useHeaderMetrics(target: string | null, metrics: HeaderMetric[],
   const selection = metrics.join(",");
   const key = `${target}:${selection}:${interval}`;
   const [reading, setReading] = useState<Reading | null>(null);
-  const inFlight = useRef(false);
+  const inFlight = useRef<Promise<void> | null>(null);
   const [visible, setVisible] = useState(
     typeof document === "undefined" || document.visibilityState !== "hidden",
   );
@@ -46,10 +46,13 @@ export function useHeaderMetrics(target: string | null, metrics: HeaderMetric[],
     const run = async () => {
       if (!active) return;
       if (inFlight.current) {
-        schedule();
+        void inFlight.current.then(run);
         return;
       }
-      inFlight.current = true;
+      let finished!: () => void;
+      inFlight.current = new Promise((done) => {
+        finished = done;
+      });
       setReading((current) => ({
         key,
         target,
@@ -84,7 +87,8 @@ export function useHeaderMetrics(target: string | null, metrics: HeaderMetric[],
             history: current?.target === target ? current.history : [],
           }));
       } finally {
-        inFlight.current = false;
+        inFlight.current = null;
+        finished();
         schedule();
       }
     };

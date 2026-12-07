@@ -46,6 +46,22 @@ export class BoundedByteQueue {
   }
 }
 
+const PASTE_KEEPS_CONTROLS = new Set(["\t", "\n", "\r"]);
+
+function isUnsafePasteControl(character: string): boolean {
+  const code = character.charCodeAt(0);
+  const control = code < 0x20 || (code >= 0x7f && code <= 0x9f);
+  return control && !PASTE_KEEPS_CONTROLS.has(character);
+}
+
+export function sanitizePastedText(text: string): string {
+  let sanitized = "";
+  for (const character of text) {
+    if (!isUnsafePasteControl(character)) sanitized += character;
+  }
+  return sanitized;
+}
+
 export function trimTrailingLineBreaks(text: string): string {
   return text.replace(/[\r\n]+$/, "");
 }

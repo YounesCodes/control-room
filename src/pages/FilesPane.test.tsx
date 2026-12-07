@@ -15,6 +15,7 @@ vi.mock("@tauri-apps/api/core", () => ({
   },
 }));
 const host = connection();
+const report = (outcome: "complete" | "exists", skipped: string[] = []) => ({ outcome, skipped });
 afterEach(() => {
   cleanup();
   clearFinished(host);
@@ -228,7 +229,7 @@ it("downloads a remote selection to the chosen local folder and waits for overwr
         ? { path: "/home/fixture/docs", entries: [{ name: "notes.txt", kind: "file", size: 24 }] }
         : { path: "/home/fixture", entries: [{ name: "docs", kind: "folder", size: null }] };
     if (command === "choose_transfer_paths") return ["/local/Downloads"];
-    if (command === "transfer_file") return args.spec.replace ? "complete" : "exists";
+    if (command === "transfer_file") return report(args.spec.replace ? "complete" : "exists");
     throw new Error(command);
   });
   const user = userEvent.setup();
@@ -255,7 +256,7 @@ it("downloads a remote selection to the chosen local folder and waits for overwr
 });
 
 it("cancels one queued upload while the first file is copying", async () => {
-  let finish!: (value: string) => void;
+  let finish!: (value: unknown) => void;
   invoke.mockImplementation(async (command) => {
     if (command === "list_transfer_folder") return { path: "/home/fixture", entries: [] };
     if (command === "choose_transfer_paths") return ["/local/first.txt", "/local/next.txt"];
@@ -271,7 +272,7 @@ it("cancels one queued upload while the first file is copying", async () => {
   await user.click(screen.getByRole("button", { name: "Upload files" }));
   await user.click(screen.getByRole("button", { name: "Show all transfers" }));
   await user.click(await screen.findByRole("button", { name: "Cancel transfer of next.txt" }));
-  finish("complete");
+  finish(report("complete"));
   await waitFor(() =>
     expect(fileJobs().map((job) => job.status)).toEqual(["complete", "canceled"]),
   );
@@ -279,7 +280,7 @@ it("cancels one queued upload while the first file is copying", async () => {
 });
 
 it("refreshes the folder once after a batch and keeps the listing when clearing transfers", async () => {
-  const uploads: ((result: string) => void)[] = [];
+  const uploads: ((result: unknown) => void)[] = [];
   const names = ["alpha.txt", "beta.txt", "gamma.txt"];
   invoke.mockImplementation(async (command) => {
     if (command === "list_transfer_folder") return { path: "/home/fixture", entries: [] };
@@ -293,7 +294,7 @@ it("refreshes the folder once after a batch and keeps the listing when clearing 
   await user.click(screen.getByRole("button", { name: "Upload files" }));
   for (let index = 0; index < names.length; index++) {
     await waitFor(() => expect(uploads).toHaveLength(index + 1));
-    await act(async () => uploads[index]("complete"));
+    await act(async () => uploads[index](report("complete")));
     if (index === 0) {
       await user.click(screen.getByRole("button", { name: "Clear finished" }));
       expect(invoke.mock.calls.filter(([cmd]) => cmd === "list_transfer_folder")).toHaveLength(1);
@@ -316,7 +317,8 @@ it("highlights literal matches and downloads a folder without opening it", async
         ],
       };
     if (command === "choose_transfer_paths") return ["/local/Downloads"];
-    if (command === "transfer_file") return "complete";
+    if (command === "transfer_file")
+      return report("complete", ["aux.c", "logs/report.", "notes:v2.txt", "Case.txt"]);
     throw new Error(command);
   });
   const user = userEvent.setup();
@@ -331,6 +333,9 @@ it("highlights literal matches and downloads a folder without opening it", async
   expect(screen.queryByRole("button", { name: "Download report Q1.txt" })).toBeNull();
   await user.click(screen.getByRole("button", { name: "Download folder Report [Q1]" }));
   await screen.findByText("Downloaded");
+  expect(screen.getByText(/^Skipped 4 items/, { selector: ".inline-warning" }).textContent).toBe(
+    "Skipped 4 items whose names can't be saved on this computer: aux.c, logs/report., notes:v2.txt, and 1 more.",
+  );
   expect(invoke).toHaveBeenCalledWith(
     "transfer_file",
     expect.objectContaining({
@@ -353,8 +358,8 @@ it("refreshes a filtered folder when an earlier upload is replaced after the bat
     if (command === "choose_transfer_paths") return ["/local/report.csv", "/local/notes.txt"];
     if (command === "transfer_file") {
       if (args.spec.replace) size = 400;
-      if (args.spec.localPath.endsWith("report.csv") && !args.spec.replace) return "exists";
-      return "complete";
+      if (args.spec.localPath.endsWith("report.csv") && !args.spec.replace) return report("exists");
+      return report("complete");
     }
     throw new Error(command);
   });

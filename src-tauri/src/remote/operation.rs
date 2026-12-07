@@ -413,12 +413,19 @@ fn log_operation_timing(
     );
 }
 
+const SUDO_PASSWORD_REJECTED: &str = "Permission denied: sudo did not accept the password.";
+
 pub(crate) fn classify_failure(code: i32, stderr: &[u8]) -> String {
     let stderr = String::from_utf8_lossy(stderr).trim().to_string();
     if let Some(failure) = crate::key_sign_in::classify_sign_in_failure(code, &stderr) {
         return failure;
     }
     let lower = stderr.to_ascii_lowercase();
+    if lower.contains("[control-room-sudo]")
+        && (lower.contains("sorry, try again") || lower.contains("incorrect password attempt"))
+    {
+        return SUDO_PASSWORD_REJECTED.into();
+    }
     // PowerShell serializes thrown errors as CLIXML under -EncodedCommand.
     if lower.contains("docker cli was not found on this windows host.") {
         return "Docker is not installed on this host.".into();

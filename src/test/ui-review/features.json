@@ -20,6 +20,7 @@
             "empty",
             "filtered",
             "folder-download",
+            "skipped-names",
             "overflow",
             "typed-path",
             "path-suggestions"

@@ -8,14 +8,46 @@ const DOCUMENTATION_URL: &str = "https://younescodes.github.io/control-room/";
 /// Open only the published documentation. Callers cannot supply URLs or paths.
 #[tauri::command(async)]
 pub fn open_documentation() -> Result<(), String> {
+    open_in_browser(DOCUMENTATION_URL)
+}
+
+const MAX_TERMINAL_LINK_LENGTH: usize = 2048;
+
+fn web_link(url: &str) -> Result<&str, String> {
+    let lower = url.to_ascii_lowercase();
+    let scheme_length = if lower.starts_with("https://") {
+        "https://".len()
+    } else if lower.starts_with("http://") {
+        "http://".len()
+    } else {
+        return Err("Only http and https links can be opened.".into());
+    };
+    if url.len() <= scheme_length
+        || url.len() > MAX_TERMINAL_LINK_LENGTH
+        || url
+            .chars()
+            .any(|character| character.is_whitespace() || character.is_control())
+    {
+        return Err("This link is not a valid web address.".into());
+    }
+    Ok(url)
+}
+
+/// Opens a link the user clicked in a terminal. Only http and https URLs are accepted.
+#[tauri::command(async)]
+pub fn open_terminal_link(url: String) -> Result<(), String> {
+    open_in_browser(web_link(&url)?)
+}
+
+fn open_in_browser(url: &str) -> Result<(), String> {
     #[cfg(windows)]
     {
         use windows_sys::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
 
-        let url: Vec<u16> = DOCUMENTATION_URL.encode_utf16().chain(Some(0)).collect();
+        let url: Vec<u16> = url.encode_utf16().chain(Some(0)).collect();
         let verb: Vec<u16> = "open".encode_utf16().chain(Some(0)).collect();
         // SAFETY: Both strings are NUL-terminated and live through the call.
-        // The fixed HTTPS URL is opened without parameters or a working directory.
+        // The validated web URL is opened without parameters or a working directory.
         let result = unsafe {
             ShellExecuteW(
                 std::ptr::null_mut(),
@@ -29,10 +61,10 @@ pub fn open_documentation() -> Result<(), String> {
         browser_launch_result(result as isize)
     }
     #[cfg(target_os = "linux")]
-    return open_url(DOCUMENTATION_URL);
+    return open_url(url);
     #[cfg(target_os = "macos")]
     {
-        let status = macos_browser_command()
+        let status = macos_browser_command(url)
             .status()
             .map_err(|e| format!("Could not open documentation: {e}"))?;
         if status.success() {
@@ -55,16 +87,16 @@ pub fn open_releases() -> Result<(), String> {
 }
 
 #[cfg(target_os = "linux")]
-fn open_url(url: &'static str) -> Result<(), String> {
+fn open_url(url: &str) -> Result<(), String> {
     let mut command = crate::ssh::background_command("xdg-open");
     command.arg(url);
     linux::launch(command)
 }
 
 #[cfg(any(target_os = "macos", test))]
-fn macos_browser_command() -> std::process::Command {
+fn macos_browser_command(url: &str) -> std::process::Command {
     let mut command = std::process::Command::new("/usr/bin/open");
-    command.arg(DOCUMENTATION_URL);
+    command.arg(url);
     command
 }
 
@@ -92,9 +124,31 @@ mod tests {
 
     #[test]
     fn macos_opens_only_the_fixed_documentation_url_without_a_shell() {
-        let command = macos_browser_command();
+        let command = macos_browser_command(DOCUMENTATION_URL);
         assert_eq!(command.get_program(), "/usr/bin/open");
         assert_eq!(command.get_args().collect::<Vec<_>>(), [DOCUMENTATION_URL]);
+    }
+
+    #[test]
+    fn terminal_links_open_only_web_addresses() {
+        for url in [
+            "https://example.com/a?b=c#d",
+            "HTTP://192.168.100.202:8080/",
+        ] {
+            assert_eq!(web_link(url), Ok(url));
+        }
+        for url in [
+            "file:///C:/Windows/System32/calc.exe",
+            "javascript:alert(1)",
+            "ms-settings:",
+            "\\\\server\\share",
+            "https://",
+            "https://example.com/a b",
+            "https://example.com/\u{7}",
+        ] {
+            assert!(web_link(url).is_err(), "{url}");
+        }
+        assert!(web_link(&format!("https://example.com/{}", "a".repeat(3000))).is_err());
     }
 
     #[test]

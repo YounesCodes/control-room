@@ -27,6 +27,9 @@ use sftp::{ATTRS, DATA, NAME, POSIX_RENAME, Sftp, invalid, string};
 const TYPE_MASK: u32 = 0o170000;
 const DIRECTORY: u32 = 0o040000;
 const REGULAR: u32 = 0o100000;
+const PERMISSION_BITS: u32 = 0o7777;
+const NEW_UPLOAD_PERMISSIONS: u32 = 0o600;
+const ATTRIBUTE_PERMISSIONS: u32 = 4;
 
 #[derive(Default)]
 pub struct Transfers {
@@ -132,6 +135,8 @@ fn remote_child(folder: &str, name: &str) -> io::Result<String> {
 }
 
 fn download_destination(folder: &Path, name: &str) -> io::Result<PathBuf> {
+    #[cfg(windows)]
+    validate_windows_name(name)?;
     if !folder.is_absolute()
         || name.is_empty()
         || name.chars().any(char::is_control)
@@ -143,8 +148,6 @@ fn download_destination(folder: &Path, name: &str) -> io::Result<PathBuf> {
     {
         return Err(bad_path());
     }
-    #[cfg(windows)]
-    validate_windows_name(name)?;
     Ok(folder.join(name))
 }
 
@@ -340,6 +343,22 @@ pub enum Outcome {
     Exists,
 }
 
+#[derive(Serialize, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct TransferReport {
+    outcome: Outcome,
+    skipped: Vec<String>,
+}
+
+impl From<Outcome> for TransferReport {
+    fn from(outcome: Outcome) -> Self {
+        Self {
+            outcome,
+            skipped: Vec::new(),
+        }
+    }
+}
+
 fn upload(client: &mut Sftp, spec: &Transfer, meter: &mut Meter<'_>) -> io::Result<Outcome> {
     let mut source = File::open(&spec.local_path)?;
     let metadata = source.metadata()?;
@@ -357,9 +376,10 @@ fn upload(client: &mut Sftp, spec: &Transfer, meter: &mut Meter<'_>) -> io::Resu
         remote_path(&spec.remote_path)?
     };
     let destination = string(remote_child(&folder, name)?.as_bytes());
-    match client.request(sftp::LSTAT, &destination, ATTRS) {
+    let replaced_permissions = match client.request(sftp::LSTAT, &destination, ATTRS) {
         Ok(mut attrs) => {
-            if attrs.attributes()?.1 & TYPE_MASK != REGULAR {
+            let mode = attrs.attributes()?.1;
+            if mode & TYPE_MASK != REGULAR {
                 return Err(io::Error::other("The destination is not a regular file."));
             }
             if !spec.replace {
@@ -370,17 +390,18 @@ fn upload(client: &mut Sftp, spec: &Transfer, meter: &mut Meter<'_>) -> io::Resu
                     "This SFTP server cannot safely replace an existing file.",
                 ));
             }
+            Some(mode & PERMISSION_BITS)
         }
-        Err(e) if e.kind() == io::ErrorKind::NotFound => (),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => None,
         Err(e) => return Err(e),
-    }
+    };
     let temporary = string(
         remote_child(&folder, &format!(".control-room-{}.part", Uuid::new_v4()))?.as_bytes(),
     );
     let mut open = temporary.clone();
     open.extend((2u32 | 8 | 32).to_be_bytes());
     open.extend(4u32.to_be_bytes());
-    open.extend(0o600u32.to_be_bytes());
+    open.extend(NEW_UPLOAD_PERMISSIONS.to_be_bytes());
     let handle = client.handle(sftp::OPEN, &open)?;
     let result = (|| {
         let mut bytes = 0;
@@ -411,6 +432,12 @@ fn upload(client: &mut Sftp, spec: &Transfer, meter: &mut Meter<'_>) -> io::Resu
             return Err(io::Error::other("The source file changed during upload."));
         }
         client.status(sftp::CLOSE, &handle)?;
+        if let Some(permissions) = replaced_permissions {
+            let mut setstat = temporary.clone();
+            setstat.extend(ATTRIBUTE_PERMISSIONS.to_be_bytes());
+            setstat.extend(permissions.to_be_bytes());
+            client.status(sftp::SETSTAT, &setstat)?;
+        }
         let (kind, mut rename) = if spec.replace && client.posix_rename {
             (sftp::EXTENDED, string(POSIX_RENAME))
         } else {
@@ -514,7 +541,7 @@ fn transfer(
     spec: &Transfer,
     cancel: &AtomicBool,
     notify: &dyn Fn(Progress),
-) -> io::Result<Outcome> {
+) -> io::Result<TransferReport> {
     if !spec.local_path.is_absolute() {
         return Err(bad_path());
     }
@@ -526,11 +553,11 @@ fn transfer(
         last: None,
     };
     match spec.direction {
-        Direction::Upload => upload(&mut client, spec, &mut meter),
+        Direction::Upload => upload(&mut client, spec, &mut meter).map(Into::into),
         Direction::Download if spec.folder => {
             folder_download::download_folder(&mut client, spec, &mut meter)
         }
-        Direction::Download => download(&mut client, spec, &mut meter),
+        Direction::Download => download(&mut client, spec, &mut meter).map(Into::into),
     }
 }
 
@@ -542,7 +569,7 @@ pub fn transfer_file(
     expected_target: (String, Option<String>, Option<u16>, Option<String>),
     spec: Transfer,
     progress: Channel<Progress>,
-) -> Result<Outcome, String> {
+) -> Result<TransferReport, String> {
     let allowed = match spec.direction {
         Direction::Upload => &transfers.uploads,
         Direction::Download => &transfers.downloads,

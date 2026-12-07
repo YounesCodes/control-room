@@ -15,6 +15,20 @@ export interface TransferProgress {
   bytesPerSecond: number;
 }
 
+export interface TransferReport {
+  outcome: "complete" | "exists";
+  skipped: string[];
+}
+
+const SKIPPED_NAMES_SHOWN = 3;
+
+export function skippedNamesMessage(skipped: string[]) {
+  const shown = skipped.slice(0, SKIPPED_NAMES_SHOWN).join(", ");
+  const more = skipped.length - SKIPPED_NAMES_SHOWN;
+  const items = skipped.length === 1 ? "1 item" : `${skipped.length} items`;
+  return `Skipped ${items} whose names can't be saved on this computer: ${shown}${more > 0 ? `, and ${more} more` : ""}.`;
+}
+
 export interface FileJob {
   id: string;
   connection: SavedConnection;
@@ -26,6 +40,7 @@ export interface FileJob {
   status: "queued" | "active" | "canceling" | "exists" | "complete" | "failed" | "canceled";
   progress?: TransferProgress;
   error?: string;
+  skipped?: string[];
   replace: boolean;
   uploadRevision?: number;
 }
@@ -76,8 +91,9 @@ async function run(job: FileJob) {
       if (current?.status === "active") update(job.id, { progress: value });
       if (current?.status === "canceling") void requestCancel(job.id);
     };
-    const outcome = await api.transferFile(job, progress);
+    const { outcome, skipped } = await api.transferFile(job, progress);
     update(job.id, {
+      skipped: skipped.length > 0 ? skipped : undefined,
       status:
         outcome === "exists" && jobs.find((item) => item.id === job.id)?.status === "canceling"
           ? "canceled"

@@ -281,6 +281,26 @@ __CONTROL_ROOM_PROCESS_UNITS__
 }
 
 #[test]
+fn a_process_name_cannot_claim_another_pid() {
+    let text = concat!(
+        "tcp LISTEN 0 4096 0.0.0.0:8080 0.0.0.0:* ",
+        "users:((\"a\",pid=1,fd=3\",pid=4242,fd=5))\n",
+        "tcp LISTEN 0 4096 0.0.0.0:8081 0.0.0.0:* ",
+        "users:((\",pid=1,fd=3),(\",pid=4343,fd=5))\n",
+        "tcp LISTEN 0 4096 0.0.0.0:8082 0.0.0.0:* ",
+        "users:((\"web (\\\"x\\\")\",pid=77,fd=4),(\"helper\",pid=78,fd=9))\n",
+        "\n__CONTROL_ROOM_PROCESS_UNITS__\n",
+    );
+    let sockets = parse_listening_sockets(text).unwrap();
+    assert_eq!(sockets[0].process_id, Some(4242));
+    assert_eq!(sockets[0].process_name.as_deref(), Some("a\",pid=1,fd=3"));
+    assert_eq!(sockets[1].process_id, Some(4343));
+    assert_eq!(sockets[1].process_name.as_deref(), Some(",pid=1,fd=3),("));
+    assert_eq!(sockets[2].ownership, "ambiguous");
+    assert_eq!(sockets[2].process_id, None);
+}
+
+#[test]
 fn dropping_the_supervisor_does_not_invent_an_owner_for_real_rivals() {
     let text = concat!(
         "tcp LISTEN 0 4096 0.0.0.0:8080 0.0.0.0:* ",

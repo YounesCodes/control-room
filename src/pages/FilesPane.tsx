@@ -25,6 +25,7 @@ import {
   enqueue,
   fileJobs,
   replaceJob,
+  skippedNamesMessage,
   subscribeFileJobs,
   uploadFiles,
   type FileJob,
@@ -120,6 +121,11 @@ function Activity({ jobs, connection }: { jobs: FileJob[]; connection: SavedConn
                 {job.error && job.status !== "canceled" && (
                   <div className="inline-error" role="alert">
                     {job.error}
+                  </div>
+                )}
+                {job.skipped && (
+                  <div className="inline-warning" role="status">
+                    {skippedNamesMessage(job.skipped)}
                   </div>
                 )}
               </div>

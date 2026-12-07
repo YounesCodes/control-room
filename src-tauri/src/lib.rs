@@ -150,6 +150,7 @@ pub fn run() {
             window_corners::window_corners_rounded,
             documentation::open_documentation,
             documentation::open_releases,
+            documentation::open_terminal_link,
             fonts::list_catalog_fonts,
             fonts::preview_catalog_font,
             fonts::install_catalog_font,

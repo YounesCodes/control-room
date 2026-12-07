@@ -10,7 +10,11 @@ import { api, errorMessage } from "../lib/api";
 import { isControlRoomConnectedOsc, parseHistoryOsc } from "../lib/history-osc";
 import { notifyHistoryChanged } from "../lib/history-events";
 import { nextFrameOrTimeout } from "../lib/animation-timing";
-import { BoundedByteQueue, terminalRightClickAction } from "../lib/terminal-flow";
+import {
+  BoundedByteQueue,
+  sanitizePastedText,
+  terminalRightClickAction,
+} from "../lib/terminal-flow";
 import { trackCodexMouse } from "../lib/terminal-mouse";
 import {
   isContextClick,
@@ -176,7 +180,7 @@ export function TerminalPane({
           terminalRef.current === terminal &&
           sessionGenerationRef.current === generation
         ) {
-          terminal.paste(text);
+          terminal.paste(sanitizePastedText(text));
         }
       })
       .catch((error) => setLocalError(clipboardFailure("paste", error)));
@@ -187,7 +191,7 @@ export function TerminalPane({
     copySelection,
     pasteClipboard,
     selectAll: () => terminalRef.current?.selectAll(),
-    pasteText: (text) => terminalRef.current?.paste(text),
+    pasteText: (text) => terminalRef.current?.paste(sanitizePastedText(text)),
     bracketedPasteActive: () => terminalRef.current?.modes.bracketedPasteMode ?? false,
     toggleSearch: () => (searchOpen ? closeSearch() : openSearch()),
   }));
@@ -266,6 +270,11 @@ export function TerminalPane({
       overviewRuler: { width: 8, showTopBorder: false, showBottomBorder: false },
       scrollback: settings.terminalScrollback,
       theme,
+      linkHandler: {
+        activate: (_event, url) => {
+          void api.openTerminalLink(url).catch((error) => setLocalError(String(error)));
+        },
+      },
     });
     const fit = new FitAddon();
     const search = new SearchAddon();
@@ -388,6 +397,14 @@ export function TerminalPane({
     };
     container.addEventListener("contextmenu", handleContextMenu, { capture: true });
 
+    const handlePaste = (event: ClipboardEvent) => {
+      const text = event.clipboardData?.getData("text/plain");
+      event.preventDefault();
+      event.stopPropagation();
+      if (text) terminal.paste(sanitizePastedText(text));
+    };
+    container.addEventListener("paste", handlePaste, { capture: true });
+
     const promptDisposable = terminal.parser.registerOscHandler(133, (data) => {
       startupTimingRef.current?.shellMarker(data);
       if (!sessionIdRef.current) return false;
@@ -500,6 +517,7 @@ export function TerminalPane({
       container.removeEventListener("mousedown", handleMouseDown, { capture: true });
       container.removeEventListener("mousemove", handleMouseMove, { capture: true });
       container.removeEventListener("contextmenu", handleContextMenu, { capture: true });
+      container.removeEventListener("paste", handlePaste, { capture: true });
       window.clearTimeout(resizeTimer);
       window.clearTimeout(bellTimer);
       dataDisposable.dispose();
