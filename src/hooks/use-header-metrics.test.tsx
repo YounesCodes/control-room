@@ -115,10 +115,29 @@ describe("header sampling lifecycle", () => {
     await tick(2000);
     expect(mock.sampleHeaderMetrics).toHaveBeenCalledTimes(1);
     await act(async () => resolve({ ...sample, cpuPercent: 90 }));
-    expect(result.current.sample).toBeNull();
-    await tick(2000);
+    expect(result.current.sample?.cpuPercent).not.toBe(90);
+    await tick();
     expect(mock.sampleHeaderMetrics).toHaveBeenLastCalledWith("host-b", ["cpu"]);
     expect(result.current.sample?.cpuPercent).toBe(15);
+  });
+  it("samples a newly selected host as soon as the previous host answers", async () => {
+    let resolve!: (value: HeaderMetrics) => void;
+    mock.sampleHeaderMetrics.mockReturnValueOnce(
+      new Promise<HeaderMetrics>((done) => {
+        resolve = done;
+      }),
+    );
+    const { result, rerender } = renderHook(({ target }) => useHeaderMetrics(target, ["cpu"], 30), {
+      initialProps: { target: "slow-host" },
+    });
+    await tick();
+    rerender({ target: "fast-host" });
+    await tick(3000);
+    await act(async () => resolve(sample));
+    await tick();
+    expect(mock.sampleHeaderMetrics).toHaveBeenCalledTimes(2);
+    expect(mock.sampleHeaderMetrics).toHaveBeenLastCalledWith("fast-host", ["cpu"]);
+    expect(result.current.sample).not.toBeNull();
   });
   it("treats a malformed sample time as stale and recovers with a valid time", async () => {
     mock.sampleHeaderMetrics.mockResolvedValueOnce({ ...sample, sampledAt: "broken" });
