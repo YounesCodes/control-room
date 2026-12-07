@@ -127,7 +127,12 @@ if [[ $- == *i* && ${CONTROL_ROOM_SHELL_INTEGRATION:-0} == 1 && -r "$HOME/.local
 fi
 # <<< Control Room shell integration <<<
 CONTROL_ROOM_BASHRC
-  mv -f "$bashrc_temporary" "$bashrc"
+  if test -L "$bashrc"; then
+    cat "$bashrc_temporary" > "$bashrc"
+    rm -f "$bashrc_temporary"
+  else
+    mv -f "$bashrc_temporary" "$bashrc"
+  fi
   bashrc_temporary=""
 fi
 trap - EXIT
@@ -153,7 +158,12 @@ if test -f "$bashrc" && test "$start_count" -eq 1; then
     $0 == "# <<< Control Room shell integration <<<" { skipping=0; next }
     !skipping { print }
   ' "$bashrc" > "$temporary"
-  mv -f "$temporary" "$bashrc"
+  if test -L "$bashrc"; then
+    cat "$temporary" > "$bashrc"
+    rm -f "$temporary"
+  else
+    mv -f "$temporary" "$bashrc"
+  fi
   trap - EXIT
 fi
 rm -f "$HOME/.local/share/control-room/shell-integration.bash"
@@ -403,6 +413,34 @@ test ! -e "$HOME/.local/share/control-room/shell-integration.zsh"
             .filter_map(|line| line.split_once('='))
             .map(|(key, value)| (key.trim().to_string(), value.trim().to_string()))
             .collect()
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn installing_and_removing_history_keeps_a_symlinked_bashrc() {
+        let script = format!(
+            r##"set -eu
+root="$(mktemp -d)"
+export HOME="$root"
+mkdir "$root/dotfiles"
+printf 'export EDITOR=vim\n' > "$root/dotfiles/bashrc"
+ln -s "$root/dotfiles/bashrc" "$HOME/.bashrc"
+( {INSTALL_SCRIPT} ) > /dev/null
+test -L "$HOME/.bashrc" && echo "linked_after_install=yes"
+echo "blocks_in_target=$(grep -Fxc '# >>> Control Room shell integration >>>' "$root/dotfiles/bashrc")"
+( {UNINSTALL_SCRIPT} ) > /dev/null
+test -L "$HOME/.bashrc" && echo "linked_after_removal=yes"
+echo "target_after_removal=$(cat "$root/dotfiles/bashrc")"
+echo "leftovers=$(find "$HOME" -maxdepth 1 -name '.bashrc.control-room.*' | wc -l)"
+rm -rf "$root"
+"##
+        );
+        let seen = observations(&run_under_bash(&script));
+        assert_eq!(seen["linked_after_install"], "yes");
+        assert_eq!(seen["blocks_in_target"], "1");
+        assert_eq!(seen["linked_after_removal"], "yes");
+        assert_eq!(seen["target_after_removal"], "export EDITOR=vim");
+        assert_eq!(seen["leftovers"], "0");
     }
 
     #[test]
