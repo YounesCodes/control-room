@@ -33,6 +33,15 @@ describe("validateConnectionDraft", () => {
     );
   });
 
+  it("names the actual problem with a display name", () => {
+    expect(validateConnectionDraft(input({ displayName: "a".repeat(81) }))).toBe(
+      "Display name must be at most 80 characters",
+    );
+    expect(validateConnectionDraft(input({ displayName: "web\u0007box" }))).toBe(
+      "Display name cannot contain control characters",
+    );
+  });
+
   it("rejects invalid usernames and ports", () => {
     expect(validateConnectionDraft(input({ username: "" }))).toBe("Username is required");
     expect(validateConnectionDraft(input({ username: "user name" }))).toContain("Username");

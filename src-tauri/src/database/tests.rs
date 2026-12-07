@@ -1197,6 +1197,14 @@ fn history_search_treats_like_metacharacters_literally() {
 
 #[test]
 fn invalid_connection_and_history_inputs_are_rejected() {
+    assert_eq!(
+        validate_connection_input(&input(&"a".repeat(81))).unwrap_err(),
+        "Display name must be at most 80 characters"
+    );
+    assert_eq!(
+        validate_connection_input(&input("web\u{7}box")).unwrap_err(),
+        "Display name cannot contain control characters"
+    );
     let mut connection_input = input("Laptop");
     connection_input.username = None;
     assert_eq!(

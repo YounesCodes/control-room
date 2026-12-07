@@ -1408,12 +1408,13 @@ pub(crate) fn validate_connection_input(input: &SavedConnectionInput) -> Result<
     if display_name.is_empty() {
         return Err("Display name is required".into());
     }
-    if display_name.chars().count() > MAX_DISPLAY_NAME_CHARS
-        || display_name.chars().any(char::is_control)
-    {
+    if display_name.chars().count() > MAX_DISPLAY_NAME_CHARS {
         return Err(format!(
             "Display name must be at most {MAX_DISPLAY_NAME_CHARS} characters"
         ));
+    }
+    if display_name.chars().any(char::is_control) {
+        return Err("Display name cannot contain control characters".into());
     }
     let destination = input.destination.trim();
     if destination.is_empty()
