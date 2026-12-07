@@ -1485,8 +1485,8 @@ fn validate_history_input(input: &HistoryInput) -> Result<(), String> {
             return Err("History finish time precedes its start time".into());
         }
     }
-    if input.shell != "bash" {
-        return Err("Only Bash Enhanced History is supported".into());
+    if !matches!(input.shell.as_str(), "bash" | "zsh") {
+        return Err("Only Bash and zsh Enhanced History are supported".into());
     }
     Ok(())
 }

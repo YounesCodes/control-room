@@ -1232,9 +1232,11 @@ fn invalid_connection_and_history_inputs_are_rejected() {
     );
     history.started_at = Utc::now().to_rfc3339();
     history.shell = "zsh".into();
+    assert_eq!(validate_history_input(&history), Ok(()));
+    history.shell = "fish".into();
     assert_eq!(
         validate_history_input(&history).unwrap_err(),
-        "Only Bash Enhanced History is supported"
+        "Only Bash and zsh Enhanced History are supported"
     );
 }
 
