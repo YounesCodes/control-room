@@ -88,7 +88,13 @@ fn live_file_round_trip() {
         cancel.store(true, Ordering::Release);
         assert!(upload(&mut client, &spec, &mut meter).is_err());
         cancel.store(false, Ordering::Release);
+        let mut executable = string(remote.as_bytes());
+        executable.extend(4_u32.to_be_bytes());
+        executable.extend(0o755_u32.to_be_bytes());
+        client.status(sftp::SETSTAT, &executable)?;
         assert_eq!(upload(&mut client, &spec, &mut meter)?, Outcome::Complete);
+        let mut replaced = client.request(sftp::LSTAT, &string(remote.as_bytes()), sftp::ATTRS)?;
+        assert_eq!(replaced.attributes()?.1 & 0o7777, 0o755);
         assert!(
             list(&mut client, Some(&folder))?
                 .entries

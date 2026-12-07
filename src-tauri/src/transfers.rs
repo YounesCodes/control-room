@@ -27,6 +27,9 @@ use sftp::{ATTRS, DATA, NAME, POSIX_RENAME, Sftp, invalid, string};
 const TYPE_MASK: u32 = 0o170000;
 const DIRECTORY: u32 = 0o040000;
 const REGULAR: u32 = 0o100000;
+const PERMISSION_BITS: u32 = 0o7777;
+const NEW_UPLOAD_PERMISSIONS: u32 = 0o600;
+const ATTRIBUTE_PERMISSIONS: u32 = 4;
 
 #[derive(Default)]
 pub struct Transfers {
@@ -357,9 +360,10 @@ fn upload(client: &mut Sftp, spec: &Transfer, meter: &mut Meter<'_>) -> io::Resu
         remote_path(&spec.remote_path)?
     };
     let destination = string(remote_child(&folder, name)?.as_bytes());
-    match client.request(sftp::LSTAT, &destination, ATTRS) {
+    let replaced_permissions = match client.request(sftp::LSTAT, &destination, ATTRS) {
         Ok(mut attrs) => {
-            if attrs.attributes()?.1 & TYPE_MASK != REGULAR {
+            let mode = attrs.attributes()?.1;
+            if mode & TYPE_MASK != REGULAR {
                 return Err(io::Error::other("The destination is not a regular file."));
             }
             if !spec.replace {
@@ -370,17 +374,18 @@ fn upload(client: &mut Sftp, spec: &Transfer, meter: &mut Meter<'_>) -> io::Resu
                     "This SFTP server cannot safely replace an existing file.",
                 ));
             }
+            Some(mode & PERMISSION_BITS)
         }
-        Err(e) if e.kind() == io::ErrorKind::NotFound => (),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => None,
         Err(e) => return Err(e),
-    }
+    };
     let temporary = string(
         remote_child(&folder, &format!(".control-room-{}.part", Uuid::new_v4()))?.as_bytes(),
     );
     let mut open = temporary.clone();
     open.extend((2u32 | 8 | 32).to_be_bytes());
     open.extend(4u32.to_be_bytes());
-    open.extend(0o600u32.to_be_bytes());
+    open.extend(NEW_UPLOAD_PERMISSIONS.to_be_bytes());
     let handle = client.handle(sftp::OPEN, &open)?;
     let result = (|| {
         let mut bytes = 0;
@@ -411,6 +416,12 @@ fn upload(client: &mut Sftp, spec: &Transfer, meter: &mut Meter<'_>) -> io::Resu
             return Err(io::Error::other("The source file changed during upload."));
         }
         client.status(sftp::CLOSE, &handle)?;
+        if let Some(permissions) = replaced_permissions {
+            let mut setstat = temporary.clone();
+            setstat.extend(ATTRIBUTE_PERMISSIONS.to_be_bytes());
+            setstat.extend(permissions.to_be_bytes());
+            client.status(sftp::SETSTAT, &setstat)?;
+        }
         let (kind, mut rename) = if spec.replace && client.posix_rename {
             (sftp::EXTENDED, string(POSIX_RENAME))
         } else {
