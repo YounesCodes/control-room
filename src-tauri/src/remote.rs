@@ -483,21 +483,41 @@ fn parse_local_endpoint(value: &str) -> Option<(String, u16)> {
     (!address.is_empty()).then_some((address, port))
 }
 
+const SOCKET_USERS_PREFIX: &str = "users:(";
+
 fn parse_process_evidence(value: &str) -> Vec<(u32, String)> {
-    let pattern =
-        Regex::new(r#"\(\"([^\"]+)\",pid=(\d+)"#).expect("the socket process pattern is valid");
-    let mut evidence = pattern
-        .captures_iter(value)
-        .filter_map(|capture| {
-            Some((
-                capture.get(2)?.as_str().parse::<u32>().ok()?,
-                capture.get(1)?.as_str().to_string(),
-            ))
-        })
-        .collect::<Vec<_>>();
+    let Some(start) = value.find(SOCKET_USERS_PREFIX) else {
+        return Vec::new();
+    };
+    let field = &value[start + SOCKET_USERS_PREFIX.len()..];
+    let field_end = Regex::new(r",fd=\d+\)\)").expect("the socket users end pattern is valid");
+    let Some(end) = field_end.find_iter(field).last() else {
+        return Vec::new();
+    };
+    let mut evidence = parse_socket_users(&field[..end.end() - 1]).unwrap_or_default();
     evidence.sort();
     evidence.dedup();
     evidence
+}
+
+fn parse_socket_users(entries: &str) -> Option<Vec<(u32, String)>> {
+    let last_entry =
+        Regex::new(r#"",pid=(\d+),fd=\d+\)$"#).expect("the socket user pattern is valid");
+    let capture = last_entry.captures(entries)?;
+    let name_end = capture.get(0)?.start();
+    let pid = capture.get(1)?.as_str().parse::<u32>().ok()?;
+    entries[..name_end]
+        .rmatch_indices("(\"")
+        .find_map(|(name_start, _)| {
+            let earlier = &entries[..name_start];
+            let mut users = if earlier.is_empty() {
+                Vec::new()
+            } else {
+                parse_socket_users(earlier.strip_suffix(',')?)?
+            };
+            users.push((pid, entries[name_start + 2..name_end].to_string()));
+            Some(users)
+        })
 }
 
 fn without_activation_supervisor(evidence: Vec<(u32, String)>) -> Vec<(u32, String)> {
