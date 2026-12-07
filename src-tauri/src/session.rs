@@ -715,7 +715,7 @@ const TERMINAL_TYPE: &str = "xterm-256color";
 
 fn interactive_shell_command(history_enabled: bool) -> &'static str {
     if history_enabled {
-        "printf '\\033]633;ControlRoom;connected\\007'; CONTROL_ROOM_SHELL_INTEGRATION=1 exec bash -i"
+        "printf '\\033]633;ControlRoom;connected\\007'; CONTROL_ROOM_SHELL_INTEGRATION=1 exec \"${SHELL:-/bin/bash}\" -l"
     } else {
         "printf '\\033]633;ControlRoom;connected\\007'; exec \"${SHELL:-/bin/bash}\" -l"
     }

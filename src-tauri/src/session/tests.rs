@@ -205,6 +205,8 @@ fn interactive_shells_emit_the_connection_marker_before_startup() {
     assert!(interactive_shell_command(false).contains("ControlRoom;connected"));
     assert!(interactive_shell_command(false).contains("${SHELL:-/bin/bash}"));
     assert!(interactive_shell_command(true).contains("CONTROL_ROOM_SHELL_INTEGRATION=1"));
+    assert!(interactive_shell_command(true).ends_with("exec \"${SHELL:-/bin/bash}\" -l"));
+    assert!(!interactive_shell_command(true).contains("bash -i"));
 }
 
 #[test]

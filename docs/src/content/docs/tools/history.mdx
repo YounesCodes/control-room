@@ -9,7 +9,7 @@ import historyScreenshot from "../../../assets/screenshots/history.png";
 
 Open **History** for the host and select **Enable Enhanced History**. Control Room adds a marked block to the remote account's `~/.bashrc` and a script under `~/.local/share/control-room/`. Capture also needs **Enable Enhanced History globally** in Settings to be on.
 
-Only sessions opened after the integration is enabled report entries. If the tab's terminal is already open when you enable capture, History offers **Restart terminal**, which starts a new shell that loads the integration. Restarting stops anything running in that terminal; choose **Not now** to keep it and restart later.
+Only sessions opened after the integration is enabled report entries. If the tab's terminal is already open when you enable capture, History offers **Restart terminal**, which starts a new shell that loads the integration. Restarting stops anything running in that terminal; choose **Not now** to keep it and restart later. Terminals start the account's login shell. Bash records commands when its login files load `~/.bashrc`, as they do by default on most Linux distributions.
 
 If History offers **Update Bash integration**, select it and restart the terminal so it loads the updated script.
 
