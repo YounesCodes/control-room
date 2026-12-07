@@ -971,6 +971,90 @@
       ]
     },
     {
+      "name": "SSH security check",
+      "docs": "reference/security.md#ssh-security-check",
+      "capture": [
+        {
+          "scenario": "dialogs",
+          "states": [
+            "security",
+            "security-files",
+            "security-loading",
+            "security-error",
+            "security-sudo",
+            "security-stale",
+            "security-fallback",
+            "security-key-sign-in",
+            "security-no-keys"
+          ]
+        }
+      ],
+      "entryPoints": [
+        {
+          "kind": "menu",
+          "role": "menuitem",
+          "name": "Check SSH security",
+          "within": {
+            "role": "menu",
+            "name": "Actions for Example host"
+          },
+          "open": [
+            {
+              "role": "button",
+              "name": "Open actions for Example host",
+              "key": "Enter"
+            }
+          ]
+        },
+        {
+          "kind": "page",
+          "role": "button",
+          "name": "Check with sudo",
+          "open": [
+            {
+              "role": "button",
+              "name": "Open actions for Example host",
+              "key": "Enter"
+            },
+            { "role": "menuitem", "name": "Check SSH security" }
+          ],
+          "fixture": { "scenario": "dialogs", "state": "security-files" }
+        }
+      ]
+    },
+    {
+      "name": "Key sign-in setup",
+      "docs": "connections.mdx#password-or-ssh-key",
+      "capture": [
+        {
+          "scenario": "pages",
+          "states": ["key-sign-in"]
+        },
+        {
+          "scenario": "dialogs",
+          "states": ["key-sign-in-picker", "key-sign-in-form"]
+        },
+        {
+          "scenario": "terminal",
+          "states": ["key-sign-in-notice"]
+        }
+      ],
+      "entryPoints": [
+        {
+          "kind": "page",
+          "role": "button",
+          "name": "Set up key sign-in",
+          "fixture": { "scenario": "pages", "state": "key-sign-in" }
+        },
+        {
+          "kind": "page",
+          "role": "button",
+          "name": "Set up key sign-in",
+          "fixture": { "scenario": "terminal", "state": "key-sign-in-notice" }
+        }
+      ]
+    },
+    {
       "name": "Saved connections",
       "docs": "connections.mdx",
       "capture": [

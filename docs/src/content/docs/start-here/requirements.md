@@ -12,7 +12,7 @@ For an SSH terminal, you need a Linux, macOS, or Windows 10 or 11 host with Open
 
 Linux inspection views need their own tools: systemd for services, journald for service logs, `ss` for ports, and Docker for containers and their logs. Bash is needed only for optional command history. A host can support some views even when others are unavailable.
 
-The terminal can use normal OpenSSH password prompts. Inspection reads run separately and cannot ask for an SSH password. Use a key or an SSH agent for those reads. A key path in Control Room points to your existing file; the app does not copy it.
+The terminal can use normal OpenSSH password prompts. Inspection reads run separately and cannot ask for an SSH password. Use a key or an SSH agent for those reads, or select **Set up key sign-in** to add a key with the password once. See [Password or SSH key](/control-room/connections/#password-or-ssh-key). A key path in Control Room points to your existing file; the app does not copy it.
 
 Windows inspection uses Windows PowerShell and the built-in networking and CIM commands for services, ports, TCP peers, and resource readings. Docker requires a Windows `docker.exe` on PATH or in Docker Desktop's standard installation directory, plus daemon access for the SSH account. Control Room does not start Docker or inspect Docker installed only inside WSL.
 

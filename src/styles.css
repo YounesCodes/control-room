@@ -19,4 +19,5 @@
 @import "./styles/motion.css";
 @import "./styles/features/ports.css";
 @import "./styles/features/font-catalog.css";
+@import "./styles/features/security.css";
 @import "./styles/layout.css";

@@ -3,9 +3,9 @@ use crate::{
         DockerContainer, DockerContainerDetails, EstablishedConnections, FirewallStatus,
         HeaderMetric, HeaderMetrics, ListeningSocket, SavedConnection,
     },
-    remote::{self, RemoteCommandExecutor},
+    remote,
     ssh::validate_container_id,
-    windows_ssh::powershell_command,
+    windows_ssh::{powershell_command, run_piped_script},
 };
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
@@ -33,15 +33,7 @@ fn read(
     operation: &'static str,
     extra: &str,
 ) -> Result<String, String> {
-    RemoteCommandExecutor::execute_with_input(
-        connection,
-        operation,
-        &powershell_command(
-            "$script=[Console]::In.ReadToEnd(); & ([ScriptBlock]::Create($script))",
-        ),
-        script(operation, extra).as_bytes(),
-    )?
-    .success_text()
+    run_piped_script(connection, operation, &script(operation, extra))
 }
 fn parse<T: serde::de::DeserializeOwned>(text: &str) -> Result<T, String> {
     serde_json::from_str(text.trim_start_matches('\u{feff}').trim())

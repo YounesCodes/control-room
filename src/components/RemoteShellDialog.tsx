@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { AlertCircle, LoaderCircle, RefreshCw, SquareTerminal } from "lucide-react";
 import { api, errorMessage } from "../lib/api";
+import { needsKeySignIn } from "../lib/key-sign-in";
 import type {
   HostCapabilities,
+  KeySignInSetup,
   RemoteShellCatalog,
   RemoteShellProfile,
   SavedConnection,
 } from "../types";
 import { HostOsIcon } from "./HostOsIcon";
+import { KeySignInForm, SET_UP_KEY_SIGN_IN } from "./KeySignIn";
 import { Modal } from "./Modal";
 import { Bone, Skeleton, boneWidth, wave } from "./PanelState";
 
@@ -30,14 +33,17 @@ export function RemoteShellDialog({
   onClose,
   onSelect,
   onCapabilities,
+  onKeySignIn,
   discovery,
 }: {
   connection: SavedConnection;
   onClose: () => void;
   onSelect: (shell: RemoteShellProfile | null) => void;
   onCapabilities?: (capabilities: HostCapabilities) => void;
+  onKeySignIn?: (setup: KeySignInSetup) => void;
   discovery?: Promise<RemoteShellCatalog>;
 }) {
+  const [settingUpKey, setSettingUpKey] = useState(false);
   const [catalog, setCatalog] = useState<RemoteShellCatalog | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -100,6 +106,21 @@ export function RemoteShellDialog({
     : [];
   const selectedShell = catalog?.shells.find((shell) => shell.id === selected);
   const findingShells = loading && !catalog;
+  const keySignInMissing = !!error && needsKeySignIn(error);
+  if (settingUpKey) {
+    return (
+      <Modal title={SET_UP_KEY_SIGN_IN} onClose={onClose}>
+        <KeySignInForm
+          connection={connection}
+          onClose={() => setSettingUpKey(false)}
+          onSuccess={(setup) => {
+            onKeySignIn?.(setup);
+            setAttempt((value) => value + 1);
+          }}
+        />
+      </Modal>
+    );
+  }
   return (
     <Modal title={`Connect to ${connection.displayName}`} onClose={onClose}>
       <div className="remote-shell-body">
@@ -160,17 +181,35 @@ export function RemoteShellDialog({
           <div className="remote-shell-error" role="alert">
             <AlertCircle size={17} />
             <div>
-              <strong>Could not detect shells</strong>
-              <p>{error}</p>
-              <small>Check SSH key or agent access and host trust, then retry.</small>
+              <strong>
+                {keySignInMissing ? "Key sign-in is not set up" : "Could not detect shells"}
+              </strong>
+              <p>
+                {keySignInMissing
+                  ? "This host asked for a password. Shell detection and host views need an SSH key."
+                  : error}
+              </p>
+              {!keySignInMissing && (
+                <small>Check SSH key or agent access and host trust, then retry.</small>
+              )}
               <div className="remote-shell-recovery">
-                <button
-                  className="secondary-button"
-                  type="button"
-                  onClick={() => setAttempt((value) => value + 1)}
-                >
-                  Retry
-                </button>
+                {keySignInMissing ? (
+                  <button
+                    className="secondary-button"
+                    type="button"
+                    onClick={() => setSettingUpKey(true)}
+                  >
+                    {SET_UP_KEY_SIGN_IN}
+                  </button>
+                ) : (
+                  <button
+                    className="secondary-button"
+                    type="button"
+                    onClick={() => setAttempt((value) => value + 1)}
+                  >
+                    Retry
+                  </button>
+                )}
                 {!catalog && (
                   <button className="secondary-button" type="button" onClick={() => onSelect(null)}>
                     Open default SSH shell

@@ -5,7 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SavedConnection } from "../types";
 
 const discoverRemoteShells = vi.hoisted(() => vi.fn());
-vi.mock("../lib/api", () => ({ api: { discoverRemoteShells }, errorMessage: String }));
+const setUpKeySignIn = vi.hoisted(() => vi.fn());
+vi.mock("../lib/api", () => ({
+  api: { discoverRemoteShells, setUpKeySignIn },
+  errorMessage: String,
+}));
+import { KEY_SIGN_IN_REQUIRED } from "../lib/key-sign-in";
 import { RemoteShellDialog } from "./RemoteShellDialog";
 
 const connection = { id: "host-id", displayName: "Windows test host" } as SavedConnection;
@@ -24,6 +29,56 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("remote shell selection", () => {
+  it("offers key sign-in when the host wants a password, then detects shells again", async () => {
+    discoverRemoteShells.mockRejectedValueOnce(KEY_SIGN_IN_REQUIRED);
+    const setup = {
+      keyPath: "C:\\Users\\ana\\.ssh\\id_ed25519",
+      keyCreated: true,
+      hostFile: "C:\\ProgramData\\ssh\\administrators_authorized_keys",
+      alreadyInstalled: false,
+      connection,
+    };
+    setUpKeySignIn.mockReset().mockResolvedValue(setup);
+    const onKeySignIn = vi.fn();
+    render(
+      <RemoteShellDialog
+        connection={connection}
+        onClose={vi.fn()}
+        onSelect={vi.fn()}
+        onKeySignIn={onKeySignIn}
+      />,
+    );
+    expect((await screen.findByRole("alert")).textContent).toContain("Key sign-in is not set up");
+    expect(screen.queryByText(KEY_SIGN_IN_REQUIRED)).toBeNull();
+    expect(screen.getByRole("button", { name: "Open default SSH shell" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Set up key sign-in" }));
+    expect(screen.getByRole("dialog", { name: "Set up key sign-in" })).toBeTruthy();
+    await userEvent.type(screen.getByLabelText(/^Password/), "hunter2");
+    await userEvent.click(screen.getByRole("button", { name: "Set up key sign-in" }));
+
+    expect(setUpKeySignIn).toHaveBeenCalledWith("host-id", "hunter2");
+    expect((await screen.findByRole("status")).textContent).toContain("Key sign-in works");
+    expect(onKeySignIn).toHaveBeenCalledWith(setup);
+    expect(discoverRemoteShells).toHaveBeenLastCalledWith("host-id", true);
+
+    await userEvent.click(screen.getByRole("button", { name: "Done" }));
+    await screen.findByRole("radio", { name: "Windows PowerShell" });
+  });
+  it("keeps the password form open with the reason when setup fails", async () => {
+    discoverRemoteShells.mockRejectedValueOnce(KEY_SIGN_IN_REQUIRED);
+    setUpKeySignIn.mockReset().mockRejectedValue("The host did not accept the password.");
+    render(<RemoteShellDialog connection={connection} onClose={vi.fn()} onSelect={vi.fn()} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Set up key sign-in" }));
+    const password = screen.getByLabelText(/^Password/);
+    await userEvent.type(password, "wrong");
+    await userEvent.click(screen.getByRole("button", { name: "Set up key sign-in" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "The host did not accept the password.",
+    );
+    expect((password as HTMLInputElement).value).toBe("");
+  });
   it("offers installed Mac shells and waits for an explicit choice", async () => {
     const macShells = [
       { id: "macos:zsh", label: "zsh" },

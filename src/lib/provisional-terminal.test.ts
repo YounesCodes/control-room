@@ -59,6 +59,34 @@ describe("provisional terminal for a host with no saved platform", () => {
     expect(provisionalDiscovery(ended, null)).toEqual({ kind: "reveal" });
   });
 
+  it("shows the password prompt when only key sign-in is missing and keeps a shell that connects", () => {
+    const signingIn = next(provisionalDiscovery(startProvisional(), null, true));
+    expect(signingIn).toEqual({ phase: "signing-in", concealed: false, shellConnected: false });
+    expect(provisionalSessionState(signingIn, "connecting")).toEqual({
+      kind: "keep",
+      next: signingIn,
+    });
+    expect(provisionalSessionState(signingIn, "connected")).toEqual({ kind: "reveal" });
+  });
+
+  it("offers the chooser when a password sign-in ends before a default shell connects", () => {
+    const signingIn = next(provisionalDiscovery(startProvisional(), null, true));
+    const choosing = provisionalSessionState(signingIn, "disconnected");
+    expect(choosing).toEqual({
+      kind: "choose",
+      next: { phase: "choosing", concealed: true, shellConnected: false },
+    });
+    expect(provisionalChoice(next(choosing), "shell")).toMatchObject({
+      kind: "keep",
+      next: { phase: "replacing" },
+    });
+  });
+
+  it("keeps a connected shell when discovery only lacks key sign-in", () => {
+    const connected = next(provisionalSessionState(startProvisional(), "connected"));
+    expect(provisionalDiscovery(connected, null, true)).toEqual({ kind: "reveal" });
+  });
+
   it("keeps the tab hidden while it is replaced, then reveals the chosen shell", () => {
     const choosing = next(provisionalDiscovery(startProvisional(), catalog("windows")));
     const replacing = next(provisionalChoice(choosing, "shell"));

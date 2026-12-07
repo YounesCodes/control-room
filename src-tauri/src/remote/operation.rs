@@ -272,7 +272,7 @@ fn run_ssh(
     run_process(command, operation, stdin, COMMAND_TIMEOUT)
 }
 
-fn run_process(
+pub(crate) fn run_process(
     mut command: std::process::Command,
     operation: &'static str,
     stdin: Option<&[u8]>,
@@ -413,8 +413,11 @@ fn log_operation_timing(
     );
 }
 
-pub(super) fn classify_failure(code: i32, stderr: &[u8]) -> String {
+pub(crate) fn classify_failure(code: i32, stderr: &[u8]) -> String {
     let stderr = String::from_utf8_lossy(stderr).trim().to_string();
+    if let Some(failure) = crate::key_sign_in::classify_sign_in_failure(code, &stderr) {
+        return failure;
+    }
     let lower = stderr.to_ascii_lowercase();
     // PowerShell serializes thrown errors as CLIXML under -EncodedCommand.
     if lower.contains("docker cli was not found on this windows host.") {
@@ -462,7 +465,7 @@ pub(super) fn classify_failure(code: i32, stderr: &[u8]) -> String {
 }
 
 #[cfg(test)]
-pub(super) fn posix_shell() -> std::process::Command {
+pub(crate) fn posix_shell() -> std::process::Command {
     #[cfg(windows)]
     {
         let bash = crate::local_shell::resolve_installed("git-bash").unwrap();

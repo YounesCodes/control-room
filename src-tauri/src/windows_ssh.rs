@@ -75,6 +75,34 @@ fn cached_host(connection: &SavedConnection) -> Option<WindowsHost> {
         .map(|(_, host)| host.clone())
 }
 
+const PIPED_SCRIPT_END: &str = "#control-room-piped-script-end";
+
+pub fn run_piped_script(
+    connection: &SavedConnection,
+    operation: &'static str,
+    script: &str,
+) -> Result<String, String> {
+    RemoteCommandExecutor::execute_with_input(
+        connection,
+        operation,
+        &piped_script_command(),
+        piped_script_input(script).as_bytes(),
+    )?
+    .success_text()
+}
+
+pub(crate) fn piped_script_command() -> String {
+    powershell_command(&format!(
+        "$lines = New-Object System.Collections.Generic.List[string]; \
+         while (($null -ne ($line = [Console]::In.ReadLine())) -and ($line -ne '{PIPED_SCRIPT_END}')) {{ $lines.Add($line) }}; \
+         & ([ScriptBlock]::Create($lines -join \"`n\"))"
+    ))
+}
+
+pub(crate) fn piped_script_input(script: &str) -> String {
+    format!("{script}\n{PIPED_SCRIPT_END}\n")
+}
+
 // -EncodedCommand takes base64 UTF-16LE.
 pub fn powershell_command(script: &str) -> String {
     let bytes: Vec<_> = script.encode_utf16().flat_map(u16::to_le_bytes).collect();
@@ -101,15 +129,11 @@ pub fn powershell_command(script: &str) -> String {
 }
 
 pub fn discover_windows(connection: &SavedConnection) -> Result<WindowsHost, String> {
-    let text = RemoteCommandExecutor::execute_with_input(
+    let text = run_piped_script(
         connection,
         "discover_windows_shells",
-        &powershell_command(
-            "$script=[Console]::In.ReadToEnd(); & ([ScriptBlock]::Create($script))",
-        ),
-        include_bytes!("windows_ssh_probe.ps1"),
-    )?
-    .success_text()?;
+        include_str!("windows_ssh_probe.ps1"),
+    )?;
     let mut host: WindowsHost = serde_json::from_str(text.trim_start_matches('\u{feff}').trim())
         .map_err(|_| "Windows shell discovery returned an invalid response".to_string())?;
     validate_host(&host)?;
@@ -334,12 +358,18 @@ fn default_shell_is_cmd(default_shell: Option<&str>) -> bool {
         .is_some_and(|name| name.eq_ignore_ascii_case("cmd.exe"))
 }
 
+fn windows_10_sshd_splits_quoted_spaces_in_terminals(character: char) -> bool {
+    character.is_whitespace()
+}
+
 fn cmd_quoted(value: &str) -> Option<String> {
     if value.is_empty()
         || value.len() > 2048
-        || value
-            .chars()
-            .any(|character| character.is_control() || matches!(character, '"' | '%' | '!'))
+        || value.chars().any(|character| {
+            character.is_control()
+                || windows_10_sshd_splits_quoted_spaces_in_terminals(character)
+                || matches!(character, '"' | '%' | '!')
+        })
     {
         return None;
     }
@@ -475,6 +505,48 @@ mod tests {
             "profileError": null
         }))
         .unwrap()
+    }
+
+    #[test]
+    fn piped_scripts_end_at_a_marker_line_because_windows_sshd_can_drop_stdin_eof() {
+        let input = piped_script_input("Write-Output 1\r\nWrite-Output 2");
+        assert!(input.ends_with(&format!("\n{PIPED_SCRIPT_END}\n")));
+        assert!(!include_str!("windows_ssh_probe.ps1").contains(PIPED_SCRIPT_END));
+        assert!(!include_str!("windows_inspection.ps1").contains(PIPED_SCRIPT_END));
+        let encoded = piped_script_command()
+            .rsplit(' ')
+            .next()
+            .unwrap()
+            .to_string();
+        let decoded = decode_encoded_command(&encoded);
+        assert!(decoded.contains(&format!("$line -ne '{PIPED_SCRIPT_END}'")));
+        assert!(!decoded.contains("ReadToEnd"));
+    }
+
+    fn decode_encoded_command(encoded: &str) -> String {
+        let alphabet = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        let mut bytes = Vec::new();
+        for chunk in encoded.as_bytes().chunks(4) {
+            let values: Vec<u32> = chunk
+                .iter()
+                .filter(|byte| **byte != b'=')
+                .map(|byte| alphabet.iter().position(|item| item == byte).unwrap() as u32)
+                .collect();
+            let bits = values
+                .iter()
+                .enumerate()
+                .fold(0, |bits, (index, value)| bits | value << (18 - 6 * index));
+            bytes.extend(
+                [(bits >> 16) as u8, (bits >> 8) as u8, bits as u8]
+                    .into_iter()
+                    .take(values.len() - 1),
+            );
+        }
+        let units: Vec<u16> = bytes
+            .chunks(2)
+            .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+            .collect();
+        String::from_utf16(&units).unwrap()
     }
 
     #[test]
@@ -676,11 +748,7 @@ mod tests {
         let command = launch(&hostile, Some(POWERSHELL)).unwrap();
         assert!(!command.contains("touch"));
         assert!(!command.contains('&'));
-        assert!(
-            launch(&hostile, Some(CMD))
-                .unwrap()
-                .contains(r#"--distribution "Ubuntu's $(touch x); & whoami")"#)
-        );
+        assert!(!launch(&hostile, Some(CMD)).unwrap().contains("touch"));
         assert!(literal("line\ncommand").is_err());
         assert!(literal("").is_err());
     }
@@ -724,8 +792,8 @@ mod tests {
 
     #[test]
     fn cmd_default_shell_starts_each_detected_shell_without_a_wrapper() {
-        let pwsh = r"C:\Program Files\PowerShell\7\pwsh.exe";
-        let bash = r"C:\Program Files\Git\bin\bash.exe";
+        let pwsh = r"C:\PowerShell\7\pwsh.exe";
+        let bash = r"C:\Git\bin\bash.exe";
         let wsl = r"C:\Windows\System32\wsl.exe";
         let cases = [
             (
@@ -748,8 +816,8 @@ mod tests {
                 ),
             ),
             (
-                shell("wsl:Ubuntu 24.04", wsl, &["--distribution", "Ubuntu 24.04"]),
-                direct(wsl, &format!("\"{wsl}\" --distribution \"Ubuntu 24.04\"")),
+                shell("wsl:Ubuntu-24.04", wsl, &["--distribution", "Ubuntu-24.04"]),
+                direct(wsl, &format!("\"{wsl}\" --distribution Ubuntu-24.04")),
             ),
             (
                 shell("ssh-default", CMD, &[]),
@@ -772,16 +840,42 @@ mod tests {
                 &shell(
                     "terminal:x",
                     r"C:\Tools\x.exe",
-                    &[r"C:\My Dir\", "a&b|c", "(x)"]
+                    &[r"C:\MyDir\", "a&b|c", "(x)"]
                 ),
                 Some(CMD),
             )
             .unwrap(),
             direct(
                 r"C:\Tools\x.exe",
-                r#""C:\Tools\x.exe" "C:\My Dir\\" "a&b|c" "(x)""#,
+                r#""C:\Tools\x.exe" C:\MyDir\ "a&b|c" "(x)""#,
             )
         );
+    }
+
+    #[test]
+    fn values_with_spaces_keep_the_powershell_wrapper_because_windows_10_sshd_splits_them() {
+        for resolved in [
+            shell(
+                "git-bash",
+                r"C:\Program Files\Git\bin\bash.exe",
+                &["--login", "-i"],
+            ),
+            shell(
+                "powershell-7",
+                r"C:\Program Files\PowerShell\7\pwsh.exe",
+                &["-NoLogo"],
+            ),
+            shell(
+                "wsl:Ubuntu 24.04",
+                r"C:\Windows\System32\wsl.exe",
+                &["--distribution", "Ubuntu 24.04"],
+            ),
+        ] {
+            assert_eq!(
+                launch(&resolved, Some(CMD)).unwrap(),
+                powershell_launch(&resolved).unwrap()
+            );
+        }
     }
 
     #[test]

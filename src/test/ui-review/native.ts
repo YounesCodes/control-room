@@ -8,7 +8,9 @@ import {
   settings,
   socket,
 } from "../app-fixtures";
+import { sshSecurityReport } from "../security-fixtures";
 import { systemdInspection } from "../systemd-fixtures";
+import { KEY_SIGN_IN_REQUIRED } from "../../generated/ipc";
 import type { PersistedWorkspaceState } from "../../types";
 import registry from "./scenarios.json";
 
@@ -18,8 +20,14 @@ const state = params.get("state") ?? "populated";
 const linux = scenario === "settings" && state.startsWith("linux-");
 const loading = scenario === "loading" ? state : null;
 const pending = <T>() => new Promise<T>(() => {});
-const windowsHost = loading === "windows-services" || loading === "shell-picker";
+let securityChecks = 0;
+const keySignInPicker =
+  scenario === "dialogs" && (state === "key-sign-in-picker" || state === "key-sign-in-form");
 const firstMacConnection = scenario === "dialogs" && state === "mac-shell-picker";
+const windowsHost = loading === "windows-services" || loading === "shell-picker" || keySignInPicker;
+const keySignInMissing =
+  (scenario === "pages" && state === "key-sign-in") ||
+  (scenario === "terminal" && state === "key-sign-in-notice");
 const newHostTerminal = loading === "new-host-terminal";
 if (
   !Object.hasOwn(registry.scenarios, scenario) ||
@@ -53,13 +61,17 @@ const workspaceView = {
   scratchpad: "terminal",
   splits: "terminal",
   tabs: "terminal",
-  dialogs: firstMacConnection ? undefined : "terminal",
+  dialogs: firstMacConnection || keySignInPicker ? undefined : "terminal",
   metrics: "terminal",
   terminal: "terminal",
   ports: "ports",
   logs: "logs",
   pages:
-    state === "container-terminal" ? "docker" : state === "history-restart" ? "history" : state,
+    {
+      "container-terminal": "docker",
+      "history-restart": "history",
+      "key-sign-in": "services",
+    }[state] ?? state,
   loading: {
     "systemd-inspector": "services",
     "windows-services": "services",
@@ -457,6 +469,46 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
       if (loading === "history") return pending();
       result = historyEntries;
       break;
+    case "inspect_ssh_security":
+      securityChecks += 1;
+      if (state === "security-loading") return pending();
+      if (state === "security-key-sign-in") throw KEY_SIGN_IN_REQUIRED;
+      if (state === "security-no-keys") {
+        const base = sshSecurityReport("sshd");
+        result = {
+          ...base,
+          findings: base.findings.map((finding) =>
+            finding.id === "account-keys"
+              ? {
+                  ...finding,
+                  status: "warning",
+                  title: "No keys are listed for this account",
+                  detail:
+                    "No authorized keys were found for fixture. This check signed in some other way, such as an SSH certificate.",
+                }
+              : finding,
+          ),
+        };
+        break;
+      }
+      if (state === "security-error" || (state === "security-stale" && securityChecks > 1)) {
+        throw new Error("Connection timed out: ssh: connect to host 192.0.2.10 port 22");
+      }
+      if (state === "security-fallback") {
+        result = {
+          ...sshSecurityReport("files"),
+          elevated: true,
+          sshdError: "sshd: no hostkeys available -- exiting.",
+          unreadableFiles: [],
+        };
+        break;
+      }
+      result = sshSecurityReport(
+        (state === "security-files" || state === "security-sudo") && !args.sudoPassword
+          ? "files"
+          : "sshd",
+      );
+      break;
     case "list_ports":
       if (loading === "ports") return pending();
       if (loading === "ports-discovering") {
@@ -539,6 +591,13 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
       break;
     case "get_cached_capabilities":
     case "refresh_capabilities":
+      if (keySignInMissing) {
+        if (command === "refresh_capabilities") throw KEY_SIGN_IN_REQUIRED;
+        if (scenario === "terminal") {
+          result = null;
+          break;
+        }
+      }
       if (firstMacConnection || newHostTerminal) {
         if (command === "refresh_capabilities") return pending();
         result = null;
@@ -549,6 +608,7 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
         : capabilities(scenario === "tabs" ? args.connectionId : host.id);
       break;
     case "discover_remote_shells":
+      if (keySignInPicker || keySignInMissing) throw KEY_SIGN_IN_REQUIRED;
       if (!firstMacConnection) {
         if (loading) return pending();
         throw new Error(`Missing UI review native fixture for ${command}`);
@@ -662,6 +722,7 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
       break;
     case "list_services":
       serviceReads++;
+      if (keySignInMissing) throw KEY_SIGN_IN_REQUIRED;
       if (state === "loading" || loading === "logs") return pending();
       if (state === "error" || (state === "stale" && serviceReads > 1))
         throw new Error("Synthetic read failure. Try again.");

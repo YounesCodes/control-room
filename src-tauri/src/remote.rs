@@ -34,8 +34,11 @@ use crate::{
 mod operation;
 
 #[cfg(test)]
+pub(crate) use operation::posix_shell;
+use operation::spawn_input_writer;
+#[cfg(test)]
 pub(crate) use operation::{COMMAND_TIMEOUT, MAX_STRUCTURED_QUEUE_WAIT};
-use operation::{CommandOutput, classify_failure, spawn_input_writer};
+pub(crate) use operation::{CommandOutput, classify_failure, run_process};
 pub use operation::{Elevation, RemoteCommandExecutor, RemoteOperationLimiter, elevated_command};
 
 #[cfg(test)]

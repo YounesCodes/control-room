@@ -93,6 +93,15 @@ describe("desktop diagnostic redaction", () => {
       }),
     ).toBe("[redacted] [redacted] [redacted]");
   });
+  it("redacts the key sign-in fixture host, account and password", () => {
+    expect(
+      sanitize("crpass@192.0.2.7 typed Pa55-word", {
+        CONTROL_ROOM_KEY_SIGN_IN_HOST: "192.0.2.7",
+        CONTROL_ROOM_KEY_SIGN_IN_USER: "crpass",
+        CONTROL_ROOM_KEY_SIGN_IN_PASSWORD: "Pa55-word",
+      }),
+    ).toBe("[redacted]@[redacted] typed [redacted]");
+  });
   it("masks credential assignments and keeps useful errors", () => {
     expect(sanitize("password=example token:abc; disk full", {})).toBe(
       "password=[redacted] token:[redacted]; disk full",

@@ -1,6 +1,6 @@
 import type { ConnectionState, RemoteShellCatalog } from "../types";
 
-export type ProvisionalPhase = "detecting" | "choosing" | "replacing";
+export type ProvisionalPhase = "detecting" | "signing-in" | "choosing" | "replacing";
 
 export interface ProvisionalTerminal {
   phase: ProvisionalPhase;
@@ -28,6 +28,12 @@ export function provisionalSessionState(
 ): ProvisionalStep {
   if (state === "connecting") return { kind: "keep", next: current };
   if (current.phase === "replacing") return { kind: "reveal" };
+  if (current.phase === "signing-in") {
+    if (state === "connected") return { kind: "reveal" };
+    if (ended(state))
+      return { kind: "choose", next: { ...current, phase: "choosing", concealed: true } };
+    return { kind: "keep", next: current };
+  }
   if (state === "connected") {
     return { kind: "keep", next: { ...current, concealed: false, shellConnected: true } };
   }
@@ -38,8 +44,11 @@ export function provisionalSessionState(
 export function provisionalDiscovery(
   current: ProvisionalTerminal,
   catalog: RemoteShellCatalog | null,
+  keySignInMissing = false,
 ): ProvisionalStep {
   if (current.phase !== "detecting") return { kind: "keep", next: current };
+  if (!catalog && keySignInMissing && !current.shellConnected)
+    return { kind: "keep", next: { ...current, phase: "signing-in", concealed: false } };
   if (!catalog || catalog.platform === "linux") return { kind: "reveal" };
   return { kind: "choose", next: { ...current, phase: "choosing" } };
 }

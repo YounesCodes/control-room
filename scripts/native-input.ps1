@@ -118,7 +118,12 @@ switch ($Action) {
   'key' { [Windows.Forms.SendKeys]::SendWait($Value) }
   'focus' {
     $application = Get-Process -Id ([int]$Value)
-    if (![ControlRoomNativeInput]::SetForegroundWindow($application.MainWindowHandle)) { throw 'Could not focus the native application' }
+    if (![ControlRoomNativeInput]::SetForegroundWindow($application.MainWindowHandle)) {
+      $altKey = 0x12; $keyUp = 2
+      [ControlRoomNativeInput]::keybd_event($altKey, 0, 0, [UIntPtr]::Zero)
+      [ControlRoomNativeInput]::keybd_event($altKey, 0, $keyUp, [UIntPtr]::Zero)
+      if (![ControlRoomNativeInput]::SetForegroundWindow($application.MainWindowHandle)) { throw 'Could not focus the native application' }
+    }
     $deadline = [DateTime]::UtcNow.AddSeconds(3)
     do {
       $foreground = [ControlRoomNativeInput]::GetAncestor([ControlRoomNativeInput]::GetForegroundWindow(), 2)

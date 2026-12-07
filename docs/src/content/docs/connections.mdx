@@ -8,7 +8,7 @@ import filesScreenshot from "../../assets/screenshots/file-transfers.png";
 
 A connection saves the SSH address and username for a Linux, Windows, or macOS host. Select it in the sidebar to open a terminal. The first time, the terminal starts while Control Room detects the host's platform. A Linux shell appears as soon as either finishes. Windows and Mac hosts then show the shell picker, and the shell you pick replaces that first terminal.
 
-Select **Add connection** in the sidebar. To change one, open its three-dot menu or right-click it, and choose **Edit connection**. The same menu can open another terminal or copy the SSH destination.
+Select **Add connection** in the sidebar. To change one, open its three-dot menu or right-click it, and choose **Edit connection**. The same menu can open another terminal, copy the SSH destination, or [check SSH security](/control-room/reference/security/#ssh-security-check) on a Linux host.
 
 <figure class="docs-screenshot">
   <a href={connectionScreenshot.src} target="_blank" rel="noreferrer">
@@ -20,6 +20,20 @@ Select **Add connection** in the sidebar. To change one, open its three-dot menu
 Enter a display name, SSH destination, and username. **Port** (1–65535) and **Private key** are optional; leave them empty to use your SSH defaults. The key stays in its existing location and is never copied into Control Room. Control Room uses your system OpenSSH client and your normal SSH configuration.
 
 **Test structured access** checks whether the inspection views can connect without an SSH password prompt. It does not save the connection. The terminal can still use an interactive password login if that test fails.
+
+## Password or SSH key
+
+The terminal accepts a normal SSH password prompt. The host views, shell detection, and file transfers read the host in the background, where nobody can type a password, so they need an SSH key or an SSH agent.
+
+When a host asks for a password, those views show **Key sign-in is not set up** with a **Set up key sign-in** button. The shell picker shows the same button, and a terminal that signed in with a password shows a notice with it. On the first connection to a Windows host that asks for a password, sign in to the terminal; when that first terminal ends, the shell picker opens with **Set up key sign-in**.
+
+**Set up key sign-in** asks for the account password once and then:
+
+1. Picks a key. It uses the connection's private key, or the first key from your SSH config that opens without a passphrase or is loaded in your SSH agent. If there is none, it creates an ed25519 key without a passphrase at `~/.ssh/id_ed25519`, or at `~/.ssh/control_room_ed25519` when `id_ed25519` already exists and cannot be used. A new `control_room_ed25519` key is saved as the connection's private key.
+2. Adds the public key to the host. On Linux and macOS this is `~/.ssh/authorized_keys`, with the folder set to `700` and the file to `600`. On Windows, an administrator account uses `C:\ProgramData\ssh\administrators_authorized_keys`, limited to Administrators and SYSTEM, unless the host's `sshd_config` turns that file off. Other Windows accounts use `%USERPROFILE%\.ssh\authorized_keys`, limited to that account, Administrators, and SYSTEM. A key that is already listed is not added again.
+3. Signs in with the key to check it works, then reloads the host's details.
+
+The password is sent to OpenSSH for that one sign-in and is never saved or put on a command line. A key with a passphrase must be loaded in your SSH agent first. If the check fails after the key was added, the host may read keys from a different file; look for `AuthorizedKeysFile` in its `sshd_config`.
 
 On Linux and macOS, the inspection views reuse one SSH connection per target and keep it open for a minute after their last call. Terminals always open their own connection. For inspection calls, this replaces any `ControlMaster`, `ControlPath` or `ControlPersist` setting in your SSH config. Windows opens a new connection for each call.
 

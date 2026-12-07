@@ -316,7 +316,18 @@
         "groups-no-tags",
         "rename",
         "metrics",
-        "mac-shell-picker"
+        "mac-shell-picker",
+        "key-sign-in-picker",
+        "key-sign-in-form",
+        "security",
+        "security-files",
+        "security-loading",
+        "security-error",
+        "security-sudo",
+        "security-stale",
+        "security-fallback",
+        "security-key-sign-in",
+        "security-no-keys"
       ],
       "ready": ".app-shell",
       "prepare": {
@@ -429,6 +440,198 @@
           {
             "selector": ".host-main"
           }
+        ],
+        "key-sign-in-picker": [
+          {
+            "selector": ".compact-navigation-toggle",
+            "optional": true
+          },
+          {
+            "selector": ".host-main"
+          }
+        ],
+        "key-sign-in-form": [
+          {
+            "selector": ".compact-navigation-toggle",
+            "optional": true
+          },
+          {
+            "selector": ".host-main"
+          },
+          {
+            "role": "button",
+            "name": "Set up key sign-in"
+          }
+        ],
+        "security": [
+          {
+            "selector": ".compact-navigation-toggle",
+            "optional": true
+          },
+          {
+            "selector": ".host-row",
+            "hover": true
+          },
+          {
+            "role": "button",
+            "name": "Open actions for Example host"
+          },
+          {
+            "role": "menuitem",
+            "name": "Check SSH security"
+          }
+        ],
+        "security-files": [
+          {
+            "selector": ".compact-navigation-toggle",
+            "optional": true
+          },
+          {
+            "selector": ".host-row",
+            "hover": true
+          },
+          {
+            "role": "button",
+            "name": "Open actions for Example host"
+          },
+          {
+            "role": "menuitem",
+            "name": "Check SSH security"
+          }
+        ],
+        "security-loading": [
+          {
+            "selector": ".compact-navigation-toggle",
+            "optional": true
+          },
+          {
+            "selector": ".host-row",
+            "hover": true
+          },
+          {
+            "role": "button",
+            "name": "Open actions for Example host"
+          },
+          {
+            "role": "menuitem",
+            "name": "Check SSH security"
+          }
+        ],
+        "security-error": [
+          {
+            "selector": ".compact-navigation-toggle",
+            "optional": true
+          },
+          {
+            "selector": ".host-row",
+            "hover": true
+          },
+          {
+            "role": "button",
+            "name": "Open actions for Example host"
+          },
+          {
+            "role": "menuitem",
+            "name": "Check SSH security"
+          }
+        ],
+        "security-sudo": [
+          {
+            "selector": ".compact-navigation-toggle",
+            "optional": true
+          },
+          {
+            "selector": ".host-row",
+            "hover": true
+          },
+          {
+            "role": "button",
+            "name": "Open actions for Example host"
+          },
+          {
+            "role": "menuitem",
+            "name": "Check SSH security"
+          },
+          {
+            "role": "button",
+            "name": "Check with sudo"
+          }
+        ],
+        "security-stale": [
+          {
+            "selector": ".compact-navigation-toggle",
+            "optional": true
+          },
+          {
+            "selector": ".host-row",
+            "hover": true
+          },
+          {
+            "role": "button",
+            "name": "Open actions for Example host"
+          },
+          {
+            "role": "menuitem",
+            "name": "Check SSH security"
+          },
+          {
+            "role": "button",
+            "name": "Refresh"
+          }
+        ],
+        "security-fallback": [
+          {
+            "selector": ".compact-navigation-toggle",
+            "optional": true
+          },
+          {
+            "selector": ".host-row",
+            "hover": true
+          },
+          {
+            "role": "button",
+            "name": "Open actions for Example host"
+          },
+          {
+            "role": "menuitem",
+            "name": "Check SSH security"
+          }
+        ],
+        "security-key-sign-in": [
+          {
+            "selector": ".compact-navigation-toggle",
+            "optional": true
+          },
+          {
+            "selector": ".host-row",
+            "hover": true
+          },
+          {
+            "role": "button",
+            "name": "Open actions for Example host"
+          },
+          {
+            "role": "menuitem",
+            "name": "Check SSH security"
+          }
+        ],
+        "security-no-keys": [
+          {
+            "selector": ".compact-navigation-toggle",
+            "optional": true
+          },
+          {
+            "selector": ".host-row",
+            "hover": true
+          },
+          {
+            "role": "button",
+            "name": "Open actions for Example host"
+          },
+          {
+            "role": "menuitem",
+            "name": "Check SSH security"
+          }
         ]
       },
       "settled": {
@@ -440,7 +643,18 @@
         "groups": ".connection-groups-dialog .connection-tag-manage-list:not(:empty)",
         "rename": ".modal.prompt-dialog",
         "metrics": ".host-metrics-panel",
-        "mac-shell-picker": "[role='dialog'] .remote-shell-option.selected"
+        "mac-shell-picker": "[role='dialog'] .remote-shell-option.selected",
+        "key-sign-in-picker": ".remote-shell-error .remote-shell-recovery",
+        "key-sign-in-form": "[role='dialog'] .key-sign-in input[type='password']",
+        "security": ".ssh-security-dialog .security-footer",
+        "security-files": ".ssh-security-dialog .inline-warning .inline-action",
+        "security-loading": ".ssh-security-dialog .skeleton",
+        "security-error": ".ssh-security-dialog .panel-state-error",
+        "security-sudo": "[role='dialog'] input[type='password']",
+        "security-stale": ".ssh-security-dialog .inline-error",
+        "security-fallback": ".ssh-security-dialog .security-footer",
+        "security-key-sign-in": ".ssh-security-dialog .key-sign-in-actions",
+        "security-no-keys": ".ssh-security-dialog .security-finding-action"
       }
     },
     "terminal": {
@@ -453,7 +667,8 @@
         "running-command",
         "menu",
         "menu-keyboard",
-        "tab-menu"
+        "tab-menu",
+        "key-sign-in-notice"
       ],
       "ready": ".app-shell",
       "prepare": {
@@ -523,11 +738,19 @@
         "running-command": ".session-tab-main[title^='htop · ']",
         "menu": ".context-menu",
         "menu-keyboard": ".context-menu button:focus",
-        "tab-menu": ".context-menu"
+        "tab-menu": ".context-menu",
+        "key-sign-in-notice": ".terminal-notice[data-kind='key-sign-in']"
       }
     },
     "pages": {
-      "states": ["docker", "logs", "history", "history-restart", "container-terminal"],
+      "states": [
+        "docker",
+        "logs",
+        "history",
+        "history-restart",
+        "container-terminal",
+        "key-sign-in"
+      ],
       "ready": ".app-shell",
       "prepare": {
         "container-terminal": [
@@ -548,7 +771,8 @@
         "docker": ".docker-page",
         "logs": ".log-output",
         "history": ".history-list",
-        "history-restart": ".history-restart"
+        "history-restart": ".history-restart",
+        "key-sign-in": ".connection-section .panel-state .primary-button"
       }
     },
     "ports": {

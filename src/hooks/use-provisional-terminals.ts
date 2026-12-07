@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { api } from "../lib/api";
+import { needsKeySignIn } from "../lib/key-sign-in";
 import {
   provisionalChoice,
   provisionalDiscovery,
@@ -56,7 +57,10 @@ export function useProvisionalTerminals(actions: ProvisionalTerminalActions) {
           if (catalog.capabilities) actionsRef.current.capabilities(catalog.capabilities);
           withTerminal(workspaceId, (current) => provisionalDiscovery(current, catalog));
         },
-        () => withTerminal(workspaceId, (current) => provisionalDiscovery(current, null)),
+        (error: unknown) =>
+          withTerminal(workspaceId, (current) =>
+            provisionalDiscovery(current, null, needsKeySignIn(error)),
+          ),
       );
     },
     [apply, withTerminal],
