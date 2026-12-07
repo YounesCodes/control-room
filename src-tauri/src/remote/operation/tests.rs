@@ -93,7 +93,14 @@ fn a_typed_password_outranks_the_stored_permission() {
 
 #[test]
 fn classifies_useful_ssh_errors() {
-    assert!(classify_failure(255, b"Permission denied (publickey)").starts_with("Permission"));
+    assert!(
+        classify_failure(255, b"user@host: Permission denied (publickey).")
+            .starts_with("SSH sign-in was refused")
+    );
+    assert_eq!(
+        classify_failure(255, b"user@host: Permission denied (publickey,password)."),
+        crate::key_sign_in::KEY_SIGN_IN_REQUIRED
+    );
     assert!(classify_failure(255, b"Connection refused").starts_with("Connection refused"));
     assert!(
         classify_failure(127, b"sh: 1: docker: not found").starts_with("Feature is not installed")
@@ -380,5 +387,16 @@ fn a_connection_cannot_exceed_its_operation_limit_across_a_map_eviction() {
         live <= MAX_STRUCTURED_OPERATIONS_PER_CONNECTION,
         "connection-a has {live} Structured Operations live at once, and the \
          cap is {MAX_STRUCTURED_OPERATIONS_PER_CONNECTION}"
+    );
+}
+
+#[test]
+fn a_rejected_sudo_password_is_a_permission_failure() {
+    assert_eq!(
+        classify_failure(
+            1,
+            b"[control-room-sudo]Sorry, try again.\n[control-room-sudo]\nsudo: 1 incorrect password attempt",
+        ),
+        SUDO_PASSWORD_REJECTED
     );
 }

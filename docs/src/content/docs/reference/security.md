@@ -13,6 +13,12 @@ Three features do change things on the host:
 - **Open terminal** in Docker opens a shell inside a container. Commands you type there can change the container.
 - **History** adds a small block to your shell startup file on the host. See [Command history](/control-room/tools/history/).
 
+## SSH security check
+
+To check a Linux host, right-click it in the sidebar or open its three-dot menu, and choose **Check SSH security**. The check reads how the SSH server is set up and explains each result: password sign-in, root sign-in, empty passwords, the sign-in attempt limit, keys for your account, protection against repeated failed sign-ins such as fail2ban, and X11 forwarding. It doesn't change anything on the host. If your account has no keys on the host, or the host asks for a password, the check offers **Set up key sign-in**.
+
+The check asks the SSH server for the settings it actually uses (`sshd -T`), which needs sudo. Without sudo, it reads `/etc/ssh/sshd_config` and the files it includes, in the same order as the server. That way a file such as `50-cloud-init.conf` can override the main file, as it does on the server. Select **Check with sudo** to run it again with a one-time sudo password. Settings inside a `Match` block apply only to some users or addresses, so they are listed separately.
+
 ## Sudo
 
 Sudo is off by default. In Settings, you can let the host views use sudo on one host or on all hosts. They use it only when the account can run sudo without a password. Otherwise they show what they can read and say what is missing.
@@ -35,4 +41,4 @@ The database is not encrypted. Don't put passwords or keys in notes.
 
 ## Never stored
 
-Control Room never saves SSH or sudo passwords, the contents of your private keys, terminal output, or logs. It can save the path to a key, but never copies the key.
+Control Room never saves SSH, sudo, or key sign-in passwords, the contents of your private keys, terminal output, or logs. It can save the path to a key, but never copies the key.

@@ -5,6 +5,7 @@ import type { HeaderMetrics } from "../types";
 const mock = vi.hoisted(() => ({ sampleHeaderMetrics: vi.fn() }));
 vi.mock("../lib/api", () => ({ api: mock, errorMessage: (value: unknown) => String(value) }));
 import { useHeaderMetrics } from "./use-header-metrics";
+import { KEY_SIGN_IN_REQUIRED, keySignInRequired } from "../lib/key-sign-in";
 const sample: HeaderMetrics = {
   sampledAt: new Date().toISOString(),
   cpuPercent: 15,
@@ -56,6 +57,26 @@ describe("header sampling lifecycle", () => {
     cleanup();
     vi.useRealTimers();
   });
+  it("stops polling a host that needs key sign-in until that is cleared", async () => {
+    mock.sampleHeaderMetrics.mockRejectedValue(
+      new Error(`${KEY_SIGN_IN_REQUIRED}: host asked for a password`),
+    );
+    const { result } = renderHook(() => useHeaderMetrics("password-host", ["cpu"], 2));
+    await tick();
+    expect(mock.sampleHeaderMetrics).toHaveBeenCalledTimes(1);
+    expect(keySignInRequired.getSnapshot().has("password-host")).toBe(true);
+    await tick(20_000);
+    expect(mock.sampleHeaderMetrics).toHaveBeenCalledTimes(1);
+    expect(result.current.error).toContain(KEY_SIGN_IN_REQUIRED);
+    mock.sampleHeaderMetrics.mockImplementation(async () => ({
+      ...sample,
+      sampledAt: new Date().toISOString(),
+    }));
+    act(() => keySignInRequired.clear("password-host"));
+    await tick();
+    expect(mock.sampleHeaderMetrics).toHaveBeenCalledTimes(2);
+    expect(result.current.sample).not.toBeNull();
+  });
   it("does no work without a target or any selected metrics", async () => {
     const { rerender } = renderHook(({ target, metrics }) => useHeaderMetrics(target, metrics, 5), {
       initialProps: { target: null as string | null, metrics: ["cpu"] as ("cpu" | "ram")[] },
@@ -94,10 +115,29 @@ describe("header sampling lifecycle", () => {
     await tick(2000);
     expect(mock.sampleHeaderMetrics).toHaveBeenCalledTimes(1);
     await act(async () => resolve({ ...sample, cpuPercent: 90 }));
-    expect(result.current.sample).toBeNull();
-    await tick(2000);
+    expect(result.current.sample?.cpuPercent).not.toBe(90);
+    await tick();
     expect(mock.sampleHeaderMetrics).toHaveBeenLastCalledWith("host-b", ["cpu"]);
     expect(result.current.sample?.cpuPercent).toBe(15);
+  });
+  it("samples a newly selected host as soon as the previous host answers", async () => {
+    let resolve!: (value: HeaderMetrics) => void;
+    mock.sampleHeaderMetrics.mockReturnValueOnce(
+      new Promise<HeaderMetrics>((done) => {
+        resolve = done;
+      }),
+    );
+    const { result, rerender } = renderHook(({ target }) => useHeaderMetrics(target, ["cpu"], 30), {
+      initialProps: { target: "slow-host" },
+    });
+    await tick();
+    rerender({ target: "fast-host" });
+    await tick(3000);
+    await act(async () => resolve(sample));
+    await tick();
+    expect(mock.sampleHeaderMetrics).toHaveBeenCalledTimes(2);
+    expect(mock.sampleHeaderMetrics).toHaveBeenLastCalledWith("fast-host", ["cpu"]);
+    expect(result.current.sample).not.toBeNull();
   });
   it("treats a malformed sample time as stale and recovers with a valid time", async () => {
     mock.sampleHeaderMetrics.mockResolvedValueOnce({ ...sample, sampledAt: "broken" });

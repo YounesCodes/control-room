@@ -15,4 +15,6 @@ description: Keys for terminals, logs, and host views.
 
 On macOS, use `Cmd` in place of `Ctrl` to copy and paste in the terminal. `Ctrl` keys then go to the program in the terminal.
 
+Pasted text never includes escape or other control characters, so a paste can't break out and run commands on its own. To open a web link that a program prints, click it. Only `http` and `https` links open.
+
 Programs such as Vim and tmux use the mouse themselves. To select text in them, hold Shift while you drag, or Option on macOS. To open the terminal's menu, hold Shift and right-click. On macOS, you can also hold Control and click.

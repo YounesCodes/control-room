@@ -13,9 +13,19 @@ On Linux and macOS, the host views share one SSH connection, which closes after 
 
 ## Password or SSH key
 
-The terminal can ask for your password like any SSH client. The host views can't, because they run commands in the background. For **Files**, **Systemd**, **Ports**, **Docker**, **Logs**, and **History**, the host needs to accept an SSH key, or a key in ssh-agent.
+The terminal can ask for your password like any SSH client. The host views and the shell list can't, because they run commands in the background. For **Files**, **Systemd**, **Ports**, **Docker**, **Logs**, and **History**, the host needs to accept an SSH key, or a key in ssh-agent.
 
 **Test structured access** in **Add connection** and **Edit connection** checks this. It signs in the way the views do and tells you whether it worked.
+
+If the host only accepts a password, these views and the shell picker show **Set up key sign-in**. A terminal that signed in with a password shows it too. On a new Windows host, sign in to the first terminal with your password. When that terminal ends, the shell picker opens with the button.
+
+**Set up key sign-in** asks for the account password once. Then it:
+
+1. **Picks a key.** It uses the connection's key, or the first key from your SSH config or ssh-agent that has no passphrase. If there is none, it creates one at `~/.ssh/id_ed25519`, or at `~/.ssh/control_room_ed25519` if that name is taken. A new `control_room_ed25519` key is saved to the connection.
+2. **Adds the public key to the host.** On Linux and macOS, that's `~/.ssh/authorized_keys`. On Windows, administrator accounts use `C:\ProgramData\sshdministrators_authorized_keys`, and other accounts use `%USERPROFILE%\.sshuthorized_keys`. It sets the file permissions SSH expects, and doesn't add a key twice.
+3. **Checks the key works,** then reloads the host's details.
+
+The password is used for that one sign-in and is never saved. A key with a passphrase must be in ssh-agent first. If the check fails after the key was added, the host may read keys from another file. Look for `AuthorizedKeysFile` in its `sshd_config`.
 
 ## Windows and Mac hosts
 

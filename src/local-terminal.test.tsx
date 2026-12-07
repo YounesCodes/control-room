@@ -666,6 +666,13 @@ describe("Local Terminal", () => {
     await user.click(within(scratchpad).getByRole("button", { name: "Paste into terminal" }));
     expect(terminalInput.pasteText).toHaveBeenCalledWith(workspaceId, "make\nmake install");
     expect(screen.queryByRole("dialog", { name: "Run pasted lines?" })).toBeNull();
+
+    terminalInput.pasteText.mockClear();
+    fireEvent.change(within(scratchpad).getByLabelText("Terminal note"), {
+      target: { value: "echo hi\u001b[201~\nrm -rf ~" },
+    });
+    await user.click(within(scratchpad).getByRole("button", { name: "Paste into terminal" }));
+    expect(terminalInput.pasteText).toHaveBeenCalledWith(workspaceId, "echo hi[201~\nrm -rf ~");
   });
 
   it("points the empty workspace to local terminals in New terminal", async () => {

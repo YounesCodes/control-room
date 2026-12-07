@@ -16,9 +16,9 @@ use crate::models::{SessionEndCategory, SessionState};
 
 use super::{
     CONNECTED_MARKER, MAX_UNACKNOWLEDGED_OUTPUT_BYTES, OUTPUT_READ_BUFFER_BYTES, OutputFlow,
-    SessionManager, SessionMode, StartupTiming, TERMINAL_TYPE, TerminalFailureDetector,
-    TerminalFailureHint, TerminalInput, classify_local_exit, classify_session_exit,
-    interactive_shell_command,
+    QueuedInput, SessionManager, SessionMode, StartupTiming, TERMINAL_TYPE,
+    TerminalFailureDetector, TerminalFailureHint, TerminalInput, classify_local_exit,
+    classify_session_exit, interactive_shell_command,
 };
 
 #[cfg(windows)]
@@ -62,6 +62,79 @@ fn shells_without_a_resize_absorber_receive_input_unchanged() {
     input.resized();
     input.write(b"ls").unwrap();
     assert_eq!(recorded.0.lock().as_slice(), b"ls");
+}
+
+struct StalledInput {
+    recorded: RecordedInput,
+    release: std::sync::mpsc::Receiver<()>,
+}
+
+impl std::io::Write for StalledInput {
+    fn write(&mut self, data: &[u8]) -> std::io::Result<usize> {
+        let _ = self.release.recv();
+        std::io::Write::write(&mut self.recorded, data)
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+#[test]
+fn queued_input_returns_while_the_pty_is_full_and_keeps_order() {
+    let recorded = RecordedInput::default();
+    let (release, stalled) = std::sync::mpsc::channel();
+    let input = QueuedInput::spawn(TerminalInput::new(
+        Box::new(StalledInput {
+            recorded: recorded.clone(),
+            release: stalled,
+        }),
+        Some(b"<absorb>"),
+    ));
+    let started = std::time::Instant::now();
+    input.write(b"first").unwrap();
+    input.resized();
+    input.write(b"second").unwrap();
+    assert!(started.elapsed() < Duration::from_millis(500));
+    assert!(recorded.0.lock().is_empty());
+    for _ in 0..3 {
+        release.send(()).unwrap();
+    }
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    while recorded.0.lock().as_slice() != b"first<absorb>second"
+        && std::time::Instant::now() < deadline
+    {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert_eq!(recorded.0.lock().as_slice(), b"first<absorb>second");
+}
+
+struct BrokenInput;
+
+impl std::io::Write for BrokenInput {
+    fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
+        Err(std::io::Error::new(
+            std::io::ErrorKind::BrokenPipe,
+            "pipe closed",
+        ))
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+#[test]
+fn queued_input_reports_a_failed_write_on_the_next_input() {
+    let input = QueuedInput::spawn(TerminalInput::new(Box::new(BrokenInput), None));
+    input.write(b"ls").unwrap();
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    let mut result = Ok(());
+    while result.is_ok() && std::time::Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(10));
+        result = input.write(b"ls");
+    }
+    assert_eq!(result, Err("pipe closed".to_string()));
 }
 
 fn observe_chunked(stream: &[u8], boundaries: &[usize]) -> Classification {
@@ -132,6 +205,8 @@ fn interactive_shells_emit_the_connection_marker_before_startup() {
     assert!(interactive_shell_command(false).contains("ControlRoom;connected"));
     assert!(interactive_shell_command(false).contains("${SHELL:-/bin/bash}"));
     assert!(interactive_shell_command(true).contains("CONTROL_ROOM_SHELL_INTEGRATION=1"));
+    assert!(interactive_shell_command(true).ends_with("exec \"${SHELL:-/bin/bash}\" -l"));
+    assert!(!interactive_shell_command(true).contains("bash -i"));
 }
 
 #[test]
@@ -462,7 +537,7 @@ fn startup_hints_stop_counting_once_a_session_is_established() {
         false,
         None,
         false,
-        42,
+        255,
         Some(TerminalFailureHint::ConnectionLost),
         true,
     );
@@ -472,6 +547,21 @@ fn startup_hints_stop_counting_once_a_session_is_established() {
             SessionState::Error,
             Some(SessionEndCategory::ConnectionLost)
         )
+    );
+}
+
+#[test]
+fn a_shell_exit_after_a_program_printed_connection_reset_is_a_plain_exit() {
+    let mut detector = TerminalFailureDetector::default();
+    detector.observe(CONNECTED_MARKER.as_bytes());
+    detector.observe(b"curl: (56) Recv failure: Connection reset by peer\r\n");
+    let (state, category, reason) =
+        classify_session_exit(false, None, false, 1, detector.hint, detector.established());
+    assert_eq!(state, SessionState::Disconnected);
+    assert_eq!(category, Some(SessionEndCategory::RemoteExit));
+    assert_eq!(
+        reason.as_deref(),
+        Some("The remote shell exited with code 1.")
     );
 }
 
@@ -992,7 +1082,7 @@ fn a_resolved_local_shell_runs_and_stops_under_conpty() {
     let mut sent_command = false;
     let deadline = Instant::now() + Duration::from_secs(15);
     while !String::from_utf8_lossy(&output).contains("CONTROL_ROOM_LOCAL_OK")
-        && Instant::now() < deadline
+        && std::time::Instant::now() < deadline
     {
         let query_count = output
             .windows(4)
@@ -1072,7 +1162,8 @@ fn closing_git_bash_ends_its_real_shell_and_releases_the_pseudoconsole() {
     let mut answered_queries = 0;
     let mut sent_command = false;
     let deadline = Instant::now() + Duration::from_secs(20);
-    while !String::from_utf8_lossy(&output).contains("GIT_BASH_READY") && Instant::now() < deadline
+    while !String::from_utf8_lossy(&output).contains("GIT_BASH_READY")
+        && std::time::Instant::now() < deadline
     {
         let query_count = output
             .windows(4)
@@ -1151,7 +1242,7 @@ fn git_bash_keeps_the_first_key_typed_after_a_resize() {
     let mut answered_queries = 0;
     let mut wait_for = |input: &mut TerminalInput, done: &dyn Fn(&[u8]) -> bool| {
         let deadline = Instant::now() + Duration::from_secs(20);
-        while !done(&output) && Instant::now() < deadline {
+        while !done(&output) && std::time::Instant::now() < deadline {
             if let Ok(chunk) = receiver.recv_timeout(Duration::from_millis(20)) {
                 output.extend(chunk);
             }
@@ -1185,7 +1276,7 @@ fn git_bash_keeps_the_first_key_typed_after_a_resize() {
     ] {
         wait_for(&mut input, &|output| ready_prompts(output) >= attempt);
         std::thread::sleep(READLINE_BLOCKED_IN_READ);
-        resize_pty(pair.master.as_ref(), &mut input, cols, 24).unwrap();
+        resize_pty(pair.master.as_ref(), cols, 24, || input.resized()).unwrap();
         std::thread::sleep(pause_before_typing);
         input.write(b"e").unwrap();
         std::thread::sleep(PAUSE_AFTER_FIRST_KEY);

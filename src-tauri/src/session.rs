@@ -4,6 +4,7 @@ use std::{
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
+        mpsc,
     },
     thread,
     time::{Duration, Instant},
@@ -37,7 +38,7 @@ mod windows;
 
 struct ManagedSession {
     master: Mutex<Option<Box<dyn MasterPty + Send>>>,
-    input: Mutex<TerminalInput>,
+    input: QueuedInput,
     killer: Mutex<Box<dyn ChildKiller + Send + Sync>>,
     output_flow: OutputFlow,
     stop_requested: AtomicBool,
@@ -386,7 +387,7 @@ impl SessionManager {
         let session_id = Uuid::new_v4().to_string();
         let managed = Arc::new(ManagedSession {
             master: Mutex::new(Some(pair.master)),
-            input: Mutex::new(TerminalInput::new(writer, mode.input_after_resize())),
+            input: QueuedInput::spawn(TerminalInput::new(writer, mode.input_after_resize())),
             killer: Mutex::new(killer),
             output_flow: OutputFlow::new(),
             stop_requested: AtomicBool::new(false),
@@ -535,7 +536,7 @@ impl SessionManager {
     }
 
     pub fn write(&self, session_id: &str, data: &[u8]) -> Result<(), String> {
-        self.get(session_id)?.input.lock().write(data)
+        self.get(session_id)?.input.write(data)
     }
 
     pub fn resize(&self, session_id: &str, cols: u16, rows: u16) -> Result<(), String> {
@@ -544,7 +545,7 @@ impl SessionManager {
         let master = master
             .as_ref()
             .ok_or_else(|| "Terminal Session is no longer active".to_string())?;
-        resize_pty(master.as_ref(), &mut session.input.lock(), cols, rows)
+        resize_pty(master.as_ref(), cols, rows, || session.input.resized())
     }
 
     pub fn acknowledge_output(&self, session_id: &str, bytes: usize) {
@@ -623,11 +624,65 @@ impl TerminalInput {
     }
 }
 
+enum InputCommand {
+    Data(Vec<u8>),
+    Resized,
+}
+
+const TERMINAL_INPUT_CLOSED: &str = "Terminal Session is no longer active";
+
+struct QueuedInput {
+    sender: mpsc::Sender<InputCommand>,
+    failure: Arc<Mutex<Option<String>>>,
+}
+
+impl QueuedInput {
+    fn spawn(mut input: TerminalInput) -> Self {
+        let (sender, receiver) = mpsc::channel();
+        let failure = Arc::new(Mutex::new(None));
+        let writer_failure = failure.clone();
+        let spawned = thread::Builder::new()
+            .name("terminal-input".to_string())
+            .spawn(move || {
+                for command in receiver {
+                    let result = match command {
+                        InputCommand::Data(data) => input.write(&data),
+                        InputCommand::Resized => {
+                            input.resized();
+                            Ok(())
+                        }
+                    };
+                    if let Err(error) = result {
+                        *writer_failure.lock() = Some(error);
+                        break;
+                    }
+                }
+            });
+        if let Err(error) = spawned {
+            *failure.lock() = Some(format!("PTY input could not be started: {error}"));
+        }
+        Self { sender, failure }
+    }
+
+    fn write(&self, data: &[u8]) -> Result<(), String> {
+        if let Some(error) = self.failure.lock().clone() {
+            return Err(error);
+        }
+        self.sender
+            .send(InputCommand::Data(data.to_vec()))
+            .map_err(|_| TERMINAL_INPUT_CLOSED.to_string())
+    }
+
+    fn resized(&self) {
+        let _ = self.sender.send(InputCommand::Resized);
+    }
+}
+
 fn resize_pty(
     master: &dyn MasterPty,
-    input: &mut TerminalInput,
     cols: u16,
     rows: u16,
+    resized: impl FnOnce(),
 ) -> Result<(), String> {
     master
         .resize(PtySize {
@@ -637,7 +692,7 @@ fn resize_pty(
             pixel_height: 0,
         })
         .map_err(|error| error.to_string())?;
-    input.resized();
+    resized();
     Ok(())
 }
 
@@ -660,7 +715,7 @@ const TERMINAL_TYPE: &str = "xterm-256color";
 
 fn interactive_shell_command(history_enabled: bool) -> &'static str {
     if history_enabled {
-        "printf '\\033]633;ControlRoom;connected\\007'; CONTROL_ROOM_SHELL_INTEGRATION=1 exec bash -i"
+        "printf '\\033]633;ControlRoom;connected\\007'; CONTROL_ROOM_SHELL_INTEGRATION=1 exec \"${SHELL:-/bin/bash}\" -l"
     } else {
         "printf '\\033]633;ControlRoom;connected\\007'; exec \"${SHELL:-/bin/bash}\" -l"
     }
@@ -710,6 +765,8 @@ fn detect_terminal_failure(output: &str) -> Option<TerminalFailureHint> {
     }
 }
 
+const SSH_OWN_FAILURE_EXIT_CODE: u32 = 255;
+
 fn classify_session_exit(
     stop_requested: bool,
     process_failure: Option<String>,
@@ -740,7 +797,9 @@ fn classify_session_exit(
         );
     }
     let hint = if connected {
-        hint.filter(|hint| *hint == TerminalFailureHint::ConnectionLost)
+        hint.filter(|hint| {
+            *hint == TerminalFailureHint::ConnectionLost && exit_code == SSH_OWN_FAILURE_EXIT_CODE
+        })
     } else {
         hint
     };

@@ -1,5 +1,6 @@
 #[cfg(target_os = "linux")]
 mod appimage;
+pub mod askpass;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 mod clipboard;
 mod commands;
@@ -10,6 +11,7 @@ mod header_metrics;
 mod history;
 #[cfg(test)]
 mod ipc_contract;
+mod key_sign_in;
 #[cfg_attr(target_os = "linux", path = "local_shell_linux.rs")]
 mod local_shell;
 mod macos_remote;
@@ -19,6 +21,7 @@ mod remote;
 mod session;
 mod ssh;
 mod ssh_mux;
+mod ssh_security;
 mod systemd;
 mod transfers;
 mod updater;
@@ -78,6 +81,8 @@ pub fn run() {
         .manage(transfers::Transfers::default())
         .manage(RemoteOperationLimiter::default())
         .setup(|app| {
+            #[cfg(windows)]
+            local_shell::load_bundled_conpty_before_windows_11(&app.path().resource_dir()?);
             #[cfg(all(debug_assertions, not(feature = "desktop-e2e")))]
             if let Some(window) = app.get_webview_window("main") {
                 window.set_title(&dev_window_title(env!("CONTROL_ROOM_BRANCH")))?;
@@ -145,6 +150,7 @@ pub fn run() {
             window_corners::window_corners_rounded,
             documentation::open_documentation,
             documentation::open_releases,
+            documentation::open_terminal_link,
             fonts::list_catalog_fonts,
             fonts::preview_catalog_font,
             fonts::install_catalog_font,
@@ -186,6 +192,8 @@ pub fn run() {
             commands::list_containers,
             commands::list_ports,
             commands::inspect_firewall,
+            commands::set_up_key_sign_in,
+            commands::inspect_ssh_security,
             commands::inspect_connections,
             commands::inspect_container,
             commands::start_journal_stream,

@@ -1,7 +1,15 @@
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
-$os = Get-CimInstance Win32_OperatingSystem
+try { $os = Get-CimInstance Win32_OperatingSystem } catch {
+    $current = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+    $version = [Environment]::OSVersion.Version
+    $caption = 'Microsoft ' + $current.ProductName
+    if ($version.Build -ge 22000) { $caption = $caption -replace 'Windows 10', 'Windows 11' }
+    $architecture = '32-bit'
+    if ([Environment]::Is64BitOperatingSystem) { $architecture = '64-bit' }
+    $os = @{ Caption = $caption; Version = "$($version.Major).$($version.Minor).$($version.Build)"; OSArchitecture = $architecture }
+}
 $defaultShell = (Get-ItemProperty 'HKLM:\SOFTWARE\OpenSSH' -ErrorAction SilentlyContinue).DefaultShell
 if (!$defaultShell) { $defaultShell = Join-Path $env:WINDIR 'System32\cmd.exe' }
 $shells = New-Object System.Collections.Generic.List[object]
@@ -119,7 +127,8 @@ if ($dockerAvailable) {
     } catch { $dockerAccessible = $false }
     finally { $dockerProcess.Dispose() }
 }
-$runningServices = @(Get-Service | Where-Object { $_.Status -eq 'Running' }).Count
+$runningServices = $null
+try { $runningServices = @(Get-Service | Where-Object { $_.Status -eq 'Running' }).Count } catch { $runningServices = $null }
 @{
     capabilities = @{
         hostname = $env:COMPUTERNAME; osId = 'windows'; osFamily = 'windows';

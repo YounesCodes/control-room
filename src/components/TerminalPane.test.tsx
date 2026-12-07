@@ -295,6 +295,7 @@ function renderPane(
     platform?: "windows" | "macos";
     onReconnect?: () => void;
     onSession?: (sessionId: string | null) => void;
+    onSetUpKeySignIn?: () => void;
   } = {},
 ) {
   render(
@@ -899,6 +900,30 @@ describe("TerminalPane sessions", () => {
 
     renderPane({ ...createRemoteWorkspace(connection), state: "connected", sessionId: "ssh" });
     expect(screen.queryByText("connected")).toBeNull();
+  });
+
+  it("tells a password-signed terminal that host views still need key sign-in", () => {
+    const onSetUpKeySignIn = vi.fn();
+    const remote = { ...createRemoteWorkspace(connection), state: "connected" as const };
+    renderPane({ ...remote, sessionId: "ssh" }, vi.fn(), { onSetUpKeySignIn });
+    const notice = screen.getByRole("status");
+    expect(notice.textContent).toContain(
+      "Host views can’t read this host until key sign-in is set up.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Set up key sign-in" }));
+    expect(onSetUpKeySignIn).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss key sign-in notice" }));
+    expect(screen.queryByText(/key sign-in is set up/)).toBeNull();
+    cleanup();
+
+    renderPane({ ...remote, state: "disconnected", reason: "Connection closed." }, vi.fn(), {
+      onSetUpKeySignIn,
+    });
+    expect(screen.queryByRole("button", { name: "Set up key sign-in" })).toBeNull();
+    cleanup();
+
+    renderPane({ ...remote, sessionId: "ssh" });
+    expect(screen.queryByRole("button", { name: "Set up key sign-in" })).toBeNull();
   });
 
   describe("right click", () => {

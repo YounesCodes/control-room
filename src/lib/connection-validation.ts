@@ -22,9 +22,8 @@ function hasControlCharacter(value: string): boolean {
 export function validateConnectionDraft(input: SavedConnectionInput): string | null {
   const displayName = input.displayName.trim();
   if (!displayName) return "Display name is required";
-  if ([...displayName].length > 80 || hasControlCharacter(displayName)) {
-    return "Display name must be at most 80 characters";
-  }
+  if ([...displayName].length > 80) return "Display name must be at most 80 characters";
+  if (hasControlCharacter(displayName)) return "Display name cannot contain control characters";
 
   const destination = input.destination.trim();
   if (

@@ -76,6 +76,76 @@ pub fn connection_arguments(connection: &SavedConnection, terminal: bool) -> Vec
     arguments
 }
 
+const PASSWORD_SIGN_IN_OPTIONS: [&str; 9] = [
+    "BatchMode=no",
+    "NumberOfPasswordPrompts=1",
+    "PubkeyAuthentication=no",
+    "PreferredAuthentications=keyboard-interactive,password",
+    "StrictHostKeyChecking=yes",
+    "ControlMaster=no",
+    "ControlPath=none",
+    "ForwardX11=no",
+    "ForwardAgent=no",
+];
+
+/// Arguments for the one run that signs in with a password the user typed.
+/// The askpass helper answers the prompt, so the host key must already be
+/// trusted and no key passphrase or shared connection can join the run.
+pub fn password_sign_in_arguments(connection: &SavedConnection) -> Vec<String> {
+    let mut arguments = connection_arguments(connection, false);
+    let destination = arguments
+        .pop()
+        .expect("connection arguments end with a destination");
+    let mut cleaned: Vec<String> = Vec::with_capacity(arguments.len() + 2 * 9 + 1);
+    let mut remaining = arguments.into_iter().peekable();
+    while let Some(argument) = remaining.next() {
+        if argument == "-o"
+            && remaining
+                .peek()
+                .is_some_and(|value| value == "BatchMode=yes")
+        {
+            remaining.next();
+            continue;
+        }
+        cleaned.push(argument);
+    }
+    for option in PASSWORD_SIGN_IN_OPTIONS {
+        cleaned.extend(["-o".into(), option.into()]);
+    }
+    cleaned.push(destination);
+    cleaned
+}
+
+/// The authentication methods a host offered when OpenSSH gave up, read from
+/// its own `Permission denied (publickey,password).` line.
+pub fn refused_sign_in_methods(stderr: &str) -> Option<Vec<String>> {
+    const KNOWN: [&str; 6] = [
+        "publickey",
+        "password",
+        "keyboard-interactive",
+        "hostbased",
+        "gssapi-with-mic",
+        "gssapi-keyex",
+    ];
+    stderr.lines().find_map(|line| {
+        let (_, rest) = line.trim().split_once("Permission denied (")?;
+        let methods = rest.strip_suffix(").").or_else(|| rest.strip_suffix(')'))?;
+        let methods: Vec<String> = methods.split(',').map(str::to_owned).collect();
+        methods
+            .iter()
+            .all(|method| KNOWN.contains(&method.as_str()))
+            .then_some(methods)
+    })
+}
+
+pub fn host_wants_a_password(stderr: &str) -> bool {
+    refused_sign_in_methods(stderr).is_some_and(|methods| {
+        methods
+            .iter()
+            .any(|method| method == "password" || method == "keyboard-interactive")
+    })
+}
+
 pub fn validate_systemd_unit_id(value: &str) -> Result<&str, String> {
     let supported_suffix = [
         ".service",
@@ -478,6 +548,56 @@ mod tests {
 
     fn connection_input(destination: &str, username: &str) -> Result<(), String> {
         crate::database::validate_connection_input(&valid_input(destination, username))
+    }
+
+    #[test]
+    fn a_password_run_turns_batch_mode_off_and_never_shares_or_prompts_for_keys() {
+        let mut connection = saved();
+        connection.username = Some("admin".into());
+        connection.port = Some(2222);
+        let arguments = password_sign_in_arguments(&connection);
+        assert!(!arguments.iter().any(|argument| argument == "BatchMode=yes"));
+        assert!(!arguments.iter().any(String::is_empty));
+        for option in PASSWORD_SIGN_IN_OPTIONS {
+            let position = arguments.iter().position(|argument| argument == option);
+            assert!(
+                position.is_some_and(|index| arguments[index - 1] == "-o"),
+                "{option}"
+            );
+        }
+        assert_eq!(&arguments[..2], ["-T", "-o"]);
+        assert!(arguments.windows(2).any(|pair| pair == ["-l", "admin"]));
+        assert!(arguments.windows(2).any(|pair| pair == ["-p", "2222"]));
+        assert_eq!(arguments.last().map(String::as_str), Some("laptop"));
+        assert!(!arguments.iter().any(|argument| argument == "-tt"));
+    }
+
+    #[test]
+    fn a_refusal_that_offers_a_password_is_told_apart_from_other_failures() {
+        for stderr in [
+            "admin@203.0.113.5: Permission denied (publickey,password).",
+            "admin@server: Permission denied (publickey,keyboard-interactive).",
+            "Warning: Permanently added 'server' (ED25519) to the list of known hosts.
+
+admin@server: Permission denied (publickey,gssapi-keyex,gssapi-with-mic,password).",
+            "admin@windows-host: Permission denied (publickey,password,keyboard-interactive).",
+        ] {
+            assert!(host_wants_a_password(stderr), "{stderr}");
+        }
+        for stderr in [
+            "admin@server: Permission denied (publickey).",
+            "Host key verification failed.",
+            "ssh: connect to host server port 22: Connection refused",
+            "ls: cannot open directory '/root': Permission denied",
+            "sudo: a password is required",
+            "Permission denied (password manager said no)",
+        ] {
+            assert!(!host_wants_a_password(stderr), "{stderr}");
+        }
+        assert_eq!(
+            refused_sign_in_methods("u@h: Permission denied (publickey)."),
+            Some(vec!["publickey".to_string()])
+        );
     }
 
     #[test]

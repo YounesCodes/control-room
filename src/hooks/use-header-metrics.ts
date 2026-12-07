@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { api, errorMessage } from "../lib/api";
+import { keySignInRequired, needsKeySignIn } from "../lib/key-sign-in";
 import { appendReading, type TimedReading } from "../lib/metric-history";
 import type { HeaderMetric, HeaderMetrics } from "../types";
 
@@ -16,12 +17,16 @@ export function useHeaderMetrics(target: string | null, metrics: HeaderMetric[],
   const selection = metrics.join(",");
   const key = `${target}:${selection}:${interval}`;
   const [reading, setReading] = useState<Reading | null>(null);
-  const inFlight = useRef(false);
+  const inFlight = useRef<Promise<void> | null>(null);
   const [visible, setVisible] = useState(
     typeof document === "undefined" || document.visibilityState !== "hidden",
   );
   const [retry, setRetry] = useState(0);
   const [now, setNow] = useState(Date.now());
+  const waitingForKeySignIn = useSyncExternalStore(
+    keySignInRequired.subscribe,
+    keySignInRequired.getSnapshot,
+  ).has(target ?? "");
   useEffect(() => {
     if (typeof document === "undefined") return;
     const changed = () => {
@@ -32,7 +37,7 @@ export function useHeaderMetrics(target: string | null, metrics: HeaderMetric[],
     return () => document.removeEventListener("visibilitychange", changed);
   }, []);
   useEffect(() => {
-    if (target === null || !selection || !visible) return;
+    if (target === null || !selection || !visible || waitingForKeySignIn) return;
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
     const schedule = () => {
@@ -41,10 +46,13 @@ export function useHeaderMetrics(target: string | null, metrics: HeaderMetric[],
     const run = async () => {
       if (!active) return;
       if (inFlight.current) {
-        schedule();
+        void inFlight.current.then(run);
         return;
       }
-      inFlight.current = true;
+      let finished!: () => void;
+      inFlight.current = new Promise((done) => {
+        finished = done;
+      });
       setReading((current) => ({
         key,
         target,
@@ -68,6 +76,7 @@ export function useHeaderMetrics(target: string | null, metrics: HeaderMetric[],
             history: appendReading(current?.target === target ? current.history : [], sample),
           }));
       } catch (error) {
+        if (target !== "local" && needsKeySignIn(error)) keySignInRequired.report(target);
         if (active)
           setReading((current) => ({
             key,
@@ -78,7 +87,8 @@ export function useHeaderMetrics(target: string | null, metrics: HeaderMetric[],
             history: current?.target === target ? current.history : [],
           }));
       } finally {
-        inFlight.current = false;
+        inFlight.current = null;
+        finished();
         schedule();
       }
     };
@@ -87,7 +97,7 @@ export function useHeaderMetrics(target: string | null, metrics: HeaderMetric[],
       active = false;
       clearTimeout(timer);
     };
-  }, [target, selection, interval, key, visible, retry]);
+  }, [target, selection, interval, key, visible, retry, waitingForKeySignIn]);
   const current = reading?.key === key ? reading : null;
   const sample = current?.sample ?? null;
   const sampledAt = sample ? Date.parse(sample.sampledAt) : NaN;

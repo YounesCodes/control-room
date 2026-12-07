@@ -4,7 +4,7 @@ pub(super) fn download_folder(
     client: &mut Sftp,
     spec: &Transfer,
     meter: &mut Meter<'_>,
-) -> io::Result<Outcome> {
+) -> io::Result<TransferReport> {
     let source = remote_path(&spec.remote_path)?;
     let local_root = spec.local_path.canonicalize()?;
     let destination =
@@ -20,9 +20,10 @@ pub(super) fn download_folder(
         .tempdir_in(&local_root)?;
     let root = staging.path().join("download");
     fs::create_dir(&root)?;
-    let mut folders = vec![(source, root.clone())];
+    let mut folders = vec![(source, root.clone(), String::new())];
     let mut copied = 0_u64;
-    while let Some((remote, local)) = folders.pop() {
+    let mut skipped = Vec::new();
+    while let Some((remote, local, relative_folder)) = folders.pop() {
         meter.update(copied, None)?;
         let (_, mode) = client
             .request(sftp::LSTAT, &string(remote.as_bytes()), ATTRS)?
@@ -37,16 +38,30 @@ pub(super) fn download_folder(
             if entry.kind == "other" {
                 continue;
             }
-            let source = remote_child(&remote, &entry.name)?;
-            let target = download_destination(&local, &entry.name)?;
+            let relative = if relative_folder.is_empty() {
+                entry.name.clone()
+            } else {
+                format!("{relative_folder}/{}", entry.name)
+            };
+            let (Ok(source), Ok(target)) = (
+                remote_child(&remote, &entry.name),
+                download_destination(&local, &entry.name),
+            ) else {
+                skipped.push(relative);
+                continue;
+            };
             let result = if entry.kind == "folder" {
-                fs::create_dir(&target).map(|()| folders.push((source, target)))
+                fs::create_dir(&target).map(|()| folders.push((source, target, relative.clone())))
             } else {
                 copy_entry(client, &source, &target, &mut copied, meter)
             };
             if let Err(error) = result {
                 if error.kind() == io::ErrorKind::Interrupted {
                     return Err(error);
+                }
+                if error.kind() == io::ErrorKind::AlreadyExists {
+                    skipped.push(relative);
+                    continue;
                 }
                 return Err(io::Error::new(
                     error.kind(),
@@ -63,7 +78,11 @@ pub(super) fn download_folder(
             error
         }
     })?;
-    Ok(Outcome::Complete)
+    skipped.sort();
+    Ok(TransferReport {
+        outcome: Outcome::Complete,
+        skipped,
+    })
 }
 
 fn copy_entry(

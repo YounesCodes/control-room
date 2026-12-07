@@ -310,11 +310,12 @@ export async function terminalCommand(
   command: string,
   marker: string,
   scope = ".terminal-workspace-pane.active",
+  timeout?: number,
 ) {
   await $(`${scope} .xterm-screen`).click();
   await typeTerminalText(command, scope);
   await browser.keys("Enter");
-  await terminalContains(marker, scope);
+  await terminalContains(marker, scope, timeout);
 }
 
 export async function typeTerminalText(text: string, scope = ".terminal-workspace-pane.active") {

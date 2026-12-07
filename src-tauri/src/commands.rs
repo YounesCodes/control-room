@@ -568,6 +568,47 @@ pub fn list_ports(
 }
 
 #[tauri::command(async)]
+pub fn set_up_key_sign_in(
+    database: State<'_, Database>,
+    limiter: State<'_, RemoteOperationLimiter>,
+    connection_id: String,
+    password: String,
+) -> Result<crate::key_sign_in::KeySignInSetup, String> {
+    let password = zeroize::Zeroizing::new(password);
+    let _permit = limiter.acquire(&connection_id)?;
+    let connection = database.get_connection(&connection_id)?;
+    let known_os = database
+        .get_capabilities(&connection_id)?
+        .and_then(|capabilities| capabilities.os_id);
+    let (mut setup, update) =
+        crate::key_sign_in::set_up(&connection, known_os.as_deref(), password)?;
+    if let Some(update) = update {
+        setup.connection = database.update_connection(&connection_id, update)?;
+    }
+    crate::ssh_mux::stop_connection(&connection_id);
+    Ok(setup)
+}
+
+#[tauri::command(async)]
+pub fn inspect_ssh_security(
+    database: State<'_, Database>,
+    limiter: State<'_, RemoteOperationLimiter>,
+    connection_id: String,
+    sudo_password: Option<String>,
+) -> Result<crate::ssh_security::SshSecurityReport, String> {
+    let _permit = limiter.acquire(&connection_id)?;
+    let connection = database.get_connection(&connection_id)?;
+    let os = database
+        .get_capabilities(&connection_id)?
+        .and_then(|capabilities| capabilities.os_id);
+    if matches!(os.as_deref(), Some("windows" | "macos")) {
+        return Err("The SSH security check supports Linux hosts.".into());
+    }
+    let elevation = elevation_for(&database, &connection, sudo_password)?;
+    crate::ssh_security::inspect(&connection, &elevation)
+}
+
+#[tauri::command(async)]
 pub fn inspect_firewall(
     database: State<'_, Database>,
     limiter: State<'_, RemoteOperationLimiter>,

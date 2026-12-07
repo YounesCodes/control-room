@@ -12,6 +12,9 @@ export function sanitize(text, environment = process.env) {
     "HOME",
     "CONTROL_ROOM_TEST_HOST",
     "CONTROL_ROOM_TEST_USER",
+    "CONTROL_ROOM_KEY_SIGN_IN_HOST",
+    "CONTROL_ROOM_KEY_SIGN_IN_USER",
+    "CONTROL_ROOM_KEY_SIGN_IN_PASSWORD",
     "CONTROL_ROOM_E2E_DATA_DIR",
     "GITHUB_WORKSPACE",
   ]) {

@@ -1,0 +1,205 @@
+.modal.ssh-security-dialog {
+  display: flex;
+  width: min(760px, calc(100vw - 40px));
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.ssh-security {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 12px;
+  overflow: auto;
+  padding: 16px 20px 20px;
+}
+
+.ssh-security-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ssh-security-heading p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.ssh-security .inline-error,
+.ssh-security .inline-warning {
+  gap: 13px;
+  margin: 0;
+}
+
+.ssh-security .inline-warning > .inline-action {
+  align-self: center;
+  margin-block: 0;
+}
+
+.security-findings {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+  list-style: none;
+}
+
+.security-finding {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 13px 11px;
+}
+
+.security-finding-icon {
+  margin-top: 1px;
+  color: var(--text-faint);
+}
+
+.security-finding[data-status="risk"] .security-finding-icon {
+  color: var(--failure);
+}
+
+.security-finding[data-status="warning"] .security-finding-icon {
+  color: var(--warning);
+}
+
+.security-finding[data-status="pass"] .security-finding-icon {
+  color: var(--success);
+}
+
+.security-finding-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.security-finding-text strong {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.security-finding-detail {
+  color: var(--text-muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.security-finding-text p {
+  max-width: 72ch;
+  margin: 2px 0 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.security-finding-action {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
+.security-finding-uncertain {
+  color: var(--text-faint);
+  font-size: 11px;
+}
+
+.security-finding-status {
+  min-width: 56px;
+  line-height: 18px;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.security-finding[data-status="risk"] .security-finding-status {
+  color: color-mix(in srgb, var(--failure) 55%, var(--text));
+}
+
+.security-finding[data-status="warning"] .security-finding-status {
+  color: color-mix(in srgb, var(--warning) 45%, var(--text));
+}
+
+.security-match-overrides ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.security-match-overrides p {
+  margin: 0;
+}
+
+.security-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  color: var(--text-faint);
+  font-size: 11px;
+}
+
+.key-sign-in code {
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.key-sign-in-result {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  gap: 10px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--success) 8%, var(--surface-raised));
+  padding: 9px 12px;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.key-sign-in-result > svg {
+  margin-top: 2.5px;
+  color: var(--success);
+}
+
+.key-sign-in-result p {
+  margin: 3px 0 0;
+  color: var(--text-muted);
+}
+
+@media (max-width: 600px) {
+  .ssh-security {
+    padding: 14px 16px 16px;
+  }
+
+  .security-finding {
+    grid-template-columns: 16px minmax(0, 1fr);
+  }
+
+  .security-finding-status {
+    grid-column: 2;
+    min-width: 0;
+    text-align: left;
+  }
+}
+
+.key-sign-in-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.key-sign-in-actions .secondary-button {
+  border-color: var(--border-strong);
+  background: var(--fill-control);
+  color: var(--text);
+}
+
+.key-sign-in-actions .secondary-button:hover {
+  border-color: #565656;
+  background: var(--fill-control-hover);
+  color: var(--text);
+}

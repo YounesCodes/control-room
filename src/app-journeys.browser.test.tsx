@@ -4,6 +4,7 @@ import { page, userEvent } from "vitest/browser";
 import { createRoot, type Root } from "react-dom/client";
 import { runAxe } from "./test/axe";
 import * as fixtures from "./test/app-fixtures";
+import { sshSecurityReport } from "./test/security-fixtures";
 import type { AppSettings, HistoryEntry, PersistedWorkspaceState } from "./types";
 import "@xterm/xterm/css/xterm.css";
 import "@fontsource-variable/inter/opsz.css";
@@ -183,6 +184,8 @@ async function respond(command: string, args: any = {}) {
       return { ...args.input, id: "note", createdAt: "", updatedAt: "" };
     case "open_documentation":
       return;
+    case "inspect_ssh_security":
+      return sshSecurityReport("sshd");
     default:
       throw new Error(`Missing typed fixture for ${command}`);
   }
@@ -399,7 +402,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
   });
 
   it("routes a native file drop on a terminal to the saved host home", async () => {
-    overrides.set("transfer_file", () => "complete");
+    overrides.set("transfer_file", () => ({ outcome: "complete", skipped: [] }));
     await mount();
     await expect.element(page.getByRole("textbox", { name: "Terminal input" })).toBeVisible();
     const pane = element.querySelector<HTMLElement>(".terminal-workspace-pane-visible")!;
@@ -3610,6 +3613,19 @@ describe("complete app journeys with typed IPC fixtures", () => {
     expect(
       native.invoke.mock.calls.filter(([command]) => command === "start_session"),
     ).toHaveLength(1);
+  });
+
+  it("checks SSH security from the host actions menu", async () => {
+    await mount();
+    const actions = page.getByRole("button", { name: "Open actions for Fixture Alpha" });
+    await expect.element(actions).toBeInTheDocument();
+    (actions.element() as HTMLElement).focus();
+    await userEvent.keyboard("{Enter}");
+    await page.getByRole("menuitem", { name: /Check SSH security/ }).click();
+    const dialog = page.getByRole("dialog", { name: "SSH security on Fixture Alpha" });
+    await expect.element(dialog.getByRole("list", { name: "SSH security findings" })).toBeVisible();
+    await page.getByRole("button", { name: "Close" }).click();
+    await expect.element(dialog).not.toBeInTheDocument();
   });
 
   it("clears a Systemd port filter when its Saved Connection changes SSH target", async () => {
