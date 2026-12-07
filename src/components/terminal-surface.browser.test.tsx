@@ -24,6 +24,7 @@ const session = vi.hoisted(() => ({
     Promise.resolve(),
   ),
   started: null as Promise<{ sessionId: string }> | null,
+  openTerminalLink: vi.fn<(url: string) => Promise<void>>(() => Promise.resolve()),
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -56,6 +57,7 @@ vi.mock("../lib/api", () => ({
     writeSession: session.writeSession,
     readClipboard: session.readClipboard,
     writeClipboard: session.writeClipboard,
+    openTerminalLink: session.openTerminalLink,
   },
   errorMessage: (error: unknown) => String(error),
 }));
@@ -436,6 +438,47 @@ it("pastes Unicode and multiple lines once and copies the actual terminal select
   });
   handle.current!.copySelection();
   await vi.waitFor(() => expect(write).toHaveBeenCalledWith("COPY_NEEDLE"));
+});
+
+it("opens a terminal hyperlink through the app instead of a blocked window", async () => {
+  const confirm = vi.spyOn(window, "confirm");
+  const opened = vi.spyOn(window, "open");
+  container = document.createElement("div");
+  container.style.height = "400px";
+  document.body.append(container);
+  root = createRoot(container);
+  root.render(
+    <TerminalPane
+      platform="windows"
+      workspace={createLocalWorkspace({
+        id: "test-shell",
+        label: "Test shell",
+        kind: "command-prompt",
+        elevated: false,
+      })}
+      settings={settings}
+      visible
+      active
+      onActivate={() => undefined}
+      onSession={() => undefined}
+      onState={() => undefined}
+    />,
+  );
+  await vi.waitFor(() => expect(session.output).not.toBeNull());
+  session.output!.onmessage!(
+    new TextEncoder().encode(
+      "\x1b[H\x1b]8;;https://example.com/docs\x1b\\LINK_TARGET_TEXT\x1b]8;;\x1b\\\r\n",
+    ).buffer,
+  );
+  await expect.element(page.getByText("LINK_TARGET_TEXT", { exact: true })).toBeVisible();
+  const screenElement = container.querySelector(".xterm-screen")!;
+  await userEvent.hover(screenElement, { position: { x: 20, y: 8 } });
+  await userEvent.click(screenElement, { position: { x: 20, y: 8 } });
+  await vi.waitFor(() =>
+    expect(session.openTerminalLink).toHaveBeenCalledWith("https://example.com/docs"),
+  );
+  expect(confirm).not.toHaveBeenCalled();
+  expect(opened).not.toHaveBeenCalled();
 });
 
 it("keeps a pasted end-of-paste marker inside bracketed paste", async () => {

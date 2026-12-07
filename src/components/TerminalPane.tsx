@@ -270,6 +270,11 @@ export function TerminalPane({
       overviewRuler: { width: 8, showTopBorder: false, showBottomBorder: false },
       scrollback: settings.terminalScrollback,
       theme,
+      linkHandler: {
+        activate: (_event, url) => {
+          void api.openTerminalLink(url).catch((error) => setLocalError(String(error)));
+        },
+      },
     });
     const fit = new FitAddon();
     const search = new SearchAddon();
