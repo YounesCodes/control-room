@@ -322,6 +322,9 @@
         "mac-shell-picker",
         "key-sign-in-picker",
         "key-sign-in-form",
+        "key-sign-in-passphrase",
+        "key-sign-in-agent-off",
+        "key-sign-in-wrong-passphrase",
         "security",
         "security-files",
         "security-loading",
@@ -464,6 +467,72 @@
           {
             "role": "button",
             "name": "Set up key sign-in"
+          },
+          {
+            "selector": ".key-sign-in select[name=key]:enabled",
+            "wait": true
+          }
+        ],
+        "key-sign-in-passphrase": [
+          {
+            "selector": ".compact-navigation-toggle",
+            "optional": true
+          },
+          {
+            "selector": ".host-main"
+          },
+          {
+            "role": "button",
+            "name": "Set up key sign-in"
+          },
+          {
+            "selector": ".key-sign-in input[name=key-passphrase]",
+            "wait": true
+          }
+        ],
+        "key-sign-in-agent-off": [
+          {
+            "selector": ".compact-navigation-toggle",
+            "optional": true
+          },
+          {
+            "selector": ".host-main"
+          },
+          {
+            "role": "button",
+            "name": "Set up key sign-in"
+          },
+          {
+            "selector": ".key-sign-in-agent",
+            "wait": true
+          }
+        ],
+        "key-sign-in-wrong-passphrase": [
+          {
+            "selector": ".compact-navigation-toggle",
+            "optional": true
+          },
+          {
+            "selector": ".host-main"
+          },
+          {
+            "role": "button",
+            "name": "Set up key sign-in"
+          },
+          {
+            "selector": "input[name=key-passphrase]",
+            "fill": "wrong words"
+          },
+          {
+            "selector": "input[name=host-password]",
+            "fill": "fixture password"
+          },
+          {
+            "selector": ".key-sign-in button[type=submit]"
+          },
+          {
+            "selector": ".key-sign-in .inline-error",
+            "wait": true
           }
         ],
         "security": [

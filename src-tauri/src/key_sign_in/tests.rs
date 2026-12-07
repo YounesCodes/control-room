@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use super::keys::*;
 use super::*;
 
 const PUBLIC: &str =
@@ -259,4 +260,378 @@ fn the_posix_script_creates_the_folder_and_file_when_missing() {
         std::fs::read_to_string(home.path().join(".ssh").join("authorized_keys")).unwrap(),
         format!("{}\n", key().line)
     );
+}
+
+const OTHER_PUBLIC: &str =
+    "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDexampleexampleexample ana@laptop";
+
+fn file_key(public: &str, has_passphrase: bool) -> FileKey {
+    FileKey {
+        public: Some(authorized_key(public).unwrap()),
+        has_passphrase,
+        fingerprint: Some(("SHA256:abcdefghijklmnop".into(), "ED25519".into())),
+    }
+}
+
+fn agent_key(public: &str, comment: &str) -> AgentKey {
+    AgentKey {
+        key: authorized_key(public).unwrap(),
+        comment: comment.into(),
+        fingerprint: None,
+    }
+}
+
+#[test]
+fn fingerprint_lines_give_the_fingerprint_and_type() {
+    assert_eq!(
+        parse_fingerprint_line("256 SHA256:Xb3+abc/def ana@laptop (ED25519)\n"),
+        Some(("SHA256:Xb3+abc/def".into(), "ED25519".into()))
+    );
+    assert_eq!(
+        parse_fingerprint_line("4096 SHA256:abc C:\\Users\\Ana Smith\\.ssh\\id_rsa (RSA)"),
+        Some(("SHA256:abc".into(), "RSA".into()))
+    );
+    assert_eq!(
+        parse_fingerprint_line("256 SHA256:abc no comment (ED25519-SK)"),
+        Some(("SHA256:abc".into(), "ED25519-SK".into()))
+    );
+    assert_eq!(parse_fingerprint_line("The agent has no identities."), None);
+    assert_eq!(
+        parse_fingerprint_line("key.pub is not a public key file."),
+        None
+    );
+}
+
+#[test]
+fn a_failed_empty_passphrase_probe_means_the_key_has_a_passphrase() {
+    assert_eq!(
+        probe_passphrase(true, &format!("{PUBLIC}\n"), ""),
+        PassphraseProbe::Open(PUBLIC.into())
+    );
+    assert_eq!(
+        probe_passphrase(
+            false,
+            "",
+            "Load key \"/home/ana/.ssh/id_ed25519\": incorrect passphrase supplied to decrypt private key\n"
+        ),
+        PassphraseProbe::Passphrase
+    );
+    assert_eq!(
+        probe_passphrase(
+            false,
+            "",
+            "Load key \"/home/ana/.ssh/config\": invalid format"
+        ),
+        PassphraseProbe::Unreadable
+    );
+    assert_eq!(
+        probe_passphrase(true, "not a key", ""),
+        PassphraseProbe::Unreadable
+    );
+}
+
+#[test]
+fn the_agent_is_found_by_its_socket_and_ssh_add_exit_code() {
+    assert!(!agent_socket_known(false, None));
+    assert!(!agent_socket_known(false, Some(std::ffi::OsStr::new(""))));
+    assert!(agent_socket_known(
+        false,
+        Some(std::ffi::OsStr::new("/tmp/ssh-x/agent.1"))
+    ));
+    assert!(
+        agent_socket_known(true, None),
+        "Windows uses a named pipe, not SSH_AUTH_SOCK"
+    );
+    assert_eq!(
+        agent_status(false, Some(0), false),
+        KeyAgentStatus::Unavailable
+    );
+    assert_eq!(
+        agent_status(true, Some(0), false),
+        KeyAgentStatus::Available
+    );
+    assert_eq!(
+        agent_status(true, Some(1), true),
+        KeyAgentStatus::Available,
+        "exit 1 is a running agent with no keys"
+    );
+    assert_eq!(
+        agent_status(true, Some(2), false),
+        KeyAgentStatus::Unavailable
+    );
+    assert_eq!(
+        agent_status(true, Some(2), true),
+        KeyAgentStatus::WindowsServiceOff
+    );
+    assert_eq!(
+        agent_status(true, None, true),
+        KeyAgentStatus::WindowsServiceOff
+    );
+}
+
+#[test]
+fn agent_messages_say_what_to_do() {
+    assert_eq!(agent_unavailable_message(KeyAgentStatus::Available), None);
+    let windows = agent_unavailable_message(KeyAgentStatus::WindowsServiceOff).unwrap();
+    assert!(windows.contains("administrator"), "{windows}");
+    assert!(windows.ends_with(WINDOWS_AGENT_ENABLE_COMMAND), "{windows}");
+    let unix = agent_unavailable_message(KeyAgentStatus::Unavailable).unwrap();
+    assert!(unix.contains("SSH_AUTH_SOCK"), "{unix}");
+}
+
+#[test]
+fn agent_listings_pair_public_keys_with_fingerprints() {
+    let keys = parse_agent_keys(
+        &format!("{PUBLIC}\n{OTHER_PUBLIC}\n"),
+        "256 SHA256:one /home/ana/.ssh/id_ed25519 (ED25519)\n2048 SHA256:two ana@laptop (RSA)\n",
+    );
+    assert_eq!(keys.len(), 2);
+    assert_eq!(keys[0].key.blob, key().blob);
+    assert_eq!(keys[0].comment, "ana@laptop");
+    assert_eq!(
+        keys[1].fingerprint,
+        Some(("SHA256:two".into(), "RSA".into()))
+    );
+    let unpaired = parse_agent_keys(&format!("{PUBLIC}\n"), "");
+    assert_eq!(unpaired[0].fingerprint, None);
+    assert!(parse_agent_keys("The agent has no identities.\n", "").is_empty());
+}
+
+#[test]
+fn keys_are_listed_once_with_their_agent_state() {
+    let found = merge_keys(
+        vec![
+            (PathBuf::from("/home/ana/.ssh/work"), file_key(PUBLIC, true)),
+            (
+                PathBuf::from("/home/ana/.ssh/work-copy"),
+                file_key(PUBLIC, true),
+            ),
+            (
+                PathBuf::from("/home/ana/.ssh/id_rsa"),
+                file_key(OTHER_PUBLIC, false),
+            ),
+        ],
+        vec![
+            agent_key(PUBLIC, "/home/ana/.ssh/work"),
+            agent_key(
+                "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIagentonlyagentonlyagentonly",
+                "/run/user/1000/vault/deploy key",
+            ),
+        ],
+    );
+    let names: Vec<&str> = found
+        .iter()
+        .map(|key| key.choice.file_name.as_str())
+        .collect();
+    assert_eq!(names, ["work", "id_rsa", "deploy key"]);
+    assert!(found[0].choice.has_passphrase && found[0].choice.in_agent);
+    assert!(!found[0].choice.needs_passphrase());
+    assert!(!found[1].choice.in_agent);
+    assert_eq!(found[2].choice.path, None);
+    assert!(found[2].choice.id.starts_with("agent:"));
+    assert_eq!(found[2].choice.key_type.as_deref(), Some("ED25519"));
+    assert_eq!(found[2].private, None);
+}
+
+#[test]
+fn a_locked_key_outside_the_agent_needs_its_passphrase() {
+    let found = merge_keys(
+        vec![(PathBuf::from("/k/locked"), file_key(PUBLIC, true))],
+        Vec::new(),
+    );
+    assert!(found[0].choice.needs_passphrase());
+}
+
+#[test]
+fn candidate_paths_keep_the_first_mention_of_each_file() {
+    let saved = PathBuf::from("/home/ana/.ssh/work");
+    let paths = candidate_paths(
+        Some(&saved),
+        &[
+            PathBuf::from("/home/ana/.ssh/id_ed25519"),
+            PathBuf::from("/home/ana/.ssh/work"),
+        ],
+        &[
+            PathBuf::from("/home/ana/.ssh/id_ed25519"),
+            PathBuf::from("/home/ana/.ssh/other"),
+        ],
+        Path::new("/home/ana/.ssh/control_room_ed25519"),
+    );
+    assert_eq!(
+        paths,
+        [
+            "/home/ana/.ssh/work",
+            "/home/ana/.ssh/id_ed25519",
+            "/home/ana/.ssh/control_room_ed25519",
+            "/home/ana/.ssh/other",
+        ]
+        .map(PathBuf::from)
+    );
+}
+
+#[test]
+fn only_private_keys_with_a_public_key_are_listed_from_the_ssh_folder() {
+    let folder = tempfile::tempdir().unwrap();
+    for (name, text) in [
+        ("id_ed25519", "private"),
+        ("id_ed25519.pub", PUBLIC),
+        ("orphan.pub", PUBLIC),
+        ("lonely", "private"),
+        ("known_hosts", "host"),
+        ("config", "Host *"),
+        ("work-cert.pub", PUBLIC),
+        ("work", "private"),
+        ("work.pub", PUBLIC),
+    ] {
+        std::fs::write(folder.path().join(name), text).unwrap();
+    }
+    assert_eq!(
+        key_files_in(folder.path()),
+        vec![folder.path().join("id_ed25519"), folder.path().join("work")]
+    );
+    assert!(key_files_in(&folder.path().join("missing")).is_empty());
+}
+
+#[test]
+fn a_new_key_never_reuses_a_taken_name() {
+    let folder = Path::new("/home/ana/.ssh");
+    assert_eq!(new_key_path(folder, |_| false), folder.join("id_ed25519"));
+    assert_eq!(
+        new_key_path(folder, |path| path.ends_with("id_ed25519")),
+        folder.join("control_room_ed25519")
+    );
+    assert_eq!(
+        new_key_path(folder, |path| {
+            path.ends_with("id_ed25519") || path.ends_with("control_room_ed25519")
+        }),
+        folder.join("control_room_ed25519_2")
+    );
+}
+
+#[test]
+fn the_default_key_is_the_one_setup_picked_before_the_key_list() {
+    let folder = Path::new("/home/ana/.ssh");
+    let found = merge_keys(
+        vec![
+            (folder.join("locked"), file_key(PUBLIC, true)),
+            (folder.join("id_rsa"), file_key(OTHER_PUBLIC, false)),
+        ],
+        Vec::new(),
+    );
+    let configured = [folder.join("locked"), folder.join("id_rsa")];
+    assert_eq!(
+        default_key_id(&found, Some(&folder.join("locked")), &configured, folder),
+        found[0].choice.id,
+        "the connection's own key wins even when it is locked"
+    );
+    assert_eq!(
+        default_key_id(&found, None, &configured, folder),
+        found[1].choice.id,
+        "otherwise the first configured key that needs no passphrase"
+    );
+    assert_eq!(default_key_id(&found, None, &[], folder), NEW_KEY_ID);
+}
+
+#[test]
+fn passphrase_commands_never_carry_the_passphrase() {
+    let secret = "correct horse battery staple";
+    let private = Path::new("/home/ana/.ssh/work key");
+    let mac = ssh_add_arguments(private, true);
+    assert_eq!(mac, ["--apple-use-keychain", "/home/ana/.ssh/work key"]);
+    assert_eq!(
+        ssh_add_arguments(private, false),
+        ["/home/ana/.ssh/work key"]
+    );
+    assert_eq!(
+        public_key_arguments(private),
+        ["-y", "-f", "/home/ana/.ssh/work key"]
+    );
+    let askpass = crate::askpass::AskpassServer::start_for(
+        Zeroizing::new(secret.into()),
+        crate::askpass::AskpassSecret::Passphrase,
+    )
+    .unwrap();
+    let command = askpass_command(Path::new("ssh-add"), &mac, &askpass).unwrap();
+    let mut visible: Vec<String> = command
+        .get_args()
+        .map(|argument| argument.to_string_lossy().into_owned())
+        .collect();
+    for (name, value) in command.get_envs() {
+        visible.push(name.to_string_lossy().into_owned());
+        if let Some(value) = value {
+            visible.push(value.to_string_lossy().into_owned());
+        }
+    }
+    assert!(
+        visible.iter().all(|text| !text.contains(secret)),
+        "{visible:?}"
+    );
+    assert!(visible.iter().any(|text| text == "force"));
+}
+
+#[test]
+fn a_second_passphrase_prompt_or_keygen_refusal_means_a_wrong_passphrase() {
+    let run = |prompts: usize, stderr: &str| SecretRun {
+        output: CommandOutput {
+            stdout: Vec::new(),
+            stderr: stderr.as_bytes().to_vec(),
+            exit_code: 1,
+        },
+        secret_prompts: prompts,
+        other_prompt: None,
+    };
+    assert!(passphrase_was_wrong(&run(2, "")));
+    assert!(passphrase_was_wrong(&run(
+        1,
+        "Load key \"k\": incorrect passphrase supplied to decrypt private key"
+    )));
+    assert!(passphrase_was_wrong(&run(1, "Bad passphrase, try again")));
+    assert!(!passphrase_was_wrong(&run(
+        1,
+        "Could not add identity \"k\": agent refused operation"
+    )));
+}
+
+fn system_keygen() -> Option<PathBuf> {
+    let candidate = if cfg!(windows) {
+        PathBuf::from(std::env::var_os("SystemRoot")?).join(r"System32\OpenSSH\ssh-keygen.exe")
+    } else {
+        PathBuf::from("/usr/bin/ssh-keygen")
+    };
+    candidate.is_file().then_some(candidate)
+}
+
+#[test]
+fn real_keys_report_their_passphrase_fingerprint_and_type() {
+    let Some(keygen) = system_keygen() else {
+        eprintln!("skipped: ssh-keygen is not installed");
+        return;
+    };
+    let folder = tempfile::tempdir().unwrap();
+    let make = |name: &str, passphrase: &str| {
+        let path = folder.path().join(name);
+        let status = std::process::Command::new(&keygen)
+            .args(["-q", "-t", "ed25519", "-N", passphrase, "-C", "test", "-f"])
+            .arg(&path)
+            .stdin(std::process::Stdio::null())
+            .status()
+            .unwrap();
+        assert!(status.success());
+        path
+    };
+    let open = make("open", "");
+    let locked = make("locked", "fixture passphrase");
+    let open_key = inspect_file(&keygen, &open).unwrap();
+    assert!(!open_key.has_passphrase);
+    let (fingerprint, key_type) = open_key.fingerprint.unwrap();
+    assert!(fingerprint.starts_with("SHA256:"), "{fingerprint}");
+    assert_eq!(key_type, "ED25519");
+    let locked_key = inspect_file(&keygen, &locked).unwrap();
+    assert!(locked_key.has_passphrase);
+    assert!(locked_key.public.is_some(), "the .pub file names the key");
+    std::fs::remove_file(public_path(&locked)).unwrap();
+    let without_public = inspect_file(&keygen, &locked).unwrap();
+    assert!(without_public.has_passphrase);
+    assert_eq!(without_public.public, None);
+    assert!(inspect_file(&keygen, &folder.path().join("missing")).is_none());
 }

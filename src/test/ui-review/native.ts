@@ -10,7 +10,7 @@ import {
 } from "../app-fixtures";
 import { sshSecurityReport } from "../security-fixtures";
 import { systemdInspection } from "../systemd-fixtures";
-import { KEY_SIGN_IN_REQUIRED } from "../../generated/ipc";
+import { KEY_PASSPHRASE_WRONG, KEY_SIGN_IN_REQUIRED } from "../../generated/ipc";
 import type { PersistedWorkspaceState } from "../../types";
 import registry from "./scenarios.json";
 
@@ -21,14 +21,46 @@ const linux = scenario === "settings" && state.startsWith("linux-");
 const loading = scenario === "loading" ? state : null;
 const pending = <T>() => new Promise<T>(() => {});
 let securityChecks = 0;
-const keySignInPicker =
-  scenario === "dialogs" && (state === "key-sign-in-picker" || state === "key-sign-in-form");
+const keySignInPicker = scenario === "dialogs" && state.startsWith("key-sign-in-");
 const firstMacConnection = scenario === "dialogs" && state === "mac-shell-picker";
 const windowsHost = loading === "windows-services" || loading === "shell-picker" || keySignInPicker;
 const keySignInMissing =
   (scenario === "pages" && state === "key-sign-in") ||
   (scenario === "terminal" && state === "key-sign-in-notice");
 const newHostTerminal = loading === "new-host-terminal";
+const lockedKeyState =
+  state === "key-sign-in-passphrase" ||
+  state === "key-sign-in-agent-off" ||
+  state === "key-sign-in-wrong-passphrase";
+const fixtureKeys = [
+  {
+    id: "C:\\Users\\fixture\\.ssh\\id_ed25519",
+    fileName: "id_ed25519",
+    path: "C:\\Users\\fixture\\.ssh\\id_ed25519",
+    keyType: "ED25519",
+    fingerprint: "SHA256:Xb3qL9mPz7Tk2RwAaExampleFingerprint",
+    hasPassphrase: false,
+    inAgent: false,
+  },
+  {
+    id: "C:\\Users\\fixture\\.ssh\\work_rsa",
+    fileName: "work_rsa",
+    path: "C:\\Users\\fixture\\.ssh\\work_rsa",
+    keyType: "RSA",
+    fingerprint: "SHA256:Qe8vN2kd0Example",
+    hasPassphrase: true,
+    inAgent: false,
+  },
+  {
+    id: "C:\\Users\\fixture\\.ssh\\example-deployment-production-long-name_ed25519",
+    fileName: "example-deployment-production-long-name_ed25519",
+    path: "C:\\Users\\fixture\\.ssh\\example-deployment-production-long-name_ed25519",
+    keyType: "ED25519",
+    fingerprint: "SHA256:Lg7nmExample",
+    hasPassphrase: false,
+    inAgent: true,
+  },
+];
 if (
   !Object.hasOwn(registry.scenarios, scenario) ||
   !registry.scenarios[scenario as keyof typeof registry.scenarios].states.includes(state)
@@ -475,6 +507,17 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
       if (loading === "history") return pending();
       result = historyEntries;
       break;
+    case "list_key_sign_in_keys":
+      result = {
+        keys: fixtureKeys,
+        defaultKeyId: fixtureKeys[lockedKeyState ? 1 : 0].id,
+        newKeyPath: "C:\\Users\\fixture\\.ssh\\control_room_ed25519",
+        agent: state === "key-sign-in-agent-off" ? "windowsServiceOff" : "available",
+      };
+      break;
+    case "set_up_key_sign_in":
+      if (state === "key-sign-in-wrong-passphrase") throw KEY_PASSPHRASE_WRONG;
+      return pending();
     case "inspect_ssh_security":
       securityChecks += 1;
       if (state === "security-loading") return pending();

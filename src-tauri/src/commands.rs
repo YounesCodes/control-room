@@ -568,20 +568,35 @@ pub fn list_ports(
 }
 
 #[tauri::command(async)]
+pub fn list_key_sign_in_keys(
+    database: State<'_, Database>,
+    connection_id: String,
+) -> Result<crate::key_sign_in::KeySignInKeys, String> {
+    let connection = database.get_connection(&connection_id)?;
+    crate::key_sign_in::list_keys(&connection)
+}
+
+#[tauri::command(async)]
 pub fn set_up_key_sign_in(
     database: State<'_, Database>,
     limiter: State<'_, RemoteOperationLimiter>,
     connection_id: String,
     password: String,
+    key_id: Option<String>,
+    passphrase: Option<String>,
 ) -> Result<crate::key_sign_in::KeySignInSetup, String> {
-    let password = zeroize::Zeroizing::new(password);
+    let request = crate::key_sign_in::KeySignInRequest {
+        key_id,
+        password: zeroize::Zeroizing::new(password),
+        passphrase: passphrase.map(zeroize::Zeroizing::new),
+    };
     let _permit = limiter.acquire(&connection_id)?;
     let connection = database.get_connection(&connection_id)?;
     let known_os = database
         .get_capabilities(&connection_id)?
         .and_then(|capabilities| capabilities.os_id);
     let (mut setup, update) =
-        crate::key_sign_in::set_up(&connection, known_os.as_deref(), password)?;
+        crate::key_sign_in::set_up(&connection, known_os.as_deref(), request)?;
     if let Some(update) = update {
         setup.connection = database.update_connection(&connection_id, update)?;
     }

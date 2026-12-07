@@ -8,8 +8,12 @@ use serde::{Deserialize, Serialize};
 use wait_timeout::ChildExt;
 use zeroize::Zeroizing;
 
+pub(crate) mod keys;
+
+pub use keys::{KeySignInKeys, NEW_KEY_ID};
+
 use crate::{
-    askpass::{AskpassServer, HELPER_ENVIRONMENT},
+    askpass::{AskpassSecret, AskpassServer, HELPER_ENVIRONMENT},
     models::{SavedConnection, SavedConnectionInput},
     remote::{CommandOutput, RemoteCommandExecutor, run_process},
     ssh::{
@@ -60,10 +64,22 @@ pub struct AuthorizedKey {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct ChosenKey {
-    private: PathBuf,
+    private: Option<PathBuf>,
+    label: String,
     key: AuthorizedKey,
     created: bool,
-    needs_identity_file: bool,
+}
+
+pub struct KeySignInRequest {
+    pub key_id: Option<String>,
+    pub password: Zeroizing<String>,
+    pub passphrase: Option<Zeroizing<String>>,
+}
+
+pub struct SecretRun {
+    pub output: CommandOutput,
+    pub secret_prompts: usize,
+    pub other_prompt: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -89,21 +105,39 @@ pub fn classify_sign_in_failure(code: i32, stderr: &str) -> Option<String> {
     })
 }
 
-/// Sets up key sign-in with one password the user typed: picks or creates a
-/// key on this computer, adds it to the host, and proves that a background
-/// read can now sign in with it. The password lives only for this call.
+/// Lists the keys on this computer that key sign-in can install, with the
+/// one it would pick by default.
+pub fn list_keys(connection: &SavedConnection) -> Result<KeySignInKeys, String> {
+    let ssh_path = detect_ssh_path().ok_or_else(ssh_not_found_message)?;
+    Ok(keys::discover(&ssh_path, connection)?.summary())
+}
+
+/// Sets up key sign-in with one password the user typed: uses the chosen key
+/// or creates one, loads a key with a passphrase into ssh-agent, adds the key
+/// to the host, and proves that a background read can now sign in with it.
+/// The password and passphrase live only for this call.
 pub fn set_up(
     connection: &SavedConnection,
     known_os: Option<&str>,
-    password: Zeroizing<String>,
+    request: KeySignInRequest,
 ) -> Result<(KeySignInSetup, Option<SavedConnectionInput>), String> {
+    let KeySignInRequest {
+        key_id,
+        password,
+        passphrase,
+    } = request;
     let ssh_path = detect_ssh_path().ok_or_else(ssh_not_found_message)?;
-    let chosen = choose_key(&ssh_path, connection)?;
+    let chosen = choose_key(&ssh_path, connection, key_id.as_deref(), passphrase)?;
     let installed = install(connection, &chosen.key, known_os, &password)?;
     drop(password);
     let mut verified = connection.clone();
-    if chosen.needs_identity_file {
-        verified.identity_file = Some(chosen.private.to_string_lossy().into_owned());
+    let chosen_file = chosen
+        .private
+        .as_ref()
+        .map(|path| path.to_string_lossy().into_owned());
+    let saves_key = chosen_file.is_some() && chosen_file != connection.identity_file;
+    if saves_key {
+        verified.identity_file = chosen_file;
     }
     let (host_file, already_installed) = match installed {
         InstallReport::Added(file) => (file, false),
@@ -113,12 +147,10 @@ pub fn set_up(
         }
     };
     verify(&verified, &host_file)?;
-    let update = chosen
-        .needs_identity_file
-        .then(|| identity_update(&verified));
+    let update = saves_key.then(|| identity_update(&verified));
     Ok((
         KeySignInSetup {
-            key_path: chosen.private.to_string_lossy().into_owned(),
+            key_path: chosen.label,
             key_created: chosen.created,
             host_file,
             already_installed,
@@ -214,6 +246,47 @@ fn install_failure(output: &CommandOutput) -> String {
     }
 }
 
+/// Builds a command whose prompts the askpass helper answers. The secret
+/// itself stays in the [`AskpassServer`]; the command carries only the helper
+/// path and the server's one-time address.
+pub fn askpass_command(
+    program: &Path,
+    arguments: &[String],
+    askpass: &AskpassServer,
+) -> Result<std::process::Command, String> {
+    let helper = std::env::current_exe()
+        .map_err(|error| format!("Could not find Control Room's own program: {error}"))?;
+    let mut command = background_command(program);
+    command
+        .args(arguments)
+        .env("SSH_ASKPASS", helper)
+        .env("SSH_ASKPASS_REQUIRE", "force")
+        .env(HELPER_ENVIRONMENT, askpass.helper_environment());
+    if std::env::var_os("DISPLAY").is_none() {
+        command.env("DISPLAY", "control-room:0");
+    }
+    detach_from_terminal(&mut command);
+    Ok(command)
+}
+
+pub fn run_with_secret(
+    program: &Path,
+    arguments: &[String],
+    secret: &Zeroizing<String>,
+    kind: AskpassSecret,
+    operation: &'static str,
+    timeout: Duration,
+) -> Result<SecretRun, String> {
+    let askpass = AskpassServer::start_for(secret.clone(), kind)?;
+    let command = askpass_command(program, arguments, &askpass)?;
+    let output = run_process(command, operation, None, timeout)?;
+    Ok(SecretRun {
+        output,
+        secret_prompts: askpass.secret_prompts(),
+        other_prompt: askpass.other_prompt(),
+    })
+}
+
 fn run_with_password(
     connection: &SavedConnection,
     operation: &'static str,
@@ -222,20 +295,10 @@ fn run_with_password(
     password: &Zeroizing<String>,
 ) -> Result<CommandOutput, String> {
     let ssh_path = detect_ssh_path().ok_or_else(ssh_not_found_message)?;
-    let helper = std::env::current_exe()
-        .map_err(|error| format!("Could not find Control Room's own program: {error}"))?;
     let askpass = AskpassServer::start(password.clone())?;
-    let mut command = background_command(ssh_path);
-    command
-        .args(password_sign_in_arguments(connection))
-        .arg(remote_command)
-        .env("SSH_ASKPASS", helper)
-        .env("SSH_ASKPASS_REQUIRE", "force")
-        .env(HELPER_ENVIRONMENT, askpass.helper_environment());
-    if std::env::var_os("DISPLAY").is_none() {
-        command.env("DISPLAY", "control-room:0");
-    }
-    detach_from_terminal(&mut command);
+    let mut arguments = password_sign_in_arguments(connection);
+    arguments.push(remote_command.to_owned());
+    let command = askpass_command(&ssh_path, &arguments, &askpass)?;
     let output = run_process(command, operation, stdin, PASSWORD_RUN_TIMEOUT)?;
     if output.exit_code == 255 {
         let stderr = String::from_utf8_lossy(&output.stderr);
@@ -245,7 +308,7 @@ fn run_with_password(
             ));
         }
         if refused_sign_in_methods(&stderr).is_some() {
-            return Err(if askpass.password_prompts() == 0 {
+            return Err(if askpass.secret_prompts() == 0 {
                 "The host did not ask for a password, so Control Room cannot add a key with one."
                     .into()
             } else {
@@ -412,98 +475,57 @@ Write-Output ('{FILE_PREFIX}' + $file)
     )
 }
 
-fn choose_key(ssh_path: &Path, connection: &SavedConnection) -> Result<ChosenKey, String> {
-    let home = std::env::home_dir().ok_or("Control Room could not find your home folder.")?;
-    let keygen = sibling_tool(ssh_path, "ssh-keygen");
-    let agent_blobs = agent_key_blobs(ssh_path);
-    if let Some(file) = &connection.identity_file {
-        let private = expand_home(file, &home)
-            .ok_or_else(|| format!("Control Room cannot read the identity file path {file}."))?;
-        return match usable_key(&keygen, &private, &agent_blobs) {
-            KeyState::Usable(key) => Ok(ChosenKey {
-                private,
-                key,
-                created: false,
-                needs_identity_file: false,
-            }),
-            KeyState::Locked => Err(format!(
-                "The key {} has a passphrase and is not loaded in ssh-agent. Add it to ssh-agent, then try again.",
-                private.display()
-            )),
-            KeyState::Missing => Err(format!(
-                "The identity file {} or its .pub file was not found.",
-                private.display()
-            )),
-        };
-    }
-    let configured = configured_identity_files(ssh_path, connection, &home);
-    for private in &configured {
-        if let KeyState::Usable(key) = usable_key(&keygen, private, &agent_blobs) {
-            return Ok(ChosenKey {
-                private: private.clone(),
-                key,
-                created: false,
-                needs_identity_file: false,
-            });
-        }
-    }
-    let folder = home.join(".ssh");
-    let dedicated = folder.join(DEDICATED_KEY_NAME);
-    if let KeyState::Usable(key) = usable_key(&keygen, &dedicated, &agent_blobs) {
+fn choose_key(
+    ssh_path: &Path,
+    connection: &SavedConnection,
+    key_id: Option<&str>,
+    passphrase: Option<Zeroizing<String>>,
+) -> Result<ChosenKey, String> {
+    let discovery = keys::discover(ssh_path, connection)?;
+    let id = key_id.unwrap_or(&discovery.default_key_id);
+    if id == NEW_KEY_ID {
+        let keygen = sibling_tool(ssh_path, "ssh-keygen");
+        let target = discovery.new_key_path;
+        create_key(&keygen, &target)?;
+        let key = std::fs::read_to_string(public_path(&target))
+            .map_err(|error| {
+                format!(
+                    "The new key {} could not be read: {error}",
+                    target.display()
+                )
+            })
+            .and_then(|text| authorized_key(&text))?;
         return Ok(ChosenKey {
-            needs_identity_file: !configured.contains(&dedicated),
-            private: dedicated,
-            key,
-            created: false,
-        });
-    }
-    let default = folder.join(DEFAULT_KEY_NAME);
-    let target = if default.exists() || public_path(&default).exists() {
-        dedicated
-    } else {
-        default
-    };
-    create_key(&keygen, &target)?;
-    match usable_key(&keygen, &target, &agent_blobs) {
-        KeyState::Usable(key) => Ok(ChosenKey {
-            needs_identity_file: !configured.contains(&target),
-            private: target,
+            label: target.to_string_lossy().into_owned(),
+            private: Some(target),
             key,
             created: true,
-        }),
-        _ => Err(format!(
-            "The new key {} could not be read.",
-            target.display()
-        )),
+        });
     }
-}
-
-enum KeyState {
-    Usable(AuthorizedKey),
-    Locked,
-    Missing,
-}
-
-fn usable_key(keygen: &Path, private: &Path, agent_blobs: &[String]) -> KeyState {
-    if !private.is_file() {
-        return KeyState::Missing;
-    }
-    let derived = run_local(keygen, &["-y", "-P", "", "-f", &private.to_string_lossy()])
-        .filter(|output| output.status.success())
-        .map(|output| String::from_utf8_lossy(&output.stdout).into_owned());
-    let stored = std::fs::read_to_string(public_path(private)).ok();
-    let Some(key) = derived
-        .as_deref()
-        .or(stored.as_deref())
-        .and_then(|text| authorized_key(text).ok())
-    else {
-        return KeyState::Missing;
-    };
-    if derived.is_some() || agent_blobs.contains(&key.blob) {
-        KeyState::Usable(key)
+    let found = discovery
+        .find(id)
+        .ok_or("That key is no longer on this computer. Choose another key.")?;
+    let label = found
+        .choice
+        .path
+        .clone()
+        .unwrap_or_else(|| found.choice.file_name.clone());
+    let key = if found.choice.needs_passphrase() {
+        keys::unlock(ssh_path, found, discovery.agent, passphrase)?
     } else {
-        KeyState::Locked
-    }
+        found.public.clone().ok_or_else(|| {
+            format!(
+                "Control Room could not read the public key of {}.",
+                found.choice.file_name
+            )
+        })?
+    };
+    Ok(ChosenKey {
+        private: found.private.clone(),
+        label,
+        key,
+        created: false,
+    })
 }
 
 fn create_key(keygen: &Path, target: &Path) -> Result<(), String> {
@@ -623,21 +645,6 @@ fn public_path(private: &Path) -> PathBuf {
     let mut name = private.as_os_str().to_owned();
     name.push(".pub");
     PathBuf::from(name)
-}
-
-fn agent_key_blobs(ssh_path: &Path) -> Vec<String> {
-    let Some(ssh_add) = crate::platform::detect_ssh_add_path(ssh_path) else {
-        return Vec::new();
-    };
-    run_local(&ssh_add, &["-L"])
-        .filter(|output| output.status.success())
-        .map(|output| {
-            String::from_utf8_lossy(&output.stdout)
-                .lines()
-                .filter_map(|line| authorized_key(line).ok().map(|key| key.blob))
-                .collect()
-        })
-        .unwrap_or_default()
 }
 
 fn sibling_tool(ssh_path: &Path, name: &str) -> PathBuf {

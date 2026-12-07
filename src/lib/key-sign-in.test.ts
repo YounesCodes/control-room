@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
   KEY_SIGN_IN_REQUIRED,
+  agentUnavailableMessage,
+  keyOptionLabel,
   keySignInRequired,
+  needsPassphrase,
+  shortFingerprint,
   needsKeySignIn,
   observeKeySignIn,
 } from "./key-sign-in";
@@ -43,5 +47,34 @@ describe("key sign-in detection", () => {
     keySignInRequired.report("host");
     expect(keySignInRequired.getSnapshot()).toBe(second);
     expect(second).not.toBe(first);
+  });
+});
+
+describe("key choices", () => {
+  const key = {
+    id: "/k/id_rsa",
+    fileName: "id_rsa",
+    path: "/k/id_rsa",
+    keyType: "RSA",
+    fingerprint: "SHA256:abcdefghijklmnop",
+    hasPassphrase: true,
+    inAgent: false,
+  };
+
+  it("shortens fingerprints and keeps the hash name", () => {
+    expect(shortFingerprint("SHA256:abcdefghijklmnop")).toBe("SHA256:abcdefgh");
+    expect(shortFingerprint("abcdefghijk")).toBe("abcdefgh");
+    expect(keyOptionLabel(key)).toBe("id_rsa · RSA · SHA256:abcdefgh");
+    expect(keyOptionLabel({ ...key, keyType: null, fingerprint: null })).toBe("id_rsa");
+  });
+
+  it("needs a passphrase only for a locked key outside ssh-agent", () => {
+    expect(needsPassphrase(key)).toBe(true);
+    expect(needsPassphrase({ ...key, inAgent: true })).toBe(false);
+    expect(needsPassphrase({ ...key, hasPassphrase: false })).toBe(false);
+    expect(needsPassphrase(undefined)).toBe(false);
+    expect(agentUnavailableMessage("available")).toBeNull();
+    expect(agentUnavailableMessage("windowsServiceOff")).toContain("administrator");
+    expect(agentUnavailableMessage("unavailable")).toContain("ssh-agent");
   });
 });
