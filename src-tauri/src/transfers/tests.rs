@@ -42,8 +42,11 @@ fn paths_are_literal_absolute_and_confined_to_the_chosen_folder() {
         assert!(download_destination(&folder, name).is_err());
     }
     #[cfg(windows)]
-    for name in ["x:stream", "CON.txt", r"..\bad", "LPT1"] {
-        assert!(download_destination(&folder, name).is_err());
+    for name in ["x:stream", "CON.txt", r"..\bad", "LPT1", r"a\b.txt"] {
+        assert_eq!(
+            download_destination(&folder, name).unwrap_err().to_string(),
+            "This filename cannot be transferred to Windows."
+        );
     }
 }
 
@@ -121,11 +124,29 @@ fn live_file_round_trip() {
     let nested = remote_child(&tree, "nested").unwrap();
     let empty = remote_child(&nested, ".empty").unwrap();
     let file = remote_child(&nested, &name).unwrap();
+    let unsavable: Vec<String> = [
+        "aux.c",
+        "notes:v2.txt",
+        r"a\b.txt",
+        "report.",
+        "Case.txt",
+        "case.txt",
+    ]
+    .iter()
+    .map(|unsavable| format!("{tree}/{unsavable}"))
+    .collect();
     let check = (|| -> io::Result<()> {
         for path in [&tree, &nested, &empty] {
             let mut body = string(path.as_bytes());
             body.extend(0_u32.to_be_bytes());
             client.status(sftp::MKDIR, &body)?;
+        }
+        for path in &unsavable {
+            let mut open = string(path.as_bytes());
+            open.extend((2_u32 | 8 | 32).to_be_bytes());
+            open.extend(0_u32.to_be_bytes());
+            let handle = client.handle(sftp::OPEN, &open)?;
+            client.status(sftp::CLOSE, &handle)?;
         }
         spec.direction = Direction::Upload;
         spec.local_path = local.path().join(&name);
@@ -140,10 +161,18 @@ fn live_file_round_trip() {
         assert_eq!(result.unwrap_err().kind(), io::ErrorKind::Interrupted);
         assert_eq!(fs::read_dir(&spec.local_path)?.count(), 1);
         cancel.store(false, Ordering::Release);
-        assert_eq!(
-            folder_download::download_folder(&mut client, &spec, &mut meter)?,
-            Outcome::Complete
-        );
+        let report = folder_download::download_folder(&mut client, &spec, &mut meter)?;
+        assert_eq!(report.outcome, Outcome::Complete);
+        #[cfg(windows)]
+        {
+            let (collided, skipped): (Vec<_>, Vec<_>) = report
+                .skipped
+                .iter()
+                .partition(|name| name.eq_ignore_ascii_case("case.txt"));
+            assert_eq!(collided.len(), 1);
+            assert_eq!(skipped, [r"a\b.txt", "aux.c", "notes:v2.txt", "report."]);
+            assert!(spec.local_path.join(&tree_name).join("case.txt").is_file());
+        }
         let target = spec.local_path.join(&tree_name).join("nested");
         assert_eq!(fs::read(target.join(&name))?, data);
         assert!(target.join(".empty").is_dir());
@@ -152,6 +181,9 @@ fn live_file_round_trip() {
         Ok(())
     })();
     let _ = client.status(sftp::REMOVE, &string(file.as_bytes()));
+    for path in &unsavable {
+        let _ = client.status(sftp::REMOVE, &string(path.as_bytes()));
+    }
     for path in [&empty, &nested, &tree] {
         let _ = client.status(sftp::RMDIR, &string(path.as_bytes()));
     }

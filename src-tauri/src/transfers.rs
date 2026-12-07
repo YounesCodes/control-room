@@ -135,6 +135,8 @@ fn remote_child(folder: &str, name: &str) -> io::Result<String> {
 }
 
 fn download_destination(folder: &Path, name: &str) -> io::Result<PathBuf> {
+    #[cfg(windows)]
+    validate_windows_name(name)?;
     if !folder.is_absolute()
         || name.is_empty()
         || name.chars().any(char::is_control)
@@ -146,8 +148,6 @@ fn download_destination(folder: &Path, name: &str) -> io::Result<PathBuf> {
     {
         return Err(bad_path());
     }
-    #[cfg(windows)]
-    validate_windows_name(name)?;
     Ok(folder.join(name))
 }
 
@@ -343,6 +343,22 @@ pub enum Outcome {
     Exists,
 }
 
+#[derive(Serialize, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct TransferReport {
+    outcome: Outcome,
+    skipped: Vec<String>,
+}
+
+impl From<Outcome> for TransferReport {
+    fn from(outcome: Outcome) -> Self {
+        Self {
+            outcome,
+            skipped: Vec::new(),
+        }
+    }
+}
+
 fn upload(client: &mut Sftp, spec: &Transfer, meter: &mut Meter<'_>) -> io::Result<Outcome> {
     let mut source = File::open(&spec.local_path)?;
     let metadata = source.metadata()?;
@@ -525,7 +541,7 @@ fn transfer(
     spec: &Transfer,
     cancel: &AtomicBool,
     notify: &dyn Fn(Progress),
-) -> io::Result<Outcome> {
+) -> io::Result<TransferReport> {
     if !spec.local_path.is_absolute() {
         return Err(bad_path());
     }
@@ -537,11 +553,11 @@ fn transfer(
         last: None,
     };
     match spec.direction {
-        Direction::Upload => upload(&mut client, spec, &mut meter),
+        Direction::Upload => upload(&mut client, spec, &mut meter).map(Into::into),
         Direction::Download if spec.folder => {
             folder_download::download_folder(&mut client, spec, &mut meter)
         }
-        Direction::Download => download(&mut client, spec, &mut meter),
+        Direction::Download => download(&mut client, spec, &mut meter).map(Into::into),
     }
 }
 
@@ -553,7 +569,7 @@ pub fn transfer_file(
     expected_target: (String, Option<String>, Option<u16>, Option<String>),
     spec: Transfer,
     progress: Channel<Progress>,
-) -> Result<Outcome, String> {
+) -> Result<TransferReport, String> {
     let allowed = match spec.direction {
         Direction::Upload => &transfers.uploads,
         Direction::Download => &transfers.downloads,

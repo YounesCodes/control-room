@@ -402,7 +402,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
   });
 
   it("routes a native file drop on a terminal to the saved host home", async () => {
-    overrides.set("transfer_file", () => "complete");
+    overrides.set("transfer_file", () => ({ outcome: "complete", skipped: [] }));
     await mount();
     await expect.element(page.getByRole("textbox", { name: "Terminal input" })).toBeVisible();
     const pane = element.querySelector<HTMLElement>(".terminal-workspace-pane-visible")!;
