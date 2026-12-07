@@ -3,7 +3,7 @@ use std::{
     net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream},
     sync::{
         Arc,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicUsize, Ordering},
     },
     thread,
     time::{Duration, Instant},
@@ -18,6 +18,7 @@ pub const HELPER_ENVIRONMENT: &str = "CONTROL_ROOM_ASKPASS";
 const MAX_REQUEST_BYTES: u64 = 4096;
 const HELPER_TIMEOUT: Duration = Duration::from_secs(10);
 const ACCEPT_POLL: Duration = Duration::from_millis(20);
+const MAX_OPEN_REQUESTS: usize = 8;
 
 /// Answers OpenSSH's askpass requests with one password typed a moment ago.
 /// It answers only a password prompt, only once, and only to a caller that
@@ -68,7 +69,7 @@ impl AskpassServer {
             let state = state.clone();
             let stop = stop.clone();
             let token = token.clone();
-            thread::spawn(move || serve(listener, &token, &state, &stop))
+            thread::spawn(move || serve(listener, token, state, &stop))
         };
         Ok(Self {
             port,
@@ -102,10 +103,30 @@ impl Drop for AskpassServer {
     }
 }
 
-fn serve(listener: TcpListener, token: &str, state: &Mutex<AskpassState>, stop: &AtomicBool) {
+fn serve(listener: TcpListener, token: String, state: Arc<Mutex<AskpassState>>, stop: &AtomicBool) {
+    let token: Arc<str> = token.into();
+    let open_requests = Arc::new(AtomicUsize::new(0));
     while !stop.load(Ordering::SeqCst) {
         match listener.accept() {
-            Ok((stream, _)) => answer(stream, token, state),
+            Ok((stream, _)) => {
+                if open_requests.fetch_add(1, Ordering::SeqCst) >= MAX_OPEN_REQUESTS {
+                    open_requests.fetch_sub(1, Ordering::SeqCst);
+                    continue;
+                }
+                let token = token.clone();
+                let state = state.clone();
+                let finished = open_requests.clone();
+                let spawned =
+                    thread::Builder::new()
+                        .name("askpass-request".into())
+                        .spawn(move || {
+                            answer(stream, &token, &state);
+                            finished.fetch_sub(1, Ordering::SeqCst);
+                        });
+                if spawned.is_err() {
+                    open_requests.fetch_sub(1, Ordering::SeqCst);
+                }
+            }
             Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
                 thread::sleep(ACCEPT_POLL)
             }
@@ -285,6 +306,24 @@ mod tests {
         assert_eq!(server.password_prompts(), 2);
         assert!(fetch_password(&target, "Verification code: ").is_none());
         assert_eq!(server.other_prompt().as_deref(), Some("Verification code:"));
+    }
+
+    #[test]
+    fn a_silent_local_connection_does_not_delay_the_real_request() {
+        let server = AskpassServer::start(Zeroizing::new("pw".into())).unwrap();
+        let target = server.helper_environment();
+        let (port, _) = target.split_once(':').unwrap();
+        let _stalled =
+            TcpStream::connect((Ipv4Addr::LOCALHOST, port.parse::<u16>().unwrap())).unwrap();
+        std::thread::sleep(Duration::from_millis(100));
+        let started = Instant::now();
+        assert_eq!(
+            fetch_password(&target, "Password: ")
+                .as_deref()
+                .map(String::as_str),
+            Some("pw")
+        );
+        assert!(started.elapsed() < Duration::from_secs(2));
     }
 
     #[test]
