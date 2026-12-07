@@ -145,20 +145,35 @@ fn answer(mut stream: TcpStream, token: &str, state: &Mutex<AskpassState>) {
     }
 }
 
+const OTHER_SECRET_WORDS: &[&str] = &[
+    "passphrase",
+    "passcode",
+    "verification",
+    "code",
+    "token",
+    "otp",
+    "pin",
+];
+
+fn prompt_wording(prompt: &str) -> String {
+    prompt
+        .split_whitespace()
+        .filter(|word| !word.contains('@'))
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_ascii_lowercase()
+}
+
 pub fn classify_prompt(prompt: &str) -> AskpassAnswer {
-    let lower = prompt.to_ascii_lowercase();
-    let asks_for_password = lower.contains("password");
-    let asks_for_more = [
-        "passphrase",
-        "verification",
-        "code",
-        "token",
-        "otp",
-        "(yes/no",
-        "pin",
-    ]
-    .iter()
-    .any(|word| lower.contains(word));
+    let wording = prompt_wording(prompt);
+    let words: Vec<&str> = wording
+        .split(|character: char| !character.is_ascii_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .collect();
+    let asks_for_password = words.contains(&"password");
+    let asks_for_more = wording.contains("(yes/no")
+        || wording.contains("one-time")
+        || words.iter().any(|word| OTHER_SECRET_WORDS.contains(word));
     if asks_for_password && !asks_for_more {
         AskpassAnswer::Password
     } else {
@@ -225,6 +240,13 @@ mod tests {
             "(admin@server) Password: ",
             "Password: ",
             "Password for admin@EXAMPLE.COM: ",
+            "coder@devbox's password: ",
+            "admin@shipping-db's password: ",
+            "root@pinecone's password: ",
+            "(deploy@otp-gateway) Password: ",
+            "ops@barcode's password: ",
+            "ops@token-api's password: ",
+            "(ops@mapping-01) Password: ",
         ] {
             assert_eq!(classify_prompt(prompt), AskpassAnswer::Password, "{prompt}");
         }
@@ -239,6 +261,9 @@ mod tests {
             "Are you sure you want to continue connecting (yes/no/[fingerprint])? ",
             "Enter PIN for authenticator: ",
             "Duo two-factor login",
+            "(admin@server) One-time password: ",
+            "(admin@server) Passcode or password: ",
+            "(admin@server) Password and verification code: ",
         ] {
             assert_eq!(classify_prompt(prompt), AskpassAnswer::Refused, "{prompt}");
         }
