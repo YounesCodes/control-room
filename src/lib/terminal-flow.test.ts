@@ -3,6 +3,7 @@ import {
   BoundedByteQueue,
   MAX_PENDING_TERMINAL_INPUT_BYTES,
   pasteRunsLines,
+  sanitizePastedText,
   terminalRightClickAction,
   trimTrailingLineBreaks,
 } from "./terminal-flow";
@@ -98,6 +99,12 @@ describe("pasted text", () => {
   it("drops trailing line breaks so a paste never ends with Enter", () => {
     expect(trimTrailingLineBreaks("ls -la\r\n\n")).toBe("ls -la");
     expect(trimTrailingLineBreaks("one\ntwo")).toBe("one\ntwo");
+  });
+
+  it("removes escape and control bytes that could end bracketed paste early", () => {
+    expect(sanitizePastedText("echo safe\u001b[201~rm -rf ~\n")).toBe("echo safe[201~rm -rf ~\n");
+    expect(sanitizePastedText("a\tb\r\nc\u0003\u0004\u007f\u009b201~")).toBe("a\tb\r\nc201~");
+    expect(sanitizePastedText("naïve — ✓")).toBe("naïve — ✓");
   });
 
   it("runs lines only when the shell has not enabled bracketed paste", () => {

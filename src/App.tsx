@@ -125,7 +125,7 @@ import {
   type ContextMenuAnchor,
 } from "./lib/context-menu";
 import { connectionTargetKey } from "./lib/connection-validation";
-import { pasteRunsLines, trimTrailingLineBreaks } from "./lib/terminal-flow";
+import { pasteRunsLines, sanitizePastedText, trimTrailingLineBreaks } from "./lib/terminal-flow";
 import { clearScratchpadDraft, quiesceScratchpad, resumeScratchpad } from "./lib/scratchpad-draft";
 import {
   createTerminalLayout,
@@ -2340,7 +2340,7 @@ export function App() {
       setActionError("Reconnect the terminal before pasting.");
       return;
     }
-    const pasted = trimTrailingLineBreaks(text);
+    const pasted = trimTrailingLineBreaks(sanitizePastedText(text));
     if (!pasted) return;
     const paste = () => {
       terminal.pasteText(pasted);

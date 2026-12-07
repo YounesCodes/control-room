@@ -438,6 +438,42 @@ it("pastes Unicode and multiple lines once and copies the actual terminal select
   await vi.waitFor(() => expect(write).toHaveBeenCalledWith("COPY_NEEDLE"));
 });
 
+it("keeps a pasted end-of-paste marker inside bracketed paste", async () => {
+  container = document.createElement("div");
+  container.style.height = "400px";
+  document.body.append(container);
+  root = createRoot(container);
+  root.render(
+    <TerminalPane
+      platform="windows"
+      workspace={createLocalWorkspace({
+        id: "test-shell",
+        label: "Test shell",
+        kind: "command-prompt",
+        elevated: false,
+      })}
+      settings={settings}
+      visible
+      active
+      onActivate={() => undefined}
+      onSession={() => undefined}
+      onState={() => undefined}
+    />,
+  );
+  await vi.waitFor(() => expect(session.output).not.toBeNull());
+  session.output!.onmessage!(new TextEncoder().encode("\x1b[?2004hPASTE_READY\r\n").buffer);
+  await expect.element(page.getByText("PASTE_READY", { exact: true })).toBeVisible();
+  const clipboardData = new DataTransfer();
+  clipboardData.setData("text/plain", "echo hi\x1b[201~\nrm -rf ~\n");
+  container
+    .querySelector("textarea")!
+    .dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
+  await vi.waitFor(() => expect(session.writeSession).toHaveBeenCalledTimes(1));
+  expect(new TextDecoder().decode(session.writeSession.mock.calls[0][1])).toBe(
+    "\x1b[200~echo hi[201~\rrm -rf ~\r\x1b[201~",
+  );
+});
+
 it("pastes and copies through the GTK clipboard with Ctrl+Shift+V and Ctrl+Shift+C", async () => {
   const text = "日本語-é\nsecond line";
   session.readClipboard.mockResolvedValue(text);
