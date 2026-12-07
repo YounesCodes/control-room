@@ -765,6 +765,8 @@ fn detect_terminal_failure(output: &str) -> Option<TerminalFailureHint> {
     }
 }
 
+const SSH_OWN_FAILURE_EXIT_CODE: u32 = 255;
+
 fn classify_session_exit(
     stop_requested: bool,
     process_failure: Option<String>,
@@ -795,7 +797,9 @@ fn classify_session_exit(
         );
     }
     let hint = if connected {
-        hint.filter(|hint| *hint == TerminalFailureHint::ConnectionLost)
+        hint.filter(|hint| {
+            *hint == TerminalFailureHint::ConnectionLost && exit_code == SSH_OWN_FAILURE_EXIT_CODE
+        })
     } else {
         hint
     };

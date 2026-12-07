@@ -537,7 +537,7 @@ fn startup_hints_stop_counting_once_a_session_is_established() {
         false,
         None,
         false,
-        42,
+        255,
         Some(TerminalFailureHint::ConnectionLost),
         true,
     );
@@ -547,6 +547,21 @@ fn startup_hints_stop_counting_once_a_session_is_established() {
             SessionState::Error,
             Some(SessionEndCategory::ConnectionLost)
         )
+    );
+}
+
+#[test]
+fn a_shell_exit_after_a_program_printed_connection_reset_is_a_plain_exit() {
+    let mut detector = TerminalFailureDetector::default();
+    detector.observe(CONNECTED_MARKER.as_bytes());
+    detector.observe(b"curl: (56) Recv failure: Connection reset by peer\r\n");
+    let (state, category, reason) =
+        classify_session_exit(false, None, false, 1, detector.hint, detector.established());
+    assert_eq!(state, SessionState::Disconnected);
+    assert_eq!(category, Some(SessionEndCategory::RemoteExit));
+    assert_eq!(
+        reason.as_deref(),
+        Some("The remote shell exited with code 1.")
     );
 }
 
