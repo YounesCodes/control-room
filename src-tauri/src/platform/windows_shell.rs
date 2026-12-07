@@ -117,6 +117,45 @@ pub(super) fn input_after_resize(kind: LocalShellKind) -> Option<&'static [u8]> 
     (kind == LocalShellKind::GitBash).then_some(SHIFT_RELEASE_WIN32_INPUT)
 }
 
+const FIRST_WINDOWS_11_BUILD: u32 = 22_000;
+
+fn needs_bundled_conpty(windows_build: Option<u32>) -> bool {
+    windows_build.is_some_and(|build| build < FIRST_WINDOWS_11_BUILD)
+}
+
+fn bundled_conpty_path(resource_directory: &Path) -> PathBuf {
+    resource_directory.join("conpty").join("conpty.dll")
+}
+
+fn windows_build() -> Option<u32> {
+    read_registry_string(
+        windows_sys::Win32::System::Registry::HKEY_LOCAL_MACHINE,
+        Some("SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion"),
+        "CurrentBuildNumber",
+    )?
+    .parse()
+    .ok()
+}
+
+/// Loads the ConPTY that ships with Control Room when Windows is older than
+/// Windows 11, whose own ConPTY drops bracketed-paste markers. `portable-pty`
+/// loads `conpty.dll` by name, so it then uses this copy. Windows 11 keeps its
+/// own ConPTY, where Git Bash also keeps the first key typed after a resize.
+pub fn load_bundled_conpty_before_windows_11(resource_directory: &Path) -> bool {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::System::LibraryLoader::LoadLibraryW;
+
+    if !needs_bundled_conpty(windows_build()) {
+        return false;
+    }
+    let path = bundled_conpty_path(resource_directory)
+        .as_os_str()
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect::<Vec<_>>();
+    !unsafe { LoadLibraryW(path.as_ptr()) }.is_null()
+}
+
 pub(super) fn configure_terminal_environment(command: &mut CommandBuilder, kind: LocalShellKind) {
     if let Some(terminal) = terminal_type(kind) {
         command.env("TERM", terminal);
@@ -967,6 +1006,28 @@ mod tests {
         ] {
             assert_eq!(input_after_resize(kind), None);
         }
+    }
+
+    #[test]
+    fn only_windows_before_windows_11_loads_the_bundled_conpty() {
+        assert!(needs_bundled_conpty(Some(19_045)));
+        assert!(needs_bundled_conpty(Some(17_763)));
+        assert!(!needs_bundled_conpty(Some(22_000)));
+        assert!(!needs_bundled_conpty(Some(26_100)));
+        assert!(!needs_bundled_conpty(None));
+    }
+
+    #[test]
+    fn the_bundled_conpty_stays_out_of_the_dll_search_path() {
+        assert_eq!(
+            bundled_conpty_path(Path::new(r"C:\Apps\Control Room")),
+            Path::new(r"C:\Apps\Control Room\conpty\conpty.dll")
+        );
+    }
+
+    #[test]
+    fn this_machine_reports_its_windows_build() {
+        assert!(windows_build().is_some_and(|build| build >= 10_240));
     }
 
     #[test]

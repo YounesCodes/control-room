@@ -9,21 +9,21 @@ const tauri = path.join(root, "src-tauri");
 
 const microsoftConptyPackage = {
   "vendor/conpty/conpty.dll": {
-    installedAs: "conpty.dll",
+    installedAs: "conpty/conpty.dll",
     sha256: "e971856f89748dc3b458125e9afdd79b5e9574a7c937676116d3cbbd3b71f492",
   },
   "vendor/conpty/x64/OpenConsole.exe": {
-    installedAs: "x64/OpenConsole.exe",
+    installedAs: "conpty/x64/OpenConsole.exe",
     sha256: "b17e48b07ef153b420f0a6e178bacd31fb4c3390e21ae746586213fc0719a775",
   },
 };
 
 describe("bundled Windows ConPTY", () => {
-  it("installs conpty.dll beside the app and OpenConsole.exe in its x64 folder", async () => {
+  it("installs conpty.dll in its own folder, outside the app's DLL search path, with OpenConsole.exe in its x64 folder", async () => {
     const config = JSON.parse(await readFile(path.join(tauri, "tauri.windows.conf.json"), "utf-8"));
     for (const [source, { installedAs }] of Object.entries(microsoftConptyPackage))
       expect(config.bundle.resources[source]).toBe(installedAs);
-    expect(Object.values(config.bundle.resources)).toContain("x64/ConPTY-LICENSE.txt");
+    expect(Object.values(config.bundle.resources)).toContain("conpty/x64/ConPTY-LICENSE.txt");
   });
 
   it("ships the unmodified files from Microsoft.Windows.Console.ConPTY 1.25.261109001", async () => {
