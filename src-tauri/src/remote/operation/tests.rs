@@ -389,3 +389,14 @@ fn a_connection_cannot_exceed_its_operation_limit_across_a_map_eviction() {
          cap is {MAX_STRUCTURED_OPERATIONS_PER_CONNECTION}"
     );
 }
+
+#[test]
+fn a_rejected_sudo_password_is_a_permission_failure() {
+    assert_eq!(
+        classify_failure(
+            1,
+            b"[control-room-sudo]Sorry, try again.\n[control-room-sudo]\nsudo: 1 incorrect password attempt",
+        ),
+        SUDO_PASSWORD_REJECTED
+    );
+}
