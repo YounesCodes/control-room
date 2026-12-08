@@ -44,22 +44,26 @@ function posixRemoval(blob: string) {
   return `f="$HOME/.ssh/authorized_keys"; [ -f "$f" ] || exit 0; { grep -vF '${blob}' "$f" || true; } > "$f.cr-tmp" && chmod 600 "$f.cr-tmp" && mv "$f.cr-tmp" "$f"`;
 }
 
-function removeKeyFromHost(keyFile: string, publicKey: string, windowsHost: boolean) {
-  const blob = publicKey.trim().split(/\s+/)[1];
-  execFileSync(
+function runOnHost(keyFile: string, command: string) {
+  return execFileSync(
     sshTool("ssh"),
-    [
-      "-i",
-      keyFile,
-      "-o",
-      "BatchMode=yes",
-      "-p",
-      port,
-      `${user}@${host}`,
-      windowsHost ? windowsRemoval(blob) : posixRemoval(blob),
-    ],
+    ["-i", keyFile, "-o", "BatchMode=yes", "-p", port, `${user}@${host}`, command],
     { stdio: "pipe", timeout: 60_000 },
-  );
+  ).toString();
+}
+
+function hostIsPosix(keyFile: string) {
+  try {
+    return /^(Linux|Darwin)/.test(runOnHost(keyFile, "uname -s"));
+  } catch {
+    return false;
+  }
+}
+
+function removeKeyFromHost(keyFile: string, publicKey: string) {
+  const blob = publicKey.trim().split(/\s+/)[1];
+  const posixHost = hostIsPosix(keyFile);
+  runOnHost(keyFile, posixHost ? posixRemoval(blob) : windowsRemoval(blob));
 }
 
 async function addHost(keyFile: string | null) {
@@ -151,8 +155,9 @@ async function keyChoices(connectionId: string) {
 }
 
 async function readHostAfterSetUp(connectionId: string) {
-  const connect = $("[role=dialog]").$("button=Connect");
-  if (await connect.isExisting()) {
+  const dialog = $("[role=dialog]");
+  const connect = dialog.$("button=Connect");
+  if ((await dialog.isExisting()) && (await connect.isExisting())) {
     await $("[role=dialog] input[name='remote-shell']:checked").waitForExist({
       timeout: 60_000,
     });
@@ -175,7 +180,6 @@ async function readHostAfterSetUp(connectionId: string) {
   const osId = (capabilities as HostCapabilities | null)?.osId;
   await feature(osId === "windows" ? "Ports" : "Systemd");
   await expect($("h3=Key sign-in is not set up")).not.toBeDisplayed();
-  return osId === "windows";
 }
 
 function agentHolds(publicKey: string) {
@@ -216,7 +220,6 @@ function forgetAgentKey(keyFile: string) {
       );
     let installedKey: string | null = null;
     let installedPublicKey = "";
-    let windowsHost = true;
     try {
       trustHostKey();
       const saved = await addHost(createKey ? null : keyFile);
@@ -250,11 +253,11 @@ function forgetAgentKey(keyFile: string) {
       if (expectedHostFile) expect(summary).toContain(expectedHostFile);
       installedPublicKey = readFileSync(`${installedKey}.pub`, "utf8");
       await $("[role=dialog]").$("button=Done").click();
-      windowsHost = await readHostAfterSetUp(saved.id);
+      await readHostAfterSetUp(saved.id);
     } finally {
       if (installedKey && installedPublicKey)
         try {
-          removeKeyFromHost(installedKey, installedPublicKey, windowsHost);
+          removeKeyFromHost(installedKey, installedPublicKey);
         } catch (error) {
           console.error("Could not remove the test key from the host", error);
         }
@@ -274,7 +277,6 @@ function forgetAgentKey(keyFile: string) {
     );
     const publicKey = readFileSync(`${keyFile}.pub`, "utf8");
     let installed = false;
-    let windowsHost = true;
     try {
       trustHostKey();
       const saved = await addHost(keyFile);
@@ -324,11 +326,11 @@ function forgetAgentKey(keyFile: string) {
       );
       expect(updated?.identityFile).toBe(keyFile);
       await $("[role=dialog]").$("button=Done").click();
-      windowsHost = await readHostAfterSetUp(saved.id);
+      await readHostAfterSetUp(saved.id);
     } finally {
       if (installed)
         try {
-          removeKeyFromHost(keyFile, publicKey, windowsHost);
+          removeKeyFromHost(keyFile, publicKey);
         } catch (error) {
           console.error("Could not remove the test key from the host", error);
         }
