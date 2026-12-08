@@ -35,7 +35,7 @@ When a host asks for a password, those views show **Key sign-in is not set up** 
 
 The password is sent to OpenSSH for that one sign-in and is never saved or put on a command line. A key with a passphrase must be loaded in your SSH agent first. If the check fails after the key was added, the host may read keys from a different file; look for `AuthorizedKeysFile` in its `sshd_config`.
 
-On Linux and macOS, the inspection views reuse one SSH connection per target and keep it open for a minute after their last call. Terminals always open their own connection. For inspection calls, this replaces any `ControlMaster`, `ControlPath` or `ControlPersist` setting in your SSH config. Windows opens a new connection for each call.
+On Linux and macOS, the inspection views reuse one SSH connection per target and keep it open for a minute after their last call. Terminals always open their own connection, and so do the scripts Control Room sends to Windows hosts, such as shell detection. For inspection calls, this replaces any `ControlMaster`, `ControlPath` or `ControlPersist` setting in your SSH config. Windows opens a new connection for each call.
 
 Changing a connection's destination, username, port, or key clears its cached host facts and inspection results. Open terminals keep their existing sessions until you reconnect. A remote shell selected for the previous target is cleared.
 
