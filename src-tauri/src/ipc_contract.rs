@@ -86,6 +86,9 @@ fn declarations(config: &Config) -> Vec<String> {
         FontCatalog::decl(config),
         FontProgress::decl(config),
         crate::key_sign_in::KeySignInSetup::decl(config),
+        crate::key_sign_in::keys::KeyAgentStatus::decl(config),
+        crate::key_sign_in::keys::KeySignInKey::decl(config),
+        crate::key_sign_in::KeySignInKeys::decl(config),
         crate::ssh_security::FindingStatus::decl(config),
         crate::ssh_security::SshConfigSource::decl(config),
         crate::ssh_security::SshFinding::decl(config),
@@ -177,10 +180,26 @@ fn render() -> String {
     for (name, value) in constants {
         output.push_str(&format!("export const {name} = {value};\n"));
     }
-    output.push_str(&format!(
-        "export const KEY_SIGN_IN_REQUIRED = {};\n",
-        serde_json::to_string(crate::key_sign_in::KEY_SIGN_IN_REQUIRED).expect("a string")
-    ));
+    for (name, value) in [
+        (
+            "KEY_SIGN_IN_REQUIRED",
+            crate::key_sign_in::KEY_SIGN_IN_REQUIRED,
+        ),
+        (
+            "KEY_PASSPHRASE_WRONG",
+            crate::key_sign_in::keys::KEY_PASSPHRASE_WRONG,
+        ),
+        ("NEW_KEY_ID", crate::key_sign_in::NEW_KEY_ID),
+        (
+            "WINDOWS_AGENT_ENABLE_COMMAND",
+            crate::key_sign_in::keys::WINDOWS_AGENT_ENABLE_COMMAND,
+        ),
+    ] {
+        output.push_str(&format!(
+            "export const {name} = {};\n",
+            serde_json::to_string(value).expect("a string")
+        ));
+    }
     output
 }
 

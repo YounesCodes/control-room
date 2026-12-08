@@ -192,6 +192,7 @@ pub fn run() {
             commands::list_containers,
             commands::list_ports,
             commands::inspect_firewall,
+            commands::list_key_sign_in_keys,
             commands::set_up_key_sign_in,
             commands::inspect_ssh_security,
             commands::inspect_connections,

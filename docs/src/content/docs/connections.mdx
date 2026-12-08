@@ -27,13 +27,28 @@ The terminal accepts a normal SSH password prompt. The host views, shell detecti
 
 When a host asks for a password, those views show **Key sign-in is not set up** with a **Set up key sign-in** button. The shell picker shows the same button, and a terminal that signed in with a password shows a notice with it. On the first connection to a Windows host that asks for a password, sign in to the terminal; when that first terminal ends, the shell picker opens with **Set up key sign-in**.
 
-**Set up key sign-in** asks for the account password once and then:
+**Set up key sign-in** asks which key to use and for the account password once.
 
-1. Picks a key. It uses the connection's private key, or the first key from your SSH config that opens without a passphrase or is loaded in your SSH agent. If there is none, it creates an ed25519 key without a passphrase at `~/.ssh/id_ed25519`, or at `~/.ssh/control_room_ed25519` when `id_ed25519` already exists and cannot be used. A new `control_room_ed25519` key is saved as the connection's private key.
+The **Key** list shows each key once, with its file name, type, and the start of its fingerprint. It includes the connection's private key, private keys in `~/.ssh` that have a matching `.pub` file, keys named in your SSH config, and keys loaded in your SSH agent. **Create a new key** makes an ed25519 key without a passphrase at `~/.ssh/id_ed25519`, or at `~/.ssh/control_room_ed25519` when `id_ed25519` already exists. The list starts on the connection's key, or the first key from your SSH config that opens without a passphrase. If there is none, it starts on **Create a new key**.
+
+Then Control Room:
+
+1. Loads a key with a passphrase into your SSH agent with `ssh-add` (see below).
 2. Adds the public key to the host. On Linux and macOS this is `~/.ssh/authorized_keys`, with the folder set to `700` and the file to `600`. On Windows, an administrator account uses `C:\ProgramData\ssh\administrators_authorized_keys`, limited to Administrators and SYSTEM, unless the host's `sshd_config` turns that file off. Other Windows accounts use `%USERPROFILE%\.ssh\authorized_keys`, limited to that account, Administrators, and SYSTEM. A key that is already listed is not added again.
-3. Signs in with the key to check it works, then reloads the host's details.
+3. Saves the chosen key as the connection's private key. A key that is only in your SSH agent has no file to save.
+4. Signs in with the key in the background to check it works, then reloads the host's details.
 
-The password is sent to OpenSSH for that one sign-in and is never saved or put on a command line. A key with a passphrase must be loaded in your SSH agent first. If the check fails after the key was added, the host may read keys from a different file; look for `AuthorizedKeysFile` in its `sshd_config`.
+The password is sent to OpenSSH for that one sign-in and is never saved or put on a command line. If the check fails after the key was added, the host may read keys from a different file; look for `AuthorizedKeysFile` in its `sshd_config`.
+
+### Keys with a passphrase
+
+Background reads cannot type a passphrase, so they can use a key with a passphrase only while your SSH agent holds it. When you choose such a key and the agent does not hold it yet, a **Passphrase** field appears. Control Room uses the passphrase only to load the key into the agent, and to read the public key when there is no `.pub` file. It is never saved, logged, or put on a command line. On macOS, `ssh-add` also stores it in your keychain so the agent can load the key again after a restart. If the passphrase is wrong, nothing is sent to the host and you can type it again.
+
+If Control Room cannot reach an SSH agent, it says so and does not set up a key that the background reads could not use. Choose a key without a passphrase, or start the agent and select **Check again**:
+
+- **Windows**: the OpenSSH Authentication Agent service is turned off by default. An administrator can turn it on in PowerShell with `Set-Service ssh-agent -StartupType Automatic; Start-Service ssh-agent`.
+- **Linux**: Control Room uses the agent named by `SSH_AUTH_SOCK`. Most desktops start one. If yours does not, start `ssh-agent` for your desktop session, then reopen Control Room.
+- **macOS**: the system starts an agent for each user.
 
 On Linux and macOS, the inspection views reuse one SSH connection per target and keep it open for a minute after their last call. Terminals always open their own connection, and so do the scripts Control Room sends to Windows hosts, such as shell detection. For inspection calls, this replaces any `ControlMaster`, `ControlPath` or `ControlPersist` setting in your SSH config. Windows opens a new connection for each call.
 
