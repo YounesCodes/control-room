@@ -20,9 +20,16 @@ const HELPER_TIMEOUT: Duration = Duration::from_secs(10);
 const ACCEPT_POLL: Duration = Duration::from_millis(20);
 const MAX_OPEN_REQUESTS: usize = 8;
 
-/// Answers OpenSSH's askpass requests with one password typed a moment ago.
-/// It answers only a password prompt, only once, and only to a caller that
-/// presents the random token, then forgets the password when dropped.
+/// Which prompt an [`AskpassServer`] answers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AskpassSecret {
+    Password,
+    Passphrase,
+}
+
+/// Answers OpenSSH's askpass requests with one secret typed a moment ago.
+/// It answers only the matching prompt, only once, and only to a caller that
+/// presents the random token, then forgets the secret when dropped.
 pub struct AskpassServer {
     port: u16,
     token: String,
@@ -33,19 +40,24 @@ pub struct AskpassServer {
 
 #[derive(Default)]
 struct AskpassState {
-    password: Option<Zeroizing<String>>,
-    password_prompts: usize,
+    secret: Option<Zeroizing<String>>,
+    kind: Option<AskpassSecret>,
+    secret_prompts: usize,
     other_prompt: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AskpassAnswer {
-    Password,
+    Secret,
     Refused,
 }
 
 impl AskpassServer {
     pub fn start(password: Zeroizing<String>) -> Result<Self, String> {
+        Self::start_for(password, AskpassSecret::Password)
+    }
+
+    pub fn start_for(secret: Zeroizing<String>, kind: AskpassSecret) -> Result<Self, String> {
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
             .map_err(|error| format!("Could not prepare the password prompt: {error}"))?;
         listener
@@ -61,7 +73,8 @@ impl AskpassServer {
             uuid::Uuid::new_v4().simple()
         );
         let state = Arc::new(Mutex::new(AskpassState {
-            password: Some(password),
+            secret: Some(secret),
+            kind: Some(kind),
             ..Default::default()
         }));
         let stop = Arc::new(AtomicBool::new(false));
@@ -84,8 +97,8 @@ impl AskpassServer {
         format!("{}:{}", self.port, self.token)
     }
 
-    pub fn password_prompts(&self) -> usize {
-        self.state.lock().password_prompts
+    pub fn secret_prompts(&self) -> usize {
+        self.state.lock().secret_prompts
     }
 
     pub fn other_prompt(&self) -> Option<String> {
@@ -99,7 +112,7 @@ impl Drop for AskpassServer {
         if let Some(worker) = self.worker.take() {
             let _ = worker.join();
         }
-        self.state.lock().password = None;
+        self.state.lock().secret = None;
     }
 }
 
@@ -152,14 +165,15 @@ fn answer(mut stream: TcpStream, token: &str, state: &Mutex<AskpassState>) {
         return;
     }
     let mut state = state.lock();
-    match classify_prompt(prompt) {
-        AskpassAnswer::Password if state.password_prompts == 0 => {
-            state.password_prompts += 1;
-            if let Some(password) = &state.password {
-                let _ = stream.write_all(password.as_bytes());
+    let kind = state.kind.unwrap_or(AskpassSecret::Password);
+    match classify_prompt_for(kind, prompt) {
+        AskpassAnswer::Secret if state.secret_prompts == 0 => {
+            state.secret_prompts += 1;
+            if let Some(secret) = &state.secret {
+                let _ = stream.write_all(secret.as_bytes());
             }
         }
-        AskpassAnswer::Password => state.password_prompts += 1,
+        AskpassAnswer::Secret => state.secret_prompts += 1,
         AskpassAnswer::Refused => {
             state.other_prompt = Some(prompt.trim().chars().take(160).collect());
         }
@@ -186,6 +200,35 @@ fn prompt_wording(prompt: &str) -> String {
 }
 
 pub fn classify_prompt(prompt: &str) -> AskpassAnswer {
+    classify_prompt_for(AskpassSecret::Password, prompt)
+}
+
+pub fn classify_prompt_for(kind: AskpassSecret, prompt: &str) -> AskpassAnswer {
+    match kind {
+        AskpassSecret::Password => classify_password_prompt(prompt),
+        AskpassSecret::Passphrase => classify_passphrase_prompt(prompt),
+    }
+}
+
+fn classify_passphrase_prompt(prompt: &str) -> AskpassAnswer {
+    let wording = prompt_wording(prompt);
+    let words: Vec<&str> = wording
+        .split(|character: char| !character.is_ascii_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .collect();
+    let asks_for_passphrase = words.contains(&"passphrase");
+    let asks_for_more = wording.contains("(yes/no")
+        || words.iter().any(|word| {
+            *word != "passphrase" && (OTHER_SECRET_WORDS.contains(word) || *word == "new")
+        });
+    if asks_for_passphrase && !asks_for_more {
+        AskpassAnswer::Secret
+    } else {
+        AskpassAnswer::Refused
+    }
+}
+
+fn classify_password_prompt(prompt: &str) -> AskpassAnswer {
     let wording = prompt_wording(prompt);
     let words: Vec<&str> = wording
         .split(|character: char| !character.is_ascii_alphanumeric())
@@ -196,7 +239,7 @@ pub fn classify_prompt(prompt: &str) -> AskpassAnswer {
         || wording.contains("one-time")
         || words.iter().any(|word| OTHER_SECRET_WORDS.contains(word));
     if asks_for_password && !asks_for_more {
-        AskpassAnswer::Password
+        AskpassAnswer::Secret
     } else {
         AskpassAnswer::Refused
     }
@@ -269,7 +312,7 @@ mod tests {
             "ops@token-api's password: ",
             "(ops@mapping-01) Password: ",
         ] {
-            assert_eq!(classify_prompt(prompt), AskpassAnswer::Password, "{prompt}");
+            assert_eq!(classify_prompt(prompt), AskpassAnswer::Secret, "{prompt}");
         }
     }
 
@@ -291,6 +334,51 @@ mod tests {
     }
 
     #[test]
+    fn a_passphrase_server_answers_only_key_passphrase_prompts() {
+        for prompt in [
+            "Enter passphrase for /home/ana/.ssh/id_ed25519: ",
+            "Enter passphrase for key '/home/ana/.ssh/id_rsa': ",
+            "Enter passphrase: ",
+            "Enter passphrase for \"C:\\Users\\ana\\.ssh\\id_ed25519\": ",
+            "Bad passphrase, try again for /home/ana/.ssh/id_ed25519: ",
+        ] {
+            assert_eq!(
+                classify_prompt_for(AskpassSecret::Passphrase, prompt),
+                AskpassAnswer::Secret,
+                "{prompt}"
+            );
+        }
+        for prompt in [
+            "admin@server's password: ",
+            "Enter new passphrase (empty for no passphrase): ",
+            "Enter PIN for ED25519-SK key /home/ana/.ssh/id_ed25519_sk: ",
+            "Are you sure you want to continue connecting (yes/no/[fingerprint])? ",
+            "Verification code: ",
+        ] {
+            assert_eq!(
+                classify_prompt_for(AskpassSecret::Passphrase, prompt),
+                AskpassAnswer::Refused,
+                "{prompt}"
+            );
+        }
+        let server = AskpassServer::start_for(
+            Zeroizing::new("key words".into()),
+            AskpassSecret::Passphrase,
+        )
+        .unwrap();
+        let target = server.helper_environment();
+        assert!(fetch_password(&target, "admin@server's password: ").is_none());
+        assert_eq!(
+            fetch_password(&target, "Enter passphrase for /k: ")
+                .as_deref()
+                .map(String::as_str),
+            Some("key words")
+        );
+        assert!(fetch_password(&target, "Bad passphrase, try again for /k: ").is_none());
+        assert_eq!(server.secret_prompts(), 2);
+    }
+
+    #[test]
     fn the_password_is_given_once_and_only_with_the_token() {
         let server = AskpassServer::start(Zeroizing::new("s3cret word".into())).unwrap();
         let target = server.helper_environment();
@@ -303,7 +391,7 @@ mod tests {
             Some("s3cret word")
         );
         assert!(fetch_password(&target, "admin@server's password: ").is_none());
-        assert_eq!(server.password_prompts(), 2);
+        assert_eq!(server.secret_prompts(), 2);
         assert!(fetch_password(&target, "Verification code: ").is_none());
         assert_eq!(server.other_prompt().as_deref(), Some("Verification code:"));
     }

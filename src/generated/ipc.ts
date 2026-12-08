@@ -490,6 +490,25 @@ export type KeySignInSetup = {
   connection: SavedConnection;
 };
 
+export type KeyAgentStatus = "available" | "unavailable" | "windowsServiceOff";
+
+export type KeySignInKey = {
+  id: string;
+  fileName: string;
+  path: string | null;
+  keyType: string | null;
+  fingerprint: string | null;
+  hasPassphrase: boolean;
+  inAgent: boolean;
+};
+
+export type KeySignInKeys = {
+  keys: Array<KeySignInKey>;
+  defaultKeyId: string;
+  newKeyPath: string;
+  agent: KeyAgentStatus;
+};
+
 export type FindingStatus = "pass" | "notice" | "warning" | "risk" | "unknown";
 
 export type SshConfigSource = "sshd" | "files";
@@ -525,3 +544,6 @@ export const MAX_HISTORY_CWD_BYTES = 32767;
 export const REMOTE_COMMAND_TIMEOUT_SECONDS = 20;
 export const REMOTE_QUEUE_WAIT_SECONDS = 4;
 export const KEY_SIGN_IN_REQUIRED = "Key sign-in is not set up for this host. It asked for a password, which background reads cannot type.";
+export const KEY_PASSPHRASE_WRONG = "The passphrase is not right for this key.";
+export const NEW_KEY_ID = "new";
+export const WINDOWS_AGENT_ENABLE_COMMAND = "Set-Service ssh-agent -StartupType Automatic; Start-Service ssh-agent";

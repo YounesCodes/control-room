@@ -1033,7 +1033,14 @@
         },
         {
           "scenario": "dialogs",
-          "states": ["key-sign-in-picker", "key-sign-in-form"]
+          "states": [
+            "key-sign-in-picker",
+            "key-sign-in-form",
+            "key-sign-in-no-keys",
+            "key-sign-in-passphrase",
+            "key-sign-in-agent-off",
+            "key-sign-in-wrong-passphrase"
+          ]
         },
         {
           "scenario": "terminal",

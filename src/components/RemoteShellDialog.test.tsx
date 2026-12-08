@@ -6,8 +6,9 @@ import type { SavedConnection } from "../types";
 
 const discoverRemoteShells = vi.hoisted(() => vi.fn());
 const setUpKeySignIn = vi.hoisted(() => vi.fn());
+const listKeySignInKeys = vi.hoisted(() => vi.fn());
 vi.mock("../lib/api", () => ({
-  api: { discoverRemoteShells, setUpKeySignIn },
+  api: { discoverRemoteShells, setUpKeySignIn, listKeySignInKeys },
   errorMessage: String,
 }));
 import { KEY_SIGN_IN_REQUIRED } from "../lib/key-sign-in";
@@ -19,6 +20,12 @@ const shells = [
   { id: "wsl:Ubuntu", label: "WSL: Ubuntu" },
 ];
 beforeEach(() => {
+  listKeySignInKeys.mockReset().mockResolvedValue({
+    keys: [],
+    defaultKeyId: "new",
+    newKeyPath: "C:\\Users\\ana\\.ssh\\id_ed25519",
+    agent: "windowsServiceOff",
+  });
   discoverRemoteShells.mockReset().mockResolvedValue({
     platform: "windows",
     shells,
@@ -55,10 +62,11 @@ describe("remote shell selection", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Set up key sign-in" }));
     expect(screen.getByRole("dialog", { name: "Set up key sign-in" })).toBeTruthy();
+    await screen.findByRole("option", { name: "Create a new key" });
     await userEvent.type(screen.getByLabelText(/^Password/), "hunter2");
     await userEvent.click(screen.getByRole("button", { name: "Set up key sign-in" }));
 
-    expect(setUpKeySignIn).toHaveBeenCalledWith("host-id", "hunter2");
+    expect(setUpKeySignIn).toHaveBeenCalledWith("host-id", "hunter2", "new", null);
     expect((await screen.findByRole("status")).textContent).toContain("Key sign-in works");
     expect(onKeySignIn).toHaveBeenCalledWith(setup);
     expect(discoverRemoteShells).toHaveBeenLastCalledWith("host-id", true);
@@ -71,6 +79,7 @@ describe("remote shell selection", () => {
     setUpKeySignIn.mockReset().mockRejectedValue("The host did not accept the password.");
     render(<RemoteShellDialog connection={connection} onClose={vi.fn()} onSelect={vi.fn()} />);
     await userEvent.click(await screen.findByRole("button", { name: "Set up key sign-in" }));
+    await screen.findByRole("option", { name: "Create a new key" });
     const password = screen.getByLabelText(/^Password/);
     await userEvent.type(password, "wrong");
     await userEvent.click(screen.getByRole("button", { name: "Set up key sign-in" }));
