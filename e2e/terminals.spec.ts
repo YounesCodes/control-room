@@ -2,6 +2,7 @@ import { isMac, isWindows, localShellLabel } from "./platform";
 import "./isolation";
 import { $, $$, browser, expect } from "@wdio/globals";
 import {
+  openAllTerminals,
   openSplitMenu,
   closeWorkspace,
   ipc,
@@ -62,8 +63,7 @@ describe("Native PTY and Workspace lifecycle", () => {
     }
     await $("aria/Focus terminal").click();
     const sessions = (await runtime()).sessionIds;
-    await $('button[aria-label="All terminals"]').click();
-    await $("[role=menu]").$("button*=Shell 1").click();
+    await (await openAllTerminals()).$("button*=Shell 1").click();
     await expectNativeText(await $(".session-tab-wrap.active .session-tab-label"), "Shell 1");
     await terminalCommand("echo OVERFLOW_FIRST", "OVERFLOW_FIRST");
     await browser.execute(() =>
@@ -71,11 +71,11 @@ describe("Native PTY and Workspace lifecycle", () => {
         .querySelector(".session-tab-list")!
         .dispatchEvent(new WheelEvent("wheel", { deltaY: 400, bubbles: true })),
     );
-    await $('button[aria-label="All terminals"]').click();
+    await openAllTerminals();
     await pressBoundaryKey("Home");
     await activateFocusedButton();
     await expectNativeText(await $(".session-tab-wrap.active .session-tab-label"), "Shell 1");
-    await $('button[aria-label="All terminals"]').click();
+    await openAllTerminals();
     await pressBoundaryKey("End");
     await pressBoundaryKey("ArrowUp");
     await activateFocusedButton();
@@ -370,11 +370,11 @@ describe("Native PTY and Workspace lifecycle", () => {
     const sessions = (await runtime()).sessionIds;
     const picker = $('button[aria-label="All terminals"]');
     const action = $('[role="menuitem"]=Close all terminals');
-    await picker.click();
+    await openAllTerminals();
     await action.click();
     await $("[role=dialog]").$("button=Cancel").click();
     expect((await runtime()).sessionIds).toEqual(sessions);
-    await picker.click();
+    await openAllTerminals();
     await action.click();
     await $("[role=dialog]").$("button=Close all terminals").click();
     await browser.waitUntil(async () => (await runtime()).sessionIds.length === 0);

@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:desktop": "node scripts/dev-desktop.mjs",
     "build": "tsc -b && vite build",
     "build:e2e": "tsc -b && vite build --mode e2e",
     "test": "vitest run",
@@ -23,6 +24,8 @@
     "install:local-lab-hooks": "node scripts/install-local-lab-hooks.mjs",
     "install:dev-hooks": "node scripts/install-local-lab-hooks.mjs",
     "check:staged": "node scripts/check-staged.mjs",
+    "check:changed": "node scripts/check-changed.mjs",
+    "clean:branches": "node scripts/clean-branches.mjs",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
