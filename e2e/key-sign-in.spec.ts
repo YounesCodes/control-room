@@ -132,7 +132,7 @@ async function openKeySignIn() {
     },
     { timeout: 90_000, timeoutMsg: "Control Room did not offer key sign-in" },
   );
-  await $("[role=dialog] .key-sign-in input[type=password]").waitForDisplayed();
+  await $("[role=dialog] .key-sign-in input[name=host-password]").waitForDisplayed();
 }
 
 async function submitPassword(value: string, passphrase?: string) {
