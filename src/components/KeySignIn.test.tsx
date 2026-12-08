@@ -138,6 +138,29 @@ describe("key sign-in", () => {
     expect(onSuccess).toHaveBeenCalledWith(setup);
   });
 
+  it("creates a new key without asking about ssh-agent when the user has no keys", async () => {
+    listKeySignInKeys.mockResolvedValue(
+      listing({
+        keys: [],
+        defaultKeyId: "new",
+        newKeyPath: "/home/ana/.ssh/id_ed25519",
+        agent: "unavailable",
+      }),
+    );
+    renderForm();
+    await screen.findByRole("option", { name: "Create a new key" });
+    expect(Array.from(keySelect().options, (option) => option.textContent)).toEqual([
+      "Create a new key",
+    ]);
+    expect(keySelect().value).toBe("new");
+    expect(screen.getByText("Creates /home/ana/.ssh/id_ed25519")).toBeTruthy();
+    expect(passphraseField()).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    await userEvent.type(passwordField(), "host password");
+    await userEvent.click(submitButton());
+    expect(setUpKeySignIn).toHaveBeenCalledWith("web", "host password", "new", null);
+  });
+
   it("starts in the passphrase field when the default key needs one", async () => {
     listKeySignInKeys.mockResolvedValue(listing({ defaultKeyId: lockedKey.id }));
     renderForm();

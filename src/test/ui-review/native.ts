@@ -10,7 +10,7 @@ import {
 } from "../app-fixtures";
 import { sshSecurityReport } from "../security-fixtures";
 import { systemdInspection } from "../systemd-fixtures";
-import { KEY_PASSPHRASE_WRONG, KEY_SIGN_IN_REQUIRED } from "../../generated/ipc";
+import { KEY_PASSPHRASE_WRONG, KEY_SIGN_IN_REQUIRED, NEW_KEY_ID } from "../../generated/ipc";
 import type { PersistedWorkspaceState } from "../../types";
 import registry from "./scenarios.json";
 
@@ -508,12 +508,20 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
       result = historyEntries;
       break;
     case "list_key_sign_in_keys":
-      result = {
-        keys: fixtureKeys,
-        defaultKeyId: fixtureKeys[lockedKeyState ? 1 : 0].id,
-        newKeyPath: "C:\\Users\\fixture\\.ssh\\control_room_ed25519",
-        agent: state === "key-sign-in-agent-off" ? "windowsServiceOff" : "available",
-      };
+      result =
+        state === "key-sign-in-no-keys"
+          ? {
+              keys: [],
+              defaultKeyId: NEW_KEY_ID,
+              newKeyPath: "C:\\Users\\fixture\\.ssh\\id_ed25519",
+              agent: "windowsServiceOff",
+            }
+          : {
+              keys: fixtureKeys,
+              defaultKeyId: fixtureKeys[lockedKeyState ? 1 : 0].id,
+              newKeyPath: "C:\\Users\\fixture\\.ssh\\control_room_ed25519",
+              agent: state === "key-sign-in-agent-off" ? "windowsServiceOff" : "available",
+            };
       break;
     case "set_up_key_sign_in":
       if (state === "key-sign-in-wrong-passphrase") throw KEY_PASSPHRASE_WRONG;

@@ -509,6 +509,29 @@ fn a_new_key_never_reuses_a_taken_name() {
 }
 
 #[test]
+fn a_user_without_any_key_is_offered_only_a_new_default_key() {
+    let home = tempfile::tempdir().unwrap();
+    let folder = home.path().join(".ssh");
+    let candidates = candidate_paths(
+        None,
+        &[],
+        &key_files_in(&folder),
+        &folder.join("control_room_ed25519"),
+    );
+    let files = candidates
+        .into_iter()
+        .filter_map(|path| inspect_file(Path::new("ssh-keygen"), &path).map(|file| (path, file)))
+        .collect();
+    let found = merge_keys(files, Vec::new());
+    assert!(found.is_empty());
+    assert_eq!(default_key_id(&found, None, &[], &folder), NEW_KEY_ID);
+    assert_eq!(
+        new_key_path(&folder, |path| path.exists()),
+        folder.join("id_ed25519")
+    );
+}
+
+#[test]
 fn the_default_key_is_the_one_setup_picked_before_the_key_list() {
     let folder = Path::new("/home/ana/.ssh");
     let found = merge_keys(

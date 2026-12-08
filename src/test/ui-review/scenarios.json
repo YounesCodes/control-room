@@ -322,6 +322,7 @@
         "mac-shell-picker",
         "key-sign-in-picker",
         "key-sign-in-form",
+        "key-sign-in-no-keys",
         "key-sign-in-passphrase",
         "key-sign-in-agent-off",
         "key-sign-in-wrong-passphrase",
@@ -457,6 +458,23 @@
           }
         ],
         "key-sign-in-form": [
+          {
+            "selector": ".compact-navigation-toggle",
+            "optional": true
+          },
+          {
+            "selector": ".host-main"
+          },
+          {
+            "role": "button",
+            "name": "Set up key sign-in"
+          },
+          {
+            "selector": ".key-sign-in select[name=key]:enabled",
+            "wait": true
+          }
+        ],
+        "key-sign-in-no-keys": [
           {
             "selector": ".compact-navigation-toggle",
             "optional": true
