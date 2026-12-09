@@ -1,6 +1,7 @@
 import { pruneTerminalLayout } from "./terminal-layout";
 import { pruneTerminalGroups, type TerminalGroup } from "./terminal-groups";
 import {
+  ADMINISTRATOR_START_NOTICE,
   createContainerWorkspace,
   createLocalWorkspace,
   createRemoteWorkspace,
@@ -43,9 +44,10 @@ export function restoreWorkspaceState(
       connectRequested: true,
       restored: true,
     } as const;
-    const waitingForFirstShow = {
+    const awaitingAdministratorStart = {
       ...reconnecting,
       state: "disconnected",
+      reason: ADMINISTRATOR_START_NOTICE,
       connectRequested: false,
     } as const;
     if (saved.localShellId) {
@@ -54,7 +56,7 @@ export function restoreWorkspaceState(
       return [
         {
           ...createLocalWorkspace(shell),
-          ...(shell.elevated ? waitingForFirstShow : reconnecting),
+          ...(shell.elevated ? awaitingAdministratorStart : reconnecting),
           view: "terminal",
         },
       ];

@@ -7,7 +7,7 @@ import {
   isLocalWorkspace,
   isRemoteWorkspace,
   terminalStateLabel,
-  waitsToStartUntilShown,
+  awaitsAdministratorStart,
   workspaceHostContext,
   workspaceTargetKey,
   workspaceTargetName,
@@ -121,7 +121,7 @@ describe("Workspace targets", () => {
     expect(workspaceTargetKey(elevated)).toBe("local:powershell-7-administrator");
   });
 
-  it("holds only a restored, unstarted administrator shell until it is shown", () => {
+  it("holds only a restored, unstarted administrator shell for an explicit start", () => {
     const elevated = createLocalWorkspace({
       ...shell,
       id: "powershell-7-administrator",
@@ -134,12 +134,12 @@ describe("Workspace targets", () => {
       restored: true,
     } as const;
 
-    expect(waitsToStartUntilShown(waiting)).toBe(true);
+    expect(awaitsAdministratorStart(waiting)).toBe(true);
     expect(terminalStateLabel(waiting)).toBe("not started");
-    expect(waitsToStartUntilShown({ ...waiting, restored: false })).toBe(false);
-    expect(waitsToStartUntilShown({ ...waiting, connectRequested: true })).toBe(false);
+    expect(awaitsAdministratorStart({ ...waiting, restored: false })).toBe(false);
+    expect(awaitsAdministratorStart({ ...waiting, connectRequested: true })).toBe(false);
     expect(
-      waitsToStartUntilShown({ ...waiting, shell: { ...waiting.shell, elevated: false } }),
+      awaitsAdministratorStart({ ...waiting, shell: { ...waiting.shell, elevated: false } }),
     ).toBe(false);
   });
 

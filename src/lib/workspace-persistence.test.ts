@@ -13,6 +13,7 @@ import {
   type RestorableWorkspaceState,
 } from "./workspace-persistence";
 import {
+  ADMINISTRATOR_START_NOTICE,
   createContainerWorkspace,
   createLocalWorkspace,
   createRemoteWorkspace,
@@ -91,10 +92,15 @@ describe("Workspace restoration", () => {
 
     expect(restoredElevated).toMatchObject({
       state: "disconnected",
+      reason: ADMINISTRATOR_START_NOTICE,
       connectRequested: false,
       restored: true,
     });
-    expect(restoredStandard).toMatchObject({ state: "connecting", connectRequested: true });
+    expect(restoredStandard).toMatchObject({
+      state: "connecting",
+      reason: null,
+      connectRequested: true,
+    });
     expect(restoredRemote).toMatchObject({ state: "connecting", connectRequested: true });
   });
   it("round-trips independent nested split sizes in a mixed local and remote group", () => {

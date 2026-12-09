@@ -46,7 +46,10 @@ export function workspaceTargetName(workspace: Workspace): string {
       : workspace.shell.label;
 }
 
-export function waitsToStartUntilShown(workspace: Workspace): boolean {
+export const ADMINISTRATOR_START_NOTICE =
+  "Starting this administrator shell asks Windows for permission.";
+
+export function awaitsAdministratorStart(workspace: Workspace): boolean {
   return (
     isLocalWorkspace(workspace) &&
     workspace.shell.elevated &&

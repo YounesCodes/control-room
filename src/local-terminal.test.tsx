@@ -53,6 +53,7 @@ vi.mock("./components/TerminalPane", () => ({
     concealed,
     onState,
     onSession,
+    onReconnect,
   }: {
     ref?: import("react").Ref<import("./components/TerminalPane").TerminalPaneHandle>;
     workspace: {
@@ -68,6 +69,7 @@ vi.mock("./components/TerminalPane", () => ({
     concealed?: boolean;
     onState: (state: string, reason: string | null) => void;
     onSession: (sessionId: string | null) => void;
+    onReconnect?: () => void;
   }) => {
     useImperativeHandle(ref, () => ({
       focus: () => undefined,
@@ -98,12 +100,16 @@ vi.mock("./components/TerminalPane", () => ({
         <button type="button" onClick={() => onSession(`${workspace.id}-session`)}>
           report session
         </button>
+        <button type="button" onClick={() => onReconnect?.()}>
+          start
+        </button>
       </div>
     );
   },
 }));
 
 import { App } from "./App";
+import type { TerminalGroup } from "./lib/terminal-groups";
 import type {
   AppSettings,
   LocalShellProfile,
@@ -1210,16 +1216,21 @@ describe("Local Terminal", () => {
       });
     });
 
-    it("waits for the tab to be shown before asking for elevation", async () => {
-      const user = userEvent.setup();
+    const restoreTwoTabs = (activeWorkspaceId: string, terminalGroups: TerminalGroup[] = []) =>
       api.workspaceState.mockResolvedValue({
         ...emptyState,
         workspaces: [
           savedLocal("admin", administratorPowerShell.id),
           savedLocal("plain", "powershell-7"),
         ],
-        activeWorkspaceId: "plain",
+        activeWorkspaceId,
+        terminalGroups,
       });
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+
+    it("keeps a hidden administrator shell stopped when its tab is selected", async () => {
+      const user = userEvent.setup();
+      restoreTwoTabs("plain");
       render(<App />);
 
       const admin = await screen.findByTestId("terminal-admin");
@@ -1227,76 +1238,76 @@ describe("Local Terminal", () => {
       expect(admin.dataset.connectRequested).toBe("false");
 
       await user.click(screen.getByRole("button", { name: "admin" }));
+      await settle();
+
+      expect(admin.dataset.connectRequested).toBe("false");
+    });
+
+    it("keeps the active administrator shell stopped at startup until Start", async () => {
+      const user = userEvent.setup();
+      restoreTwoTabs("admin");
+      render(<App />);
+
+      const admin = await screen.findByTestId("terminal-admin");
+      await settle();
+      expect(admin.dataset.connectRequested).toBe("false");
+
+      await user.click(within(admin).getByText("start"));
 
       await waitFor(() => expect(admin.dataset.connectRequested).toBe("true"));
     });
 
-    it("starts an administrator shell that is the active tab at startup", async () => {
-      api.workspaceState.mockResolvedValue({
-        ...emptyState,
-        workspaces: [
-          savedLocal("admin", administratorPowerShell.id),
-          savedLocal("plain", "powershell-7"),
-        ],
-        activeWorkspaceId: "admin",
-      });
+    it("starts a waiting administrator shell from the tab menu", async () => {
+      const user = userEvent.setup();
+      restoreTwoTabs("plain");
       render(<App />);
-
       const admin = await screen.findByTestId("terminal-admin");
+
+      fireEvent.contextMenu(screen.getByRole("button", { name: "admin" }));
+      await user.click(await screen.findByRole("menuitem", { name: "Start" }));
+
       await waitFor(() => expect(admin.dataset.connectRequested).toBe("true"));
     });
 
     it("leaves a declined elevation stopped until the user restarts it", async () => {
       const user = userEvent.setup();
-      api.workspaceState.mockResolvedValue({
-        ...emptyState,
-        workspaces: [
-          savedLocal("admin", administratorPowerShell.id),
-          savedLocal("plain", "powershell-7"),
-        ],
-        activeWorkspaceId: "admin",
-      });
+      restoreTwoTabs("admin");
       render(<App />);
       const admin = await screen.findByTestId("terminal-admin");
+      await user.click(within(admin).getByText("start"));
       await waitFor(() => expect(admin.dataset.connectRequested).toBe("true"));
 
       await user.click(within(admin).getByText("report ended"));
       await waitFor(() => expect(admin.dataset.connectRequested).toBe("false"));
       await user.click(screen.getByRole("button", { name: "plain" }));
       await user.click(screen.getByRole("button", { name: "admin" }));
+      await settle();
       expect(admin.dataset.connectRequested).toBe("false");
     });
 
-    it("starts an administrator shell when its split group is shown", async () => {
+    it("keeps an administrator shell stopped when its split group is shown", async () => {
       const user = userEvent.setup();
-      api.workspaceState.mockResolvedValue({
-        ...emptyState,
-        workspaces: [
-          savedLocal("admin", administratorPowerShell.id),
-          savedLocal("plain", "powershell-7"),
-        ],
-        activeWorkspaceId: "plain",
-        terminalGroups: [
-          {
-            id: "group",
-            name: "Pair",
-            layout: {
-              kind: "split",
-              direction: "vertical",
-              ratio: 0.5,
-              first: { kind: "leaf", workspaceId: "plain" },
-              second: { kind: "leaf", workspaceId: "admin" },
-            },
+      restoreTwoTabs("plain", [
+        {
+          id: "group",
+          name: "Pair",
+          layout: {
+            kind: "split",
+            direction: "vertical",
+            ratio: 0.5,
+            first: { kind: "leaf", workspaceId: "plain" },
+            second: { kind: "leaf", workspaceId: "admin" },
           },
-        ],
-      });
+        },
+      ]);
       render(<App />);
       const admin = await screen.findByTestId("terminal-admin");
-      expect(admin.dataset.connectRequested).toBe("false");
 
       await user.click(screen.getByLabelText("Focus terminal"));
+      await settle();
 
-      await waitFor(() => expect(admin.dataset.connectRequested).toBe("true"));
+      expect(document.querySelectorAll(".terminal-workspace-pane-visible")).toHaveLength(2);
+      expect(admin.dataset.connectRequested).toBe("false");
     });
   });
 

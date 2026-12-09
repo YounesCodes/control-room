@@ -1249,12 +1249,6 @@
             "name": "All terminals"
           }
         ],
-        "admin-not-started": [
-          {
-            "role": "button",
-            "name": "All terminals"
-          }
-        ],
         "focus-menu": [
           {
             "role": "button",
@@ -1298,7 +1292,7 @@
         "focus-menu": ".app-shell.terminal-focus-mode:has(.session-tab-wrap.active[data-session-state='connected']) .session-tab-overflow-menu [aria-current='page']",
         "new-terminal": ".new-terminal-menu button:has-text('WSL: Ubuntu-24.04')",
         "local-shells": ".local-shell-toggle-group",
-        "admin-not-started": ".session-tab-overflow-menu [aria-current='page']"
+        "admin-not-started": ".terminal-visible .terminal-notice-action"
       }
     }
   }

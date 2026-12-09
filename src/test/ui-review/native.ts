@@ -387,7 +387,7 @@ if (scenario === "tabs") {
       terminal("tab-host-a", { connectionId: host.id }),
       terminal("tab-admin-command-prompt", { localShellId: "command-prompt-administrator" }),
     ];
-    workspace.activeWorkspaceId = "tab-host-a";
+    workspace.activeWorkspaceId = "tab-admin-powershell";
   }
 }
 let sessionStarts = 0;
