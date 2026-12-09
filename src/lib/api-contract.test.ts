@@ -53,10 +53,11 @@ describe("IPC data and lifetime contracts", () => {
   });
   it("passes a terminal output channel without serializing or replacing it", async () => {
     const output = new Channel<ArrayBuffer>();
-    await api.startLocalSession("command-prompt", 120, 40, output);
+    await api.startLocalSession("command-prompt", null, 120, 40, output);
     expect(invoke.mock.calls[0][1].output).toBe(output);
     expect(invoke).toHaveBeenCalledWith("start_local_session", {
       shellId: "command-prompt",
+      directoryRequest: null,
       cols: 120,
       rows: 40,
       output,

@@ -347,6 +347,7 @@ describe("TerminalPane sessions", () => {
     await vi.waitFor(() =>
       expect(api.startLocalSession).toHaveBeenCalledWith(
         "powershell-7",
+        null,
         100,
         30,
         expect.anything(),
@@ -425,6 +426,7 @@ describe("TerminalPane sessions", () => {
         () =>
           expect(api.startLocalSession).toHaveBeenCalledWith(
             "powershell-7",
+            null,
             100,
             30,
             expect.anything(),
@@ -478,6 +480,7 @@ describe("TerminalPane sessions", () => {
       await vi.waitFor(() =>
         expect(api.startLocalSession).toHaveBeenCalledWith(
           "powershell-7",
+          null,
           106,
           29,
           expect.anything(),
@@ -496,6 +499,7 @@ describe("TerminalPane sessions", () => {
     await vi.waitFor(() =>
       expect(api.startLocalSession).toHaveBeenCalledWith(
         "powershell-7",
+        null,
         106,
         30,
         expect.anything(),
@@ -556,6 +560,7 @@ describe("TerminalPane sessions", () => {
         await vi.waitFor(() => expect(api.startLocalSession).toHaveBeenCalledTimes(1));
         expect(api.startLocalSession).toHaveBeenCalledWith(
           "powershell-7",
+          null,
           100,
           28,
           expect.anything(),

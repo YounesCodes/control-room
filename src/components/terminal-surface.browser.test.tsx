@@ -46,7 +46,13 @@ vi.mock("../lib/api", () => ({
       },
     ),
     startLocalSession: vi.fn(
-      (_id: string, _cols: number, _rows: number, output: NonNullable<typeof session.output>) => {
+      (
+        _id: string,
+        _directoryRequest: string | null,
+        _cols: number,
+        _rows: number,
+        output: NonNullable<typeof session.output>,
+      ) => {
         session.output = output;
         return session.started ?? Promise.resolve({ sessionId: "browser-terminal" });
       },
@@ -200,7 +206,7 @@ it.each(["running", "starting"])(
       );
     renderPane(14);
     await vi.waitFor(() => expect(session.output).not.toBeNull());
-    const [, initialCols] = vi.mocked(api.startLocalSession).mock.calls.at(-1)!;
+    const [, , initialCols] = vi.mocked(api.startLocalSession).mock.calls.at(-1)!;
     session.resizeSession.mockClear();
     renderPane(24);
     await vi.waitFor(() =>
@@ -317,7 +323,7 @@ it("refits terminal columns and rows and resizes the same session when its pane 
     />,
   );
   await vi.waitFor(() => expect(session.output).not.toBeNull());
-  const [, cols, rows] = vi.mocked(api.startLocalSession).mock.calls.at(-1)!;
+  const [, , cols, rows] = vi.mocked(api.startLocalSession).mock.calls.at(-1)!;
   container.style.width = "450px";
   container.style.height = "250px";
   await vi.waitFor(() => {
