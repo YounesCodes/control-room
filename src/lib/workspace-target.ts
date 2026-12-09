@@ -102,9 +102,13 @@ export function createContainerWorkspace(
   };
 }
 
-export function createLocalWorkspace(shell: LocalShellProfile): LocalWorkspace {
+export function createLocalWorkspace(
+  shell: LocalShellProfile,
+  directoryRequest: string | null = null,
+): LocalWorkspace {
   return {
     kind: "local",
+    directoryRequest,
     id: crypto.randomUUID(),
     label: null,
     shell: { ...shell },

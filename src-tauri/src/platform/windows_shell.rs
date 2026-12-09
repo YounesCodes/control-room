@@ -256,6 +256,7 @@ pub fn resolve(
             .cloned(),
         administrator_launcher: None,
         wsl_distribution: None,
+        starts_in_requested_directory: false,
     })
 }
 
@@ -670,6 +671,67 @@ mod tests {
         assert_eq!(shell.id(), "wsl:Ubuntu");
         assert_eq!(shell.label(), "WSL: Ubuntu");
         assert!(!shell.is_elevated());
+    }
+
+    fn argv(command: &CommandBuilder) -> Vec<String> {
+        command
+            .get_argv()
+            .iter()
+            .map(|argument| argument.to_string_lossy().to_string())
+            .collect()
+    }
+
+    #[test]
+    fn a_requested_folder_becomes_the_working_directory_and_never_an_argument() {
+        let exists = installed(&[r"C:\Program Files\PowerShell\7\pwsh.exe"]);
+        let folder = PathBuf::from(r"\\server\share\Mes documents ü; & $(calc)");
+        let shell = resolve(LocalShellKind::PowerShell7, &environment(), &exists)
+            .unwrap()
+            .starting_in(folder.clone());
+        let command = command_for(&shell);
+
+        assert_eq!(command.get_cwd().map(PathBuf::from), Some(folder));
+        assert_eq!(
+            argv(&command),
+            vec![r"C:\Program Files\PowerShell\7\pwsh.exe", "-NoLogo"]
+        );
+        assert!(command.get_env("CHERE_INVOKING").is_none());
+    }
+
+    #[test]
+    fn a_wsl_shell_opens_a_requested_folder_instead_of_the_linux_home() {
+        let exists = installed(&[r"C:\Windows\System32\wsl.exe"]);
+        let shell = resolve_wsl("Ubuntu", &with_distributions(&["Ubuntu"]), &exists)
+            .unwrap()
+            .starting_in(PathBuf::from(r"D:\Projets été"));
+
+        assert_eq!(
+            argv(&command_for(&shell)),
+            vec![
+                r"C:\Windows\System32\wsl.exe",
+                "--distribution",
+                "Ubuntu",
+                "--cd",
+                r"D:\Projets été"
+            ]
+        );
+    }
+
+    #[test]
+    fn git_bash_stays_in_a_requested_folder_after_its_login_profile() {
+        let exists = installed(&[r"C:\Program Files\Git\bin\bash.exe"]);
+        let shell = resolve(LocalShellKind::GitBash, &environment(), &exists).unwrap();
+        assert!(command_for(&shell).get_env("CHERE_INVOKING").is_none());
+
+        let command = command_for(&shell.starting_in(PathBuf::from(r"C:\src")));
+        assert_eq!(
+            command.get_env("CHERE_INVOKING"),
+            Some(std::ffi::OsStr::new("1"))
+        );
+        assert_eq!(
+            command.get_cwd().map(PathBuf::from),
+            Some(PathBuf::from(r"C:\src"))
+        );
     }
 
     #[test]

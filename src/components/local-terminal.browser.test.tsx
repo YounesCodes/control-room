@@ -73,6 +73,8 @@ vi.mock("../lib/api", () => {
         ],
         administratorStatus: "disabled",
       }),
+      takeLocalTerminalRequests: async () => [],
+      onLocalTerminalRequested: async () => () => {},
       saveWorkspaceState: savedLayout.save,
       scratchpadNote: async () => null,
       currentAppVersion: async () => "0.8.2",

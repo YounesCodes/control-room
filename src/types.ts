@@ -217,6 +217,7 @@ export interface RemoteWorkspace extends WorkspaceBase {
 export interface LocalWorkspace extends WorkspaceBase {
   kind: "local";
   shell: LocalShellProfile;
+  directoryRequest?: string | null;
 }
 
 export type Workspace = RemoteWorkspace | LocalWorkspace;

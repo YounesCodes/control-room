@@ -32,6 +32,13 @@ impl ResolvedLocalShell {
     pub fn input_after_resize(&self) -> Option<&'static [u8]> {
         None
     }
+
+    pub fn starting_in(self, directory: PathBuf) -> Self {
+        Self {
+            home: Some(directory),
+            ..self
+        }
+    }
 }
 
 const SHELLS: [(LocalShellKind, &str); 4] = [

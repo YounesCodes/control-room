@@ -12,6 +12,7 @@ mod history;
 #[cfg(test)]
 mod ipc_contract;
 mod key_sign_in;
+mod launch_request;
 #[cfg_attr(target_os = "linux", path = "local_shell_linux.rs")]
 mod local_shell;
 mod macos_remote;
@@ -62,7 +63,12 @@ fn dev_window_title(branch: &str) -> String {
 }
 
 pub fn run() {
-    let builder = tauri::Builder::default().plugin(tauri_plugin_dialog::init());
+    let builder = tauri::Builder::default();
+    #[cfg(all(windows, not(debug_assertions)))]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(
+        launch_request::forward_from_second_instance,
+    ));
+    let builder = builder.plugin(tauri_plugin_dialog::init());
     let builder = if updater::in_app_updates() {
         builder.plugin(tauri_plugin_updater::Builder::new().build())
     } else {
@@ -80,7 +86,9 @@ pub fn run() {
         .manage(StreamManager::default())
         .manage(transfers::Transfers::default())
         .manage(RemoteOperationLimiter::default())
+        .manage(launch_request::LaunchDirectories::default())
         .setup(|app| {
+            launch_request::request_from_startup_arguments(app.handle());
             #[cfg(windows)]
             local_shell::load_bundled_conpty_before_windows_11(&app.path().resource_dir()?);
             #[cfg(all(debug_assertions, not(feature = "desktop-e2e")))]
@@ -178,6 +186,7 @@ pub fn run() {
             commands::discover_remote_shells,
             commands::list_local_shells,
             commands::start_local_session,
+            launch_request::take_local_terminal_requests,
             commands::write_session,
             commands::resize_session,
             commands::acknowledge_session_output,

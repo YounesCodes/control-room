@@ -1,6 +1,6 @@
 // Explicit native package test. Run only in a disposable desktop account.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   existsSync,
@@ -109,12 +109,19 @@ if (process.platform === "win32") {
     join(required("LOCALAPPDATA"), "Programs", "Control Room"),
   ]) {
     assert.ok(!existsSync(folder), `Refusing to replace an existing installation: ${folder}`);
+    for (const root of folderVerbRoots)
+      assert.equal(
+        folderVerbCommand(root),
+        null,
+        `Refusing to replace an existing File Explorer verb for ${root}`,
+      );
   }
 } else if (process.platform === "linux")
   assert.ok(
     !existsSync("/usr/bin/control-room"),
     "Refusing to replace an existing Linux installation",
   );
+const folderVerbRoots = ["Directory", "Directory\\Background", "Drive"];
 const directory = mkdtempSync(join(tmpdir(), "control-room-install-lifecycle-"));
 const installRoot = join(directory, "application");
 const application =
@@ -186,6 +193,7 @@ try {
     publishedHash,
     "The candidate installer left the published executable in place",
   );
+  if (process.platform === "win32") assertFolderVerbs(true);
   await withInstalledApp(application, async (invoke, session) => {
     assert.equal(await invoke("current_app_version"), version);
     const restoreTerminalsOnStartup = expected.settings.restoreTerminalsOnStartup ?? false;
@@ -260,8 +268,10 @@ try {
     assert.deepEqual(settings.current, settings.defaults);
   });
   inspectDatabase();
+  if (process.platform === "win32") await verifyExplorerFolderHandoff();
   uninstall();
   installed = false;
+  if (process.platform === "win32") assertFolderVerbs(false);
   success = true;
   console.log("Clean uninstall/reinstall launched with default settings and no prior data");
 } finally {
@@ -275,6 +285,62 @@ try {
   }
 }
 
+function folderVerbCommand(root) {
+  const result = spawnSync(
+    "reg.exe",
+    ["query", `HKCU\\Software\\Classes\\${root}\\shell\\ControlRoom\\command`, "/ve"],
+    { encoding: "utf8", windowsHide: true },
+  );
+  return result.status === 0 ? result.stdout : null;
+}
+function assertFolderVerbs(registered) {
+  for (const root of folderVerbRoots) {
+    const command = folderVerbCommand(root);
+    if (registered)
+      assert.ok(
+        command?.includes(`"${application}" --open-local-terminal "%V\\."`),
+        `File Explorer verb for ${root} is missing or wrong: ${command}`,
+      );
+    else assert.equal(command, null, `Uninstall left the File Explorer verb for ${root}`);
+  }
+}
+async function verifyExplorerFolderHandoff() {
+  const launched = join(directory, "Dossier été 日本");
+  const forwarded = join(directory, "second folder");
+  mkdirSync(launched);
+  mkdirSync(forwarded);
+  await withInstalledApp(
+    application,
+    async (_invoke, session) => {
+      const tabs = await activeTerminalIn(session, launched);
+      const second = spawnSync(application, ["--open-local-terminal", `${forwarded}\\.`], {
+        timeout: 60000,
+        windowsHide: true,
+      });
+      assert.equal(second.status, 0, "A second launch must hand its folder to the running app");
+      assert.equal(await activeTerminalIn(session, forwarded), tabs + 1);
+    },
+    { args: ["--open-local-terminal", launched] },
+  );
+  console.log("File Explorer folders opened at cold launch and in the running instance");
+}
+async function activeTerminalIn(session, folder) {
+  await session.waitUntil(
+    () =>
+      session.execute(
+        (name) =>
+          Array.from(
+            globalThis.document.querySelectorAll(
+              ".terminal-workspace-pane.active .xterm-rows > div",
+            ),
+            (row) => row.textContent ?? "",
+          ).some((text) => text.includes(name)),
+        basename(folder),
+      ),
+    { timeout: 60000, timeoutMsg: `No active local terminal opened in ${folder}` },
+  );
+  return session.execute(() => globalThis.document.querySelectorAll(".session-tab-wrap").length);
+}
 function required(name) {
   assert.ok(process.env[name], `${name} is required`);
   return process.env[name];

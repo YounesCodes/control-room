@@ -20,6 +20,7 @@ pub struct ResolvedLocalShell {
     working_directory: Option<PathBuf>,
     administrator_launcher: Option<PathBuf>,
     wsl_distribution: Option<String>,
+    starts_in_requested_directory: bool,
 }
 
 impl ResolvedLocalShell {
@@ -47,6 +48,15 @@ impl ResolvedLocalShell {
                 .into()
         } else {
             self.kind.id().into()
+        }
+    }
+
+    /// The same shell, started in a folder File Explorer asked for.
+    pub fn starting_in(self, directory: PathBuf) -> Self {
+        Self {
+            working_directory: Some(directory),
+            starts_in_requested_directory: true,
+            ..self
         }
     }
 
@@ -85,7 +95,18 @@ pub fn command_for(shell: &ResolvedLocalShell) -> CommandBuilder {
     };
     command.args(shell.arguments);
     if let Some(distribution) = &shell.wsl_distribution {
-        command.args(["--distribution", distribution.as_str(), "--cd", "~"]);
+        command.args(["--distribution", distribution.as_str(), "--cd"]);
+        match shell
+            .working_directory
+            .as_ref()
+            .filter(|_| shell.starts_in_requested_directory)
+        {
+            Some(directory) => command.arg(directory),
+            None => command.arg("~"),
+        }
+    }
+    if shell.starts_in_requested_directory && shell.kind == LocalShellKind::GitBash {
+        command.env("CHERE_INVOKING", "1");
     }
     #[cfg(windows)]
     windows::configure_terminal_environment(&mut command, shell.kind);
@@ -117,5 +138,6 @@ pub fn resolve_installed(shell_id: &str) -> Result<ResolvedLocalShell, String> {
         working_directory: shell.working_directory,
         administrator_launcher: None,
         wsl_distribution: None,
+        starts_in_requested_directory: false,
     })
 }

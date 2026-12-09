@@ -18,7 +18,11 @@ async function freePort() {
 }
 
 // Published builds have no WDIO plugin or debug diagnostics.
-export async function withInstalledApp(application, use, { applicationExits = false } = {}) {
+export async function withInstalledApp(
+  application,
+  use,
+  { applicationExits = false, args: applicationArgs = [] } = {},
+) {
   const port = await freePort(),
     nativePort = await freePort();
   const args = ["--port", String(port), "--native-port", String(nativePort)];
@@ -57,7 +61,7 @@ export async function withInstalledApp(application, use, { applicationExits = fa
       port,
       logLevel: "warn",
       connectionRetryCount: 0,
-      capabilities: { "tauri:options": { application } },
+      capabilities: { "tauri:options": { application, args: applicationArgs } },
     });
     await session.waitUntil(
       () => session.execute(() => typeof globalThis.__TAURI_INTERNALS__?.invoke === "function"),

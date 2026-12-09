@@ -15,6 +15,14 @@ Enable **Local Terminal Mode** in [Settings](/control-room/reference/settings/#l
 
 On macOS, the launcher offers installed zsh, Bash, and fish. Shells start in your home directory as login shells. Local Terminal Mode, tabs, splits, search, and saved terminal layouts work on every platform.
 
+## Open a folder from File Explorer
+
+On Windows, right-click a folder, a drive, or the empty space inside a folder, then choose **Open in Control Room**. Control Room opens a new local tab in that folder with your default local shell. If Control Room is already open, the tab opens in that window and the window comes to the front. Only one Control Room window runs at a time.
+
+Windows 10 shows **Open in Control Room** directly in the menu. Windows 11 lists it under **Show more options**, or press `Shift + F10` to open that menu directly.
+
+The installer adds this entry for your Windows account only, and uninstalling removes it. Command Prompt cannot start in a network share such as `\\server\share`, so choose PowerShell as your default shell if you open network folders. A WSL shell opens the folder through its Windows path. If **Reopen terminals from the last app session** is enabled, a reopened tab starts in your home folder.
+
 ## Administrator shells on Windows
 
 **Run as administrator** is available for PowerShell 7, Windows PowerShell, and Command Prompt. Windows asks for UAC confirmation each time.

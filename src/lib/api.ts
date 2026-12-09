@@ -1,4 +1,5 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { beginHostOperation } from "./host-processing";
 import { observeKeySignIn } from "./key-sign-in";
 import type { FileJob, RemoteFolder, TransferProgress, TransferReport } from "./file-transfers";
@@ -109,6 +110,8 @@ function invokeHostOperation<T>(
   return invoke<T>(command, args).finally(finish);
 }
 
+export const LOCAL_TERMINAL_REQUESTED_EVENT = "local-terminal-requested";
+
 export const api = {
   listTransferFolder: (connectionId: string, folder: string | null) =>
     invoke<RemoteFolder>("list_transfer_folder", { connectionId, folder }),
@@ -193,9 +196,19 @@ export const api = {
       output,
     }),
   listLocalShells: () => invoke<LocalShellCatalog>("list_local_shells"),
-  startLocalSession: (shellId: string, cols: number, rows: number, output: Channel<ArrayBuffer>) =>
+  takeLocalTerminalRequests: () => invoke<string[]>("take_local_terminal_requests"),
+  onLocalTerminalRequested: (handler: () => void) =>
+    listen(LOCAL_TERMINAL_REQUESTED_EVENT, handler),
+  startLocalSession: (
+    shellId: string,
+    directoryRequest: string | null,
+    cols: number,
+    rows: number,
+    output: Channel<ArrayBuffer>,
+  ) =>
     invoke<LocalSessionStarted>("start_local_session", {
       shellId,
+      directoryRequest,
       cols,
       rows,
       output,

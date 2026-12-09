@@ -13,6 +13,8 @@ const api = vi.hoisted(() => ({
   listConnectionGroups: vi.fn(),
   listConnectionTags: vi.fn(),
   listLocalShells: vi.fn(),
+  takeLocalTerminalRequests: vi.fn(async (): Promise<string[]> => []),
+  onLocalTerminalRequested: vi.fn(async () => () => {}),
   saveWorkspaceState: vi.fn(),
   discoverRemoteShells: vi.fn().mockResolvedValue({
     platform: "linux",

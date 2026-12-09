@@ -14,6 +14,8 @@ const api = vi.hoisted(() => ({
   listConnectionTags: vi.fn(),
   saveWorkspaceState: vi.fn(),
   listLocalShells: vi.fn(),
+  takeLocalTerminalRequests: vi.fn(async (): Promise<string[]> => []),
+  onLocalTerminalRequested: vi.fn(async () => () => {}),
   discoverRemoteShells: vi.fn().mockResolvedValue({
     platform: "linux",
     shells: [],

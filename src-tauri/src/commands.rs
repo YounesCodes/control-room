@@ -1,11 +1,13 @@
 use std::time::Instant;
 
 use chrono::Utc;
-use tauri::{AppHandle, State, ipc::Channel, ipc::Response};
+use tauri::{AppHandle, Manager, State, ipc::Channel, ipc::Response};
 
 use crate::{
     database::{Database, normalize_optional, validate_connection_input},
-    header_metrics, history, local_shell,
+    header_metrics, history,
+    launch_request::LaunchDirectories,
+    local_shell,
     models::{
         AppSettings, ConnectionGroup, ConnectionTag, DockerContainer, DockerContainerDetails,
         EnvironmentInfo, EstablishedConnections, FirewallStatus, HeaderMetric, HeaderMetrics,
@@ -352,12 +354,21 @@ pub fn start_local_session(
     app: AppHandle,
     sessions: State<'_, SessionManager>,
     shell_id: String,
+    directory_request: Option<String>,
     cols: u16,
     rows: u16,
     output: Channel<Response>,
 ) -> Result<LocalSessionStarted, String> {
     let requested_at = Instant::now();
     let shell = local_shell::resolve_installed(&shell_id)?;
+    let shell = match directory_request {
+        Some(request) => shell.starting_in(
+            app.state::<LaunchDirectories>()
+                .directory(&request)
+                .ok_or("That File Explorer folder request is no longer available.")?,
+        ),
+        None => shell,
+    };
     sessions.start_local(app, &shell, cols, rows, output, requested_at)
 }
 

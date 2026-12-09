@@ -655,7 +655,13 @@ export function TerminalPane({
       initialRows = terminal.rows;
       const request =
         workspace.kind === "local"
-          ? api.startLocalSession(workspace.shell.id, initialCols, initialRows, output)
+          ? api.startLocalSession(
+              workspace.shell.id,
+              workspace.directoryRequest ?? null,
+              initialCols,
+              initialRows,
+              output,
+            )
           : api.startSession(
               workspace.connectionId,
               initialCols,

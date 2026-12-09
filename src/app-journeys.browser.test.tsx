@@ -79,6 +79,8 @@ async function respond(command: string, args: any = {}) {
     case "list_connection_groups":
     case "list_connection_tags":
       return [];
+    case "take_local_terminal_requests":
+      return [];
     case "list_local_shells":
       return {
         profiles: [
@@ -348,6 +350,29 @@ describe("complete app journeys with typed IPC fixtures", () => {
         terminalGroups: [],
         activeWorkspaceId: null,
       });
+  });
+
+  it("opens File Explorer folders as local terminals at startup and from a later launch", async () => {
+    const pending = [["startup-folder"]];
+    overrides.set("take_local_terminal_requests", () => pending.shift() ?? []);
+    const localStarts = () =>
+      native.invoke.mock.calls
+        .filter(([command]) => command === "start_local_session")
+        .map(([, args]) => [args.shellId, args.directoryRequest]);
+    await mount();
+    await expect.poll(localStarts).toEqual([["command-prompt", "startup-folder"]]);
+    const tabs = () => element.querySelectorAll(".session-tab-wrap").length;
+    const tabsBefore = tabs();
+
+    pending.push(["forwarded-a", "forwarded-b"]);
+    await expect.poll(() => native.listeners.get("local-terminal-requested")?.size).toBe(1);
+    emit("local-terminal-requested", null);
+    await expect.poll(localStarts).toEqual([
+      ["command-prompt", "startup-folder"],
+      ["command-prompt", "forwarded-a"],
+      ["command-prompt", "forwarded-b"],
+    ]);
+    await expect.poll(tabs).toBe(tabsBefore + 2);
   });
 
   it("reopens saved tabs only when the startup setting is enabled", async () => {

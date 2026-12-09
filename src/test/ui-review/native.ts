@@ -596,6 +596,9 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
         uptimeSeconds: 324000,
       };
       break;
+    case "take_local_terminal_requests":
+      result = [];
+      break;
     case "list_local_shells":
       if (scenario === "tabs") {
         result = { profiles: tabShells, administratorStatus: "disabled" };

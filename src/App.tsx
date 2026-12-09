@@ -921,6 +921,41 @@ export function App() {
   const canOpenNewTerminal = connections.length > 0 || offeredShells.length > 0;
   const standardLocalShells = offeredShells.filter((shell) => !shell.elevated);
   const administratorLocalShells = offeredShells.filter((shell) => shell.elevated);
+  const openRequestedLocalTerminalsRef = useRef(() => {});
+  openRequestedLocalTerminalsRef.current = () => {
+    void api.takeLocalTerminalRequests().then(
+      (requests) => {
+        if (requests.length === 0) return;
+        const shell = defaultLocalShell(
+          offeredShells,
+          settingsContract?.current.defaultLocalShellId ?? null,
+        );
+        if (!shell) {
+          setActionError("Could not open the folder: no local shell is available.");
+          return;
+        }
+        closeSettings(() => {
+          for (const request of requests) openWorkspace(createLocalWorkspace(shell, request));
+        });
+      },
+      (error: unknown) => setActionError(errorMessage(error)),
+    );
+  };
+  useEffect(() => {
+    if (loading) return;
+    let current = true;
+    let stop: (() => void) | undefined;
+    const openRequested = () => openRequestedLocalTerminalsRef.current();
+    void api.onLocalTerminalRequested(openRequested).then((unlisten) => {
+      if (current) stop = unlisten;
+      else unlisten();
+    });
+    openRequested();
+    return () => {
+      current = false;
+      stop?.();
+    };
+  }, [loading]);
   const administratorGroupOffered =
     administratorLocalShells.length > 0 ||
     needsAdministratorSetup(
