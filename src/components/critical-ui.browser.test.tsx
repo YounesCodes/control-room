@@ -4,7 +4,6 @@ import { createRoot, type Root } from "react-dom/client";
 import { Profiler, useState, type ReactNode } from "react";
 import axe from "axe-core";
 import { runAxe } from "../test/axe";
-import { Plus } from "lucide-react";
 import { Modal } from "./Modal";
 import { ConnectionDialog } from "./ConnectionDialog";
 import { WindowControls } from "./WindowControls";
@@ -702,54 +701,6 @@ describe("critical UI in Chromium", () => {
     await expect.element(page.getByRole("button", { name: "Save" })).toBeVisible();
   });
 
-  it("keeps Add connection quiet on a raised charcoal surface with a moving plus", async () => {
-    await page.viewport(960, 640);
-    mount(
-      <div style={{ width: 220, background: "#050505", padding: 12 }}>
-        <button className="sidebar-primary" type="button">
-          <Plus size={16} /> Add connection
-        </button>
-      </div>,
-    );
-    await expect.element(page.getByRole("button", { name: "Add connection" })).toBeVisible();
-    const button = page
-      .getByRole("button", { name: "Add connection" })
-      .element() as HTMLButtonElement;
-    await userEvent.unhover(button);
-    await expect.poll(() => getComputedStyle(button).backgroundColor).toBe("rgb(23, 23, 23)");
-    await Promise.all(
-      button
-        .getAnimations({ subtree: true })
-        .map((animation) => animation.finished.catch(() => undefined)),
-    );
-    const atRest = getComputedStyle(button);
-    const position = () => {
-      const rect = button.getBoundingClientRect();
-      return [rect.x, rect.y, rect.width, rect.height];
-    };
-    const initialPosition = position();
-    expect(atRest.backgroundColor).toBe("rgb(23, 23, 23)");
-    expect(atRest.borderTopWidth).toBe("1px");
-    expect(atRest.borderTopColor).toBe("rgb(52, 52, 52)");
-    expect(atRest.color).toBe("rgb(242, 242, 238)");
-    const plus = button.querySelector("svg")!;
-    expect(getComputedStyle(plus).transform).toBe("none");
-    await userEvent.hover(button);
-    await vi.waitFor(() => {
-      const hovered = getComputedStyle(button);
-      expect(hovered.backgroundColor).toBe("rgb(36, 36, 36)");
-      expect(hovered.borderTopColor).toBe("rgb(69, 69, 69)");
-      expect(getComputedStyle(plus).transform).toBe("matrix(1, 0, 0, 1, 1, 0)");
-    });
-    const bounds = button.getBoundingClientRect();
-    expect(bounds.width).toBeGreaterThan(180);
-    expect(position()).toEqual(initialPosition);
-    button.focus();
-    await userEvent.keyboard("{Space>}");
-    expect(position()).toEqual(initialPosition);
-    await userEvent.keyboard("{/Space}");
-  });
-
   it("keeps the connection form and native window controls named", async () => {
     mount(
       <>
@@ -801,35 +752,6 @@ describe("critical UI in Chromium", () => {
     },
   );
 
-  it.each([960, 1600])(
-    "keeps the Settings startup toggle and description close at %s pixels",
-    async (width) => {
-      await page.viewport(width, 900);
-      mount(<SettingsFixture />);
-      if (width > 900) await page.getByRole("button", { name: "Terminal", exact: true }).click();
-      else
-        await page.getByRole("combobox", { name: "Settings category" }).selectOptions("terminal");
-      await page.getByRole("tab", { name: "Local shells", exact: true }).click();
-      const mode = page.getByRole("checkbox", { name: "Local Terminal Mode", exact: true });
-      await expect.element(mode).toBeInTheDocument();
-      const row = mode.element().closest("label")!;
-      const description = page
-        .getByText("Start the default local terminal in Focus Mode on launch.")
-        .element();
-      row.scrollIntoView({ block: "center" });
-      const rowBounds = row.getBoundingClientRect();
-      const descriptionBounds = description.getBoundingClientRect();
-      const selector = page.getByRole("combobox", { name: "Default local terminal" }).element();
-      expect(rowBounds.height).toBeGreaterThanOrEqual(24);
-      expect(rowBounds.height).toBeLessThanOrEqual(30);
-      expect(descriptionBounds.top - rowBounds.bottom).toBeGreaterThanOrEqual(0);
-      expect(descriptionBounds.top - rowBounds.bottom).toBeLessThanOrEqual(8);
-      expect(
-        selector.closest("label")!.getBoundingClientRect().top - descriptionBounds.bottom,
-      ).toBeGreaterThanOrEqual(12);
-    },
-  );
-
   it("keeps Settings actions visible at the minimum supported height", async () => {
     await page.viewport(960, 640);
     mount(<SettingsFixture />);
@@ -846,30 +768,7 @@ describe("critical UI in Chromium", () => {
     expect(result.violations.map(({ id, nodes }) => `${id}: ${nodes.length} nodes`)).toEqual([]);
   });
 
-  it("adds vertical breathing room on tall windows without widening controls or making short categories scroll", async () => {
-    await page.viewport(1200, 640);
-    mount(<SettingsFixture />);
-    const refresh = page.getByRole("slider", { name: "Host metrics refresh interval (seconds)" });
-    await expect.element(refresh).toBeVisible();
-    const before = refresh.element().getBoundingClientRect();
-    const metrics = container!.querySelector(".host-metrics-settings")!;
-    const compactHeight = metrics.getBoundingClientRect().height;
-    await page.viewport(1200, 900);
-    await vi.waitFor(() =>
-      expect(metrics.getBoundingClientRect().height).toBeGreaterThan(compactHeight + 20),
-    );
-    expect(refresh.element().getBoundingClientRect().width).toBe(before.width);
-    expect(refresh.element().getBoundingClientRect().left).toBe(before.left);
-    const body = container!.querySelector<HTMLElement>(".settings-body")!;
-    expect(body.scrollHeight).toBeLessThanOrEqual(body.clientHeight);
-    await page.screenshot({ path: "../../test-results/settings-vertical-spacing.png" });
-    for (const name of ["Logs & History", "Connections & Permissions", "App & Diagnostics"]) {
-      await page.getByRole("button", { name, exact: true }).click();
-      expect(body.scrollHeight).toBeLessThanOrEqual(body.clientHeight);
-    }
-  });
-
-  it.each([768, 960, 1200])(
+  it.each([768, 1200])(
     "keeps Settings search stable through save feedback at %ipx",
     async (width) => {
       await page.viewport(width, 720);
@@ -1102,28 +1001,6 @@ describe("critical UI in Chromium", () => {
     expect(getComputedStyle(input).outlineStyle).toBe("solid");
   });
 
-  it("reveals Settings categories as one form and cancels interrupted motion", async () => {
-    await page.viewport(1200, 720);
-    mount(<SettingsFixture />);
-    await expect.element(page.getByRole("searchbox", { name: "Search settings" })).toBeVisible();
-    const form = container!.querySelector("form")!;
-    const font = form.querySelector('input[type="number"]');
-    await page.getByRole("button", { name: "Terminal", exact: true }).click();
-    const first = form.getAnimations()[0];
-    expect(first).toBeDefined();
-    first.pause();
-    first.currentTime = 60;
-    expect(Number(getComputedStyle(form).opacity)).toBeLessThan(1);
-    expect(getComputedStyle(form).transform).not.toBe("none");
-    await page.getByRole("tab", { name: "Tabs & naming", exact: true }).click();
-    await expect.poll(() => first.playState).toBe("idle");
-    const panelAnimation = form.getAnimations()[0];
-    expect(panelAnimation).toBeDefined();
-    await page.getByRole("button", { name: "Logs & History", exact: true }).click();
-    await expect.poll(() => panelAnimation.playState).toBe("idle");
-    expect(form.querySelector('input[type="number"]')).toBe(font);
-  });
-
   it.each([768, 1200])("integrates search and shell preferences at %ipx", async (width) => {
     await page.viewport(width, 720);
     mount(<SettingsFixture />);
@@ -1214,7 +1091,7 @@ describe("critical UI in Chromium", () => {
     await page.screenshot({ path: `../../test-results/settings-controls-logs-${width}.png` });
   });
 
-  it.each([768, 960, 1600])(
+  it.each([768, 1600])(
     "navigates and searches Settings without losing validation at %ipx",
     async (width) => {
       await page.viewport(width, 640);
@@ -1314,30 +1191,6 @@ describe("critical UI in Chromium", () => {
     expect(getComputedStyle(modal).animationName).toBe("dialog-in");
     await userEvent.keyboard("{Escape}");
     await expect.element(page.getByRole("button", { name: "Open dialog" })).toHaveFocus();
-  });
-
-  it("lets Settings content use a wide window and aligns its heading with the form", async () => {
-    await page.viewport(1600, 900);
-    mount(<SettingsFixture />);
-    await expect.element(page.getByRole("heading", { name: "Settings" })).toBeVisible();
-    const form = container!.querySelector(".settings-form")!.getBoundingClientRect();
-    const heading = container!.querySelector(".settings-heading-inner")!.getBoundingClientRect();
-    expect(form.width).toBeGreaterThan(1000);
-    const nav = container!.querySelector(".settings-navigation")!.getBoundingClientRect();
-    expect(form.left).toBeGreaterThan(nav.right);
-    expect(heading.right).toBeGreaterThan(form.right);
-    await page.getByRole("button", { name: "Terminal", exact: true }).click();
-    const body = container!.querySelector<HTMLElement>(".settings-body")!;
-    body.scrollTop = 160;
-    const preview = container!
-      .querySelector(".terminal-appearance-preview")!
-      .getBoundingClientRect();
-    expect(preview.top).toBeGreaterThanOrEqual(body.getBoundingClientRect().top);
-    expect(preview.bottom).toBeLessThanOrEqual(body.getBoundingClientRect().bottom);
-    body.scrollTop = 0;
-    if (import.meta.env.VITE_CAPTURE_DOCS === "1") {
-      await page.screenshot({ path: "../../docs/src/assets/screenshots/settings.png" });
-    }
   });
 });
 

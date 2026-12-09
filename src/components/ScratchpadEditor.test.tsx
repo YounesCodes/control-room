@@ -78,7 +78,7 @@ describe("Scratchpad note editing", () => {
     render(<NotePopup connection={connection} />);
     const editor = await loadedNote("Connection note");
     fireEvent.change(editor, { target: { value: "first version" } });
-    await waitFor(() => expect(api.saveScratchpadNote).toHaveBeenCalledTimes(1), { timeout: 2000 });
+    await waitFor(() => expect(api.saveScratchpadNote).toHaveBeenCalledTimes(1));
     fireEvent.change(editor, { target: { value: "newer version" } });
     await userEvent.click(screen.getByRole("button", { name: "Delete note" }));
     await userEvent.click(screen.getAllByRole("button", { name: "Delete note" }).at(-1)!);
@@ -113,7 +113,7 @@ describe("Scratchpad note editing", () => {
       const editor = await loadedNote("Connection note");
       fireEvent.change(editor, { target: { value: "keep newer text" } });
       if (saveState === "saved") {
-        await waitFor(() => expect(api.saveScratchpadNote).toHaveBeenCalled(), { timeout: 2_000 });
+        await waitFor(() => expect(api.saveScratchpadNote).toHaveBeenCalled());
         await savedLocally();
       }
       fireEvent.click(screen.getByRole("button", { name: "Delete note" }));
@@ -147,7 +147,7 @@ describe("Scratchpad note editing", () => {
 
     expect(document.querySelector("script")).toBeNull();
     expect(document.querySelector("img")).toBeNull();
-    await waitFor(() => expect(api.saveScratchpadNote).toHaveBeenCalled(), { timeout: 2_000 });
+    await waitFor(() => expect(api.saveScratchpadNote).toHaveBeenCalled());
     expect(api.saveScratchpadNote).toHaveBeenLastCalledWith({
       scope: "connection",
       ownerId: connection.id,
@@ -165,7 +165,7 @@ describe("Scratchpad note editing", () => {
     const editor = await loadedNote("Connection note");
     fireEvent.change(editor, { target: { value: "Do not lose this" } });
 
-    await screen.findByText(/Autosave failed.*disk full/, {}, { timeout: 2_000 });
+    await screen.findByText(/Autosave failed.*disk full/, {});
     expect(window.localStorage.getItem(scratchpadDraftKey("connection", connection.id))).toBe(
       "Do not lose this",
     );
@@ -191,7 +191,7 @@ describe("Scratchpad note editing", () => {
         api.scratchpadNote.mock.calls.filter(([scope]) => scope === "connection"),
       ).toHaveLength(2),
     );
-    await waitFor(() => expect(api.saveScratchpadNote).toHaveBeenCalled(), { timeout: 2_000 });
+    await waitFor(() => expect(api.saveScratchpadNote).toHaveBeenCalled());
   });
 
   it("undoes and redoes text removal and the Clear text action", async () => {

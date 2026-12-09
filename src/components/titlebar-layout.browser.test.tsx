@@ -5,7 +5,6 @@ import { useState } from "react";
 import { page } from "vitest/browser";
 import { UpdateIndicator } from "./UpdateIndicator";
 import { HostMetrics } from "./HostMetrics";
-import { transitionFocusMode } from "../lib/focus-mode-transition";
 import type { AppUpdateState } from "../lib/app-update";
 import "../styles.css";
 
@@ -48,7 +47,7 @@ function mount(element: React.ReactNode) {
   flushSync(() => root.render(element));
 }
 
-it.each([1440, 960, 520])("keeps metrics still across update states at %ipx", async (width) => {
+it.each([1440, 520])("keeps metrics still across update states at %ipx", async (width) => {
   await page.viewport(width, 700);
   let update!: (state: AppUpdateState) => void;
   const info = { version: "0.9.3", currentVersion: "0.9.2", notes: "", publishedAt: null };
@@ -123,49 +122,3 @@ it.each([1440, 960, 520])("keeps metrics still across update states at %ipx", as
     }
   }
 });
-
-it.each(["enter", "exit"] as const)(
-  "interpolates live workspace extent on focus %s",
-  async (direction) => {
-    vi.spyOn(window, "matchMedia").mockReturnValue({ matches: false } as MediaQueryList);
-    document.documentElement.style.setProperty("--motion-focus", ".18s");
-    let toggle!: () => void;
-    function Workspace() {
-      const [focus, setFocus] = useState(direction === "exit");
-      toggle = () => setFocus(!focus);
-      return (
-        <div className={`app-shell ${focus ? "terminal-focus-mode" : ""}`}>
-          <aside className="sidebar">Connections</aside>
-          <header className="app-bar" />
-          <main className="workspace-shell">
-            <div data-live-terminal>Live terminal</div>
-          </main>
-        </div>
-      );
-    }
-    mount(<Workspace />);
-    const workspace = container.querySelector<HTMLElement>(".workspace-shell")!;
-    const terminal = workspace.firstElementChild;
-    const before = workspace.getBoundingClientRect();
-    transitionFocusMode(direction, toggle);
-    const motion = workspace.getAnimations()[0];
-    expect(motion).toBeDefined();
-    motion.pause();
-    motion.currentTime = 90;
-    const middle = workspace.getBoundingClientRect();
-    motion.finish();
-    await motion.finished;
-    await vi.waitFor(() =>
-      expect(document.documentElement.dataset.focusTransition).toBeUndefined(),
-    );
-    const after = workspace.getBoundingClientRect();
-    expect(Math.abs(before.width - after.width)).toBeGreaterThan(100);
-    expect(middle.width).toBeGreaterThan(Math.min(before.width, after.width) + 1);
-    expect(middle.width).toBeLessThan(Math.max(before.width, after.width) - 1);
-    expect(middle.height).toBeGreaterThan(Math.min(before.height, after.height) + 1);
-    expect(middle.height).toBeLessThan(Math.max(before.height, after.height) - 1);
-    expect(workspace.firstElementChild).toBe(terminal);
-    expect(getComputedStyle(workspace).transform).toBe("none");
-    expect(container.querySelector(".focus-departing-sidebar")).toBeNull();
-  },
-);

@@ -32,5 +32,6 @@ export default defineConfig({
       reporter: ["text-summary", "html", "lcov"],
     },
     testTimeout: 20_000,
+    setupFiles: ["src/test/setup.ts"],
   },
 });

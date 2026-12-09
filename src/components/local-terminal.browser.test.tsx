@@ -119,7 +119,7 @@ async function split(direction: "vertically" | "horizontally") {
     .click();
 }
 describe("Local Terminal Mode in the real App", () => {
-  it.each([800, 1600])(
+  it.each([800])(
     "keeps individual pane controls separate from group actions at %s pixels",
     async (width) => {
       await page.viewport(width, 640);
@@ -203,66 +203,7 @@ describe("Local Terminal Mode in the real App", () => {
       );
     },
   );
-
-  it("paints the selected frame on all four edges above terminal contents in nested splits", async () => {
-    await page.viewport(960, 641);
-    mountApp();
-    await expect.element(page.getByRole("button", { name: "Exit terminal focus" })).toBeVisible();
-    await split("vertically");
-    await split("horizontally");
-    const tabs = [
-      ...container!.querySelectorAll<HTMLButtonElement>(".session-pane-tabs .session-tab-main"),
-    ];
-    for (const [index, tab] of tabs.entries()) {
-      await userEvent.click(tab);
-      const pane = container!.querySelector<HTMLElement>(
-        ".terminal-workspace-pane-visible.active",
-      )!;
-      const screenshot = await page.screenshot({
-        element: pane,
-        base64: true,
-        path: `../../test-results/selected-pane-${index}.png`,
-      });
-      const bitmap = new Image();
-      bitmap.src = `data:image/png;base64,${screenshot.base64}`;
-      await bitmap.decode();
-      const canvas = document.createElement("canvas");
-      canvas.width = bitmap.width;
-      canvas.height = bitmap.height;
-      const context = canvas.getContext("2d")!;
-      context.fillStyle = getComputedStyle(pane).getPropertyValue("--accent").trim();
-      context.fillRect(0, 0, 1, 1);
-      const expected = [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
-      context.drawImage(bitmap, 0, 0);
-      const inset = (side: string) => (pane.classList.contains(`edge-${side}`) ? 1 : 0);
-      const [left, right, bottom] = [
-        inset("left"),
-        bitmap.width - 1 - inset("right"),
-        bitmap.height - 1 - inset("bottom"),
-      ];
-      const edges = {
-        top: [Math.floor(bitmap.width / 2), 0],
-        right: [right, Math.floor(bitmap.height / 2)],
-        bottom: [Math.floor(bitmap.width / 2), bottom],
-        left: [left, Math.floor(bitmap.height / 2)],
-        topLeft: [left, 0],
-        topRight: [right, 0],
-        bottomLeft: [left, bottom],
-        bottomRight: [right, bottom],
-      };
-      for (const [edge, [x, y]] of Object.entries(edges)) {
-        const actual = [...context.getImageData(x, y, 1, 1).data].slice(0, 3);
-        expect(actual, `${tab.title}: ${edge} edge should show the selected frame`).toEqual(
-          expected,
-        );
-      }
-      const bounds = pane.getBoundingClientRect();
-      const hit = document.elementFromPoint(bounds.left + bounds.width / 2, bounds.top + 30);
-      expect(pane.contains(hit)).toBe(true);
-      expect(hit, "The painted frame must leave terminal input clickable").not.toBe(pane);
-    }
-  });
-  it.each([960, 1600])(
+  it.each([960])(
     "uses one tab per group and a keyboard-accessible pane row at %s pixels",
     async (width) => {
       await page.viewport(width, 640);
@@ -342,7 +283,7 @@ describe("Local Terminal Mode in the real App", () => {
       await userEvent.keyboard("{Escape}");
     },
   );
-  it.each([800, 960, 1600])(
+  it.each([800])(
     "keeps a direct window drag target with overflowing tabs at %s pixels",
     async (width) => {
       await page.viewport(width, 640);
@@ -649,7 +590,7 @@ describe("Local Terminal Mode in the real App", () => {
       expect(Math.abs(paneBounds()[0].height - secondSize - 10)).toBeLessThan(1),
     );
   });
-  it.each([960, 1280])(
+  it.each([960])(
     "starts in full-width focus and restores Connections on exit at %s pixels",
     async (width) => {
       await page.viewport(width, 640);

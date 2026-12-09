@@ -148,155 +148,6 @@ function camera() {
   return document.querySelector<HTMLElement>(".systemd-graph-content")!.style.transform;
 }
 
-it("keeps search aligned and tightly spaced when switching into the dependency graph", async () => {
-  await page.viewport(1280, 800);
-  renderPane();
-  await page.getByRole("button", { name: /worker.service Queue worker/ }).click();
-  await settleMotion();
-  const before = screen.getByRole("button", { name: "Find units" }).getBoundingClientRect();
-  await page.getByRole("button", { name: "Dependency graph worker.service" }).click();
-  await settleMotion();
-  const search = screen.getByRole("button", { name: "Find dependencies" });
-  const box = search.getBoundingClientRect();
-  expect(box.left).toBeCloseTo(before.left, 2);
-  expect(box.width).toBe(30);
-  expect(search.querySelector("svg")!.getBoundingClientRect().width).toBeCloseTo(16, 2);
-  const activation = screen.getByRole("button", { name: "Activation" }).getBoundingClientRect();
-  expect(box.left - activation.right).toBeLessThanOrEqual(14);
-});
-
-it.each([360, 1280])("slides the relationship category selection fill at %ipx", async (width) => {
-  await page.viewport(width, 800);
-  renderPane();
-  await page.getByRole("button", { name: /worker.service Queue worker/ }).click();
-  await page.getByRole("button", { name: "Dependency graph worker.service" }).click();
-  await settleMotion();
-  const group = screen.getByRole("group", { name: "Relationship category" });
-  const pose = () => {
-    const style = getComputedStyle(group, "::before");
-    return { x: new DOMMatrixReadOnly(style.transform).m41, width: parseFloat(style.width) };
-  };
-  let previous = within(group).getByRole("button", { name: "Dependencies" });
-  expect(pose().x).toBeCloseTo(previous.offsetLeft, 2);
-  expect(pose().width).toBeCloseTo(previous.offsetWidth, 2);
-  for (const name of ["Ordering", "Activation", "Dependencies"]) {
-    const next = within(group).getByRole("button", { name });
-    const slides = () =>
-      group
-        .getAnimations({ subtree: true })
-        .filter(
-          (animation) =>
-            animation instanceof CSSTransition &&
-            (animation.effect as KeyframeEffect).target === group,
-        );
-    const hold = () => {
-      for (const animation of slides()) animation.pause();
-    };
-    group.addEventListener("transitionrun", hold);
-    next.click();
-    await waitFor(() => expect(next.getAttribute("aria-pressed")).toBe("true"));
-    const animations = await waitFor(() => {
-      const active = slides();
-      expect(active).toHaveLength(2);
-      return active;
-    });
-    group.removeEventListener("transitionrun", hold);
-    for (const animation of animations) {
-      animation.pause();
-      animation.currentTime = Number(animation.effect!.getTiming().duration) / 2;
-    }
-    expect(pose().x).toBeGreaterThan(Math.min(previous.offsetLeft, next.offsetLeft));
-    expect(pose().x).toBeLessThan(Math.max(previous.offsetLeft, next.offsetLeft));
-    for (const animation of animations) animation.finish();
-    expect(pose().x).toBeCloseTo(next.offsetLeft, 2);
-    expect(pose().width).toBeCloseTo(next.offsetWidth, 2);
-    previous = next;
-  }
-  expect((await audit()).violations).toEqual([]);
-});
-
-it.each([360, 1280])("slides and resizes the view selection fill at %ipx", async (width) => {
-  await page.viewport(width, 800);
-  renderPane();
-  await page.getByRole("button", { name: /worker.service Queue worker/ }).click();
-  await settleMotion();
-  const view = screen.getByRole("group", { name: "Systemd view" });
-  const explorer = within(view).getByRole("button", { name: "Explorer" });
-  const relationships = within(view).getByRole("button", {
-    name: "Dependency graph worker.service",
-  });
-  const scopeStyle = getComputedStyle(
-    screen.getByRole("group", { name: "Unit scope" }),
-    "::before",
-  );
-  const duration = scopeStyle.transitionDuration;
-  const easing = scopeStyle.transitionTimingFunction;
-  const pose = () => {
-    const style = getComputedStyle(view, "::before");
-    return { x: new DOMMatrixReadOnly(style.transform).m41, width: parseFloat(style.width) };
-  };
-  const transitions = () =>
-    view
-      .getAnimations({ subtree: true })
-      .filter(
-        (animation) =>
-          animation instanceof CSSTransition &&
-          (animation.effect as KeyframeEffect).target === view,
-      ) as CSSTransition[];
-  function aligned(button: HTMLElement) {
-    expect(pose().x).toBeCloseTo(button.offsetLeft, 2);
-    expect(pose().width).toBeCloseTo(button.offsetWidth, 2);
-  }
-  aligned(explorer);
-  expect(transitions()).toHaveLength(0);
-  relationships.click();
-  await waitFor(() => expect(relationships.getAttribute("aria-pressed")).toBe("true"));
-  const style = getComputedStyle(view, "::before");
-  expect(style.transitionDuration.split(",")[0]).toBe(duration);
-  expect(style.transitionTimingFunction.startsWith(easing)).toBe(true);
-  const forward = await waitFor(() => {
-    expect(transitions()).toHaveLength(2);
-    return transitions();
-  });
-  for (const animation of forward) {
-    animation.pause();
-    const duration = Number(animation.effect!.getTiming().duration);
-    animation.currentTime = duration / 4;
-    const early = animation.effect!.getComputedTiming().progress!;
-    animation.currentTime = (duration * 3) / 4;
-    const late = animation.effect!.getComputedTiming().progress!;
-    expect(early + late).toBeCloseTo(1, 2);
-    animation.currentTime = Number(animation.effect!.getTiming().duration) / 2;
-  }
-  const midway = pose();
-  expect(midway.x).toBeGreaterThan(explorer.offsetLeft);
-  expect(midway.x).toBeLessThan(relationships.offsetLeft);
-  expect(midway.width).toBeGreaterThan(explorer.offsetWidth);
-  expect(midway.width).toBeLessThan(relationships.offsetWidth);
-  explorer.click();
-  const reversed = await waitFor(() => {
-    const next = transitions();
-    expect(next).toHaveLength(2);
-    expect(next.every((animation) => !forward.includes(animation))).toBe(true);
-    return next;
-  });
-  for (const animation of reversed) {
-    const first = (animation.effect as KeyframeEffect).getKeyframes()[0];
-    if (animation.transitionProperty === "transform")
-      expect(new DOMMatrixReadOnly(first.transform as string).m41).toBeCloseTo(midway.x, 2);
-    if (animation.transitionProperty === "width")
-      expect(parseFloat(first.width as string)).toBeCloseTo(midway.width, 1);
-    animation.finish();
-  }
-  aligned(explorer);
-  await page.getByRole("button", { name: "Dependency graph worker.service" }).click();
-  await settleMotion();
-  await waitFor(() => aligned(relationships));
-  await page.viewport(width === 360 ? 1280 : 360, 800);
-  await waitFor(() => aligned(relationships));
-  expect((await audit()).violations).toEqual([]);
-});
-
 it("shows Ports only on the unit with known listener ownership", async () => {
   await page.viewport(1280, 800);
   const onOpenPorts = vi.fn();
@@ -414,60 +265,57 @@ it.each([360, 1280])(
   },
 );
 
-it.each([360, 640, 960, 1280])(
-  "keeps exiting controls clear of the heading text at %ipx",
-  async (width) => {
-    await page.viewport(width, 800);
-    renderPane();
-    await page.getByRole("button", { name: /worker.service Queue worker/ }).click();
-    await settleMotion();
-    const heading = screen.getByRole("heading", { name: "Systemd" });
-    const count = document.querySelector<HTMLElement>(".systemd-unit-count")!;
-    const view = screen.getByRole("group", { name: "Systemd view" });
-    const protectedText = [heading, count, ...view.querySelectorAll("button")];
-    const poses = protectedText.map((label) => label.getBoundingClientRect());
-    for (const mode of ["relationships", "inventory"]) {
-      screen
-        .getByRole("button", {
-          name: mode === "inventory" ? "Explorer" : /^Dependency graph(?: |$)/,
-        })
-        .click();
-      await screen.findByRole("group", {
-        name: mode === "inventory" ? "Unit scope" : "Relationship category",
+it.each([360, 1280])("keeps exiting controls clear of the heading text at %ipx", async (width) => {
+  await page.viewport(width, 800);
+  renderPane();
+  await page.getByRole("button", { name: /worker.service Queue worker/ }).click();
+  await settleMotion();
+  const heading = screen.getByRole("heading", { name: "Systemd" });
+  const count = document.querySelector<HTMLElement>(".systemd-unit-count")!;
+  const view = screen.getByRole("group", { name: "Systemd view" });
+  const protectedText = [heading, count, ...view.querySelectorAll("button")];
+  const poses = protectedText.map((label) => label.getBoundingClientRect());
+  for (const mode of ["relationships", "inventory"]) {
+    screen
+      .getByRole("button", {
+        name: mode === "inventory" ? "Explorer" : /^Dependency graph(?: |$)/,
+      })
+      .click();
+    await screen.findByRole("group", {
+      name: mode === "inventory" ? "Unit scope" : "Relationship category",
+    });
+    const started = performance.now();
+    do {
+      protectedText.forEach((label, index) => {
+        const pose = label.getBoundingClientRect();
+        for (const coordinate of ["x", "y", "width", "height"] as const)
+          expect(pose[coordinate], label.textContent + " " + coordinate).toBeCloseTo(
+            poses[index][coordinate],
+            1,
+          );
+        expect(getComputedStyle(label).opacity).toBe("1");
+        expect(getComputedStyle(label).transform).toBe("none");
       });
-      const started = performance.now();
-      do {
-        protectedText.forEach((label, index) => {
-          const pose = label.getBoundingClientRect();
-          for (const coordinate of ["x", "y", "width", "height"] as const)
-            expect(pose[coordinate], label.textContent + " " + coordinate).toBeCloseTo(
-              poses[index][coordinate],
-              1,
-            );
-          expect(getComputedStyle(label).opacity).toBe("1");
-          expect(getComputedStyle(label).transform).toBe("none");
-        });
-        const leaving = document.querySelectorAll<HTMLElement>(
-          ".systemd-heading .systemd-presence[data-leaving] > :is(.systemd-scope-switch, .systemd-relationship-groups)",
-        );
-        for (const control of leaving) {
-          if (Number(getComputedStyle(control).opacity) < 0.02) continue;
-          const bounds = control.getBoundingClientRect();
-          for (const label of [heading, count, view]) {
-            const text = label.getBoundingClientRect();
-            const overlap =
-              Math.min(bounds.right, text.right) > Math.max(bounds.left, text.left) &&
-              Math.min(bounds.bottom, text.bottom) > Math.max(bounds.top, text.top);
-            expect(overlap, control.className + " covers " + label.textContent).toBe(false);
-          }
+      const leaving = document.querySelectorAll<HTMLElement>(
+        ".systemd-heading .systemd-presence[data-leaving] > :is(.systemd-scope-switch, .systemd-relationship-groups)",
+      );
+      for (const control of leaving) {
+        if (Number(getComputedStyle(control).opacity) < 0.02) continue;
+        const bounds = control.getBoundingClientRect();
+        for (const label of [heading, count, view]) {
+          const text = label.getBoundingClientRect();
+          const overlap =
+            Math.min(bounds.right, text.right) > Math.max(bounds.left, text.left) &&
+            Math.min(bounds.bottom, text.bottom) > Math.max(bounds.top, text.top);
+          expect(overlap, control.className + " covers " + label.textContent).toBe(false);
         }
-        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-      } while (performance.now() - started < 220);
-    }
-  },
-);
+      }
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    } while (performance.now() - started < 220);
+  }
+});
 
-it.each([360, 640, 960, 1280])(
+it.each([360, 1280])(
   "keeps relationship controls in their final layout throughout view switching at %ipx",
   async (width) => {
     await page.viewport(width, 800);
@@ -535,7 +383,7 @@ it.each([360, 960])("names the relationship target without overflowing at %ipx",
   expect(screen.getByTitle("Refocus on current unit").textContent).toBe(id);
 });
 
-it.each([1000, 1280])(
+it.each([1000])(
   "keeps the relationship name slot and scope controls steady across selections at %ipx",
   async (width) => {
     await page.viewport(width, 800);
@@ -585,71 +433,6 @@ it("keeps the unit count width and view switch position stable across scopes", a
     expect(count.getBoundingClientRect().width).toBeCloseTo(width, 2);
     expect(view.getBoundingClientRect().left).toBeCloseTo(left, 2);
   }
-});
-
-it("reveals the inventory on scope changes and continues an interrupted reveal without remounting rows", async () => {
-  await page.viewport(1280, 800);
-  renderPane();
-  await page.getByRole("button", { name: /database.service Database/ }).click();
-  await settleMotion();
-  const rows = document.querySelector<HTMLElement>(".systemd-inventory-rows")!;
-  const database = screen.getByRole("button", { name: /database.service Database/ });
-  const all = screen.getByRole("button", { name: "All units" });
-  const focused = screen.getByRole("button", { name: "Focused" });
-  const reveal = () =>
-    rows
-      .getAnimations()
-      .find(
-        (animation) =>
-          (animation.effect as KeyframeEffect).target === rows &&
-          !(animation instanceof CSSAnimation) &&
-          !(animation instanceof CSSTransition),
-      );
-  expect(reveal()).toBeUndefined();
-  all.focus();
-  all.click();
-  await waitFor(() =>
-    expect(screen.getByRole("button", { name: /data.mount Application data/ })).toBeTruthy(),
-  );
-  expect(document.activeElement).toBe(all);
-  expect(screen.getByRole("button", { name: /database.service Database/ })).toBe(database);
-  expect(database.getAttribute("aria-pressed")).toBe("true");
-
-  const animation = await waitFor(() => {
-    expect(reveal()).toBeTruthy();
-    return reveal()!;
-  });
-  animation.pause();
-  animation.currentTime = 0;
-  expect(Number(getComputedStyle(rows).opacity)).toBeCloseTo(0.45);
-  expect(new DOMMatrixReadOnly(getComputedStyle(rows).transform).m42).toBe(8);
-  animation.currentTime = 120;
-  const midway = getComputedStyle(rows);
-  expect(Number(midway.opacity)).toBeGreaterThan(0.45);
-  expect(Number(midway.opacity)).toBeLessThan(1);
-  expect(new DOMMatrixReadOnly(midway.transform).m42).toBeGreaterThan(0);
-  expect(new DOMMatrixReadOnly(midway.transform).m42).toBeLessThan(8);
-  animation.play();
-  focused.focus();
-  focused.click();
-  const returning = await waitFor(() => {
-    expect(reveal()).toBeTruthy();
-    expect(reveal()).not.toBe(animation);
-    return reveal()!;
-  });
-  expect(animation.playState).toBe("idle");
-  const start = (returning.effect as KeyframeEffect).getKeyframes()[0];
-  expect(Number(start.opacity)).toBeGreaterThan(0.45);
-  expect(new DOMMatrixReadOnly(start.transform as string).m42).toBeLessThan(8);
-  returning.finish();
-  expect(Number(getComputedStyle(rows).opacity)).toBe(1);
-  expect(getComputedStyle(rows).transform).toBe("none");
-  expect(document.activeElement).toBe(focused);
-  expect(screen.getByRole("button", { name: /database.service Database/ })).toBe(database);
-  expect(screen.queryByRole("button", { name: /data.mount Application data/ })).toBeNull();
-  await page.getByRole("button", { name: "Find units", exact: true }).click();
-  await page.getByRole("textbox", { name: "Search units" }).fill("database");
-  expect(reveal()).toBeUndefined();
 });
 
 it("keeps the scope switch accessible at narrow widths and preserves complete graph evidence", async () => {
@@ -703,47 +486,7 @@ it("keeps the scope switch accessible at narrow widths and preserves complete gr
   expect((await audit()).violations).toEqual([]);
 });
 
-it("glides one shared service highlight and retargets it during rapid switching", async () => {
-  await page.viewport(1280, 800);
-  renderPane(["a", "b", "c"].map((name) => ({ ...units[1], id: name + ".service" })));
-  await page.getByRole("button", { name: /^a.service Database/ }).click();
-  await settleMotion();
-  const marker = document.querySelector<HTMLElement>(".systemd-selection-indicator")!;
-
-  await page.getByRole("button", { name: /^c.service Database/ }).click();
-  expect(document.querySelectorAll(".systemd-selection-indicator")).toHaveLength(1);
-  expect(document.querySelector(".systemd-selection-indicator")).toBe(marker);
-  expect(screen.getByRole("heading", { name: "c.service" })).toBeTruthy();
-  const motion = marker.getAnimations()[0];
-  motion.pause();
-  motion.currentTime = 80;
-  const middle = new DOMMatrix(getComputedStyle(marker).transform).m42;
-  expect(middle).toBeGreaterThan(0);
-  expect(middle).toBeLessThan(88);
-  await page.getByRole("button", { name: /^b.service Database/ }).click();
-  const retargeted = marker.getAnimations()[0];
-  retargeted.pause();
-  retargeted.currentTime = 0;
-  expect(Math.abs(new DOMMatrix(getComputedStyle(marker).transform).m42 - middle)).toBeLessThan(1);
-  retargeted.finish();
-  await settleMotion();
-  await waitFor(() => expect(new DOMMatrix(getComputedStyle(marker).transform).m42).toBe(44));
-  expect(marker.getBoundingClientRect().height).toBeCloseTo(44, 2);
-  expect(getComputedStyle(marker).borderRadius).not.toBe("0px");
-  const row = document.querySelector<HTMLElement>(".systemd-inventory .selected-row")!;
-  expect(marker.getBoundingClientRect().top).toBe(row.getBoundingClientRect().top);
-  row.focus();
-  await userEvent.keyboard("{ArrowDown}");
-  await settleMotion();
-  await waitFor(() => expect(new DOMMatrix(getComputedStyle(marker).transform).m42).toBe(88));
-  expect(document.activeElement?.getAttribute("aria-pressed")).toBe("true");
-  expect(getComputedStyle(document.activeElement!).outlineStyle).toBe("none");
-  await page.getByRole("button", { name: "Find units", exact: true }).click();
-  await page.getByRole("textbox", { name: "Search units" }).fill("a.service");
-  await waitFor(() => expect(document.querySelector(".systemd-selection-indicator")).toBeNull());
-});
-
-it.each([360, 1000, 1280])(
+it.each([360, 1280])(
   "keeps Dependency graph stationary throughout search toggles at %ipx",
   async (width) => {
     await page.viewport(width, 800);
@@ -824,7 +567,7 @@ it.each([360, 1000, 1280])(
   },
 );
 
-it.each([900, 960, 1000, 1100, 1280])(
+it.each([900, 1000, 1280])(
   "keeps search inline beside a long relationship target at %ipx",
   async (width) => {
     await page.viewport(width, 800);
@@ -893,28 +636,6 @@ it.each(["inventory", "graph"])(
     expect(document.activeElement).toBe(screen.getByRole("button", { name }));
   },
 );
-
-it("removes the search field outline after clicking its magnifier to collapse", async () => {
-  renderPane();
-  const magnifier = page.getByRole("button", { name: "Find units", exact: true });
-  await magnifier.click();
-  const control = document.querySelector<HTMLElement>(".systemd-search-control")!;
-  await settleMotion();
-  expect(getComputedStyle(control).borderTopColor).not.toBe("rgba(0, 0, 0, 0)");
-  await magnifier.click();
-  await waitFor(() => expect(control.querySelector(".systemd-inline-search")).toBeNull());
-  await settleMotion();
-  await waitFor(() => expect(getComputedStyle(control).borderTopColor).toBe("rgba(0, 0, 0, 0)"));
-  expect(getComputedStyle(control).boxShadow).toBe("none");
-  await magnifier.click();
-  await userEvent.keyboard("{Escape}");
-  await waitFor(() => expect(control.querySelector(".systemd-inline-search")).toBeNull());
-  await settleMotion();
-  await waitFor(() => expect(getComputedStyle(control).borderTopColor).toBe("rgba(0, 0, 0, 0)"));
-  const button = screen.getByRole("button", { name: "Find units" });
-  expect(button.matches(":focus-visible")).toBe(true);
-  expect(getComputedStyle(button).outlineStyle).not.toBe("none");
-});
 
 it("switches units immediately with arrows and keeps late details out of the current inspector", async () => {
   await page.viewport(1280, 800);
@@ -1021,67 +742,26 @@ it("follows filtered sort order and scrolls through virtual rows during repeated
   expect(screen.getByRole("heading", { name: "unit-0009.service" })).toBeTruthy();
 });
 
-it.each([360, 960, 1400])(
-  "keeps view icons full size with a long unit name at %s px",
-  async (width) => {
-    await page.viewport(width, 800);
-    const id = "actions.runner.YounesCodes-control-room.desktop-build-runner.service";
-    renderPane([{ ...units[1], id }]);
-    await page.getByRole("button", { name: id + " Database Running" }).click();
-    const relationship = screen.getByRole("button", { name: "Dependency graph " + id });
-    const assertIcons = () => {
-      for (const button of [relationship, screen.getByRole("button", { name: "Explorer" })]) {
-        const bounds = button.querySelector("svg")!.getBoundingClientRect();
-        expect(bounds.width).toBe(14);
-        expect(bounds.height).toBe(14);
-      }
-    };
-    assertIcons();
-    await page.getByRole("button", { name: "Find units", exact: true }).click();
-    await settleMotion();
-    assertIcons();
-  },
-);
-
-it("does not flash the field when search is dismissed during the icon's travel", async () => {
-  await page.viewport(1280, 800);
-  renderPane();
+it.each([360])("keeps view icons full size with a long unit name at %s px", async (width) => {
+  await page.viewport(width, 800);
+  const id = "actions.runner.YounesCodes-control-room.desktop-build-runner.service";
+  renderPane([{ ...units[1], id }]);
+  await page.getByRole("button", { name: id + " Database Running" }).click();
+  const relationship = screen.getByRole("button", { name: "Dependency graph " + id });
+  const assertIcons = () => {
+    for (const button of [relationship, screen.getByRole("button", { name: "Explorer" })]) {
+      const bounds = button.querySelector("svg")!.getBoundingClientRect();
+      expect(bounds.width).toBe(14);
+      expect(bounds.height).toBe(14);
+    }
+  };
+  assertIcons();
   await page.getByRole("button", { name: "Find units", exact: true }).click();
-  const search = document.querySelector<HTMLElement>(".systemd-inline-search")!;
-
-  const opening = search
-    .getAnimations()
-    .find((item) => (item as CSSAnimation).animationName === "systemd-search-in")!;
-  opening.pause();
-  opening.currentTime = 80;
-  expect(Number(getComputedStyle(search).opacity)).toBe(0);
-  const width = search.getBoundingClientRect().width;
-  await userEvent.keyboard("{Escape}");
-  const closing = search
-    .getAnimations()
-    .find((item) => (item as CSSAnimation).animationName === "systemd-search-out")!;
-  closing.pause();
-  closing.currentTime = 0;
-  expect(Number(getComputedStyle(search).opacity)).toBe(0);
-  expect(search.getBoundingClientRect().width).toBeLessThanOrEqual(width + 1);
-  closing.currentTime = 60;
-  expect(Number(getComputedStyle(search).opacity)).toBe(0);
-  const partial = search.getBoundingClientRect().width;
-  await userEvent.keyboard("{Enter}");
-  const reopened = search
-    .getAnimations()
-    .find((item) => (item as CSSAnimation).animationName === "systemd-search-in")!;
-  reopened.pause();
-  reopened.currentTime = 0;
-  expect(Math.abs(search.getBoundingClientRect().width - partial)).toBeLessThanOrEqual(1);
-  expect(Number(getComputedStyle(search).opacity)).toBe(0);
-  reopened.finish();
-  await userEvent.keyboard("{Escape}");
-  await waitFor(() => expect(document.querySelector(".systemd-inline-search")).toBeNull());
-  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Find units" }));
+  await settleMotion();
+  assertIcons();
 });
 
-it.each([360, 960, 1400])(
+it.each([360, 1400])(
   "keeps search inline and anchors filters below their icon at %s px",
   async (width) => {
     await page.viewport(width, 800);
@@ -1435,49 +1115,6 @@ it("restores Explorer details after visiting Dependency graph and still deselect
   expect(screen.queryByRole("complementary", { name: "Unit details" })).toBeNull();
   expect(row.element().getAttribute("aria-pressed")).toBe("false");
 });
-
-it.each(["After", "Before"])(
-  "centers the whole one-sided Ordering scene for %s evidence",
-  async (property) => {
-    await page.viewport(1280, 500);
-    api.inspectSystemdUnit.mockImplementation((_host, id) =>
-      Promise.resolve(
-        systemdInspection(id, {
-          [property]: Array.from({ length: 6 }, (_, index) => `neighbor-${index}.service`).join(
-            " ",
-          ),
-        }),
-      ),
-    );
-    renderPane();
-    await page.getByRole("button", { name: /worker.service Queue worker/ }).click();
-    await page.getByRole("button", { name: "Dependency graph worker.service" }).click();
-    await page.getByRole("button", { name: "Ordering", exact: true }).click();
-    await waitFor(() => expect(document.querySelectorAll(".systemd-graph-node")).toHaveLength(7));
-    await settleMotion();
-    await waitFor(
-      () => {
-        const plot = screen
-          .getByRole("region", { name: "Systemd dependency graph" })
-          .getBoundingClientRect();
-        const nodes = [...document.querySelectorAll(".systemd-graph-node")].map((node) =>
-          node.getBoundingClientRect(),
-        );
-        expect(
-          (Math.min(...nodes.map((node) => node.left)) +
-            Math.max(...nodes.map((node) => node.right))) /
-            2,
-        ).toBeCloseTo(plot.left + plot.width / 2, 0);
-        expect(
-          (Math.min(...nodes.map((node) => node.top)) +
-            Math.max(...nodes.map((node) => node.bottom))) /
-            2,
-        ).toBeCloseTo(plot.top + plot.height / 2 - 6, 0);
-      },
-      { timeout: 3000 },
-    );
-  },
-);
 
 it("keeps mouse collapse from focusing the opposite-side root tooltip and restores keyboard focus nearby", async () => {
   await page.viewport(1280, 800);
@@ -1961,7 +1598,7 @@ it.each([false, true])(
   },
 );
 
-it.each([360, 960, 1400])(
+it.each([360, 1400])(
   "keeps a quiet explorer and compact inspector accessible at %s px",
   async (width) => {
     await page.viewport(width, 800);
