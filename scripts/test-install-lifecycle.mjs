@@ -20,6 +20,7 @@ import { withInstalledApp } from "./lifecycle-driver.mjs";
 import { seedLifecycleData, readLifecycleData, assertLifecycleData } from "./lifecycle-data.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
+const folderVerbRoots = ["Directory", "Directory\\Background", "Drive"];
 const dataRoot =
   process.platform === "win32"
     ? join(required("APPDATA"), "app.controlroom.desktop")
@@ -121,7 +122,6 @@ if (process.platform === "win32") {
     !existsSync("/usr/bin/control-room"),
     "Refusing to replace an existing Linux installation",
   );
-const folderVerbRoots = ["Directory", "Directory\\Background", "Drive"];
 const directory = mkdtempSync(join(tmpdir(), "control-room-install-lifecycle-"));
 const installRoot = join(directory, "application");
 const application =
