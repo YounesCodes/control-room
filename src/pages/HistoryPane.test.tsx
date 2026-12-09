@@ -481,9 +481,8 @@ describe("HistoryPane", () => {
       await userEvent.click(screen.getByRole("button", { name: "Copy command" }));
       expect(writeText).toHaveBeenCalledExactlyOnceWith("docker ps");
       expect(screen.getByRole("button", { name: "Copied" })).toBeTruthy();
-      await waitFor(
-        () => expect(screen.getByRole("button", { name: "Copy command" })).toBeTruthy(),
-        { timeout: 2500 },
+      await waitFor(() =>
+        expect(screen.getByRole("button", { name: "Copy command" })).toBeTruthy(),
       );
     });
 
