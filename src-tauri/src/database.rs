@@ -12,7 +12,12 @@ use crate::models::{
     ScratchpadNoteInput,
 };
 
+#[cfg(any(not(feature = "desktop-e2e"), test))]
+mod development;
 mod migrations;
+
+#[cfg(any(not(feature = "desktop-e2e"), test))]
+pub(crate) use development::schema_scoped_development_database;
 
 const MAX_DISPLAY_NAME_CHARS: usize = 80;
 const MAX_DESTINATION_CHARS: usize = 255;
