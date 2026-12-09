@@ -659,6 +659,16 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
     case "current_app_version":
       result = "0.0.0-example";
       break;
+    case "launch_at_sign_in":
+      result = false;
+      break;
+    case "set_launch_at_sign_in":
+      if (state === "startup-failed")
+        throw new Error(
+          "Windows did not allow changing the startup registration. Check account policy and retry. Windows error 5.",
+        );
+      result = args.enabled;
+      break;
     case "pending_update_notice":
       result = null;
       break;

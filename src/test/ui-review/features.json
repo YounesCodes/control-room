@@ -56,7 +56,7 @@
       "capture": [
         {
           "scenario": "settings",
-          "states": ["populated", "save-failed"]
+          "states": ["populated", "save-failed", "startup-failed"]
         }
       ],
       "entryPoints": [

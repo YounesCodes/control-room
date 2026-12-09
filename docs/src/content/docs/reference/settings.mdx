@@ -70,6 +70,18 @@ remain available during the current app session.
 
 On macOS, installed catalog fonts are saved in `~/Library/Fonts`. The default terminal font is Menlo.
 
+## Startup
+
+Under **General & Monitoring**, turn on **Launch Control Room when you sign in** to open the app each time you sign in to your computer. It is off by default. The change applies right away and does not need **Save settings**. Control Room opens its normal window, the same as when you start it yourself.
+
+Settings shows what your system reports each time it opens. On Windows, turning the app off under **Startup apps** in Task Manager or Windows Settings shows here as off; turning it on here enables it again. If the system refuses the change, Settings shows the reason and keeps showing the current state.
+
+On Windows, the entry is stored for your account only. Updates keep it, and uninstalling Control Room removes it. If you reinstall Control Room in another folder, it points the entry at the new location the next time it starts.
+
+On Linux, the entry is the file `~/.config/autostart/control-room.desktop`. For the AppImage, it points to the AppImage file, so moving that file requires turning the option off and on again, or starting the moved file once. Removing the package leaves the file in place, but the desktop skips it once the app is gone.
+
+This option is not available on macOS yet.
+
 ## Host metrics
 
 Enable **Show host metrics in header** to see CPU, RAM, GPU, and Disk I/O for the active tab. It is off by default. Choose individual **Displayed metrics** and set **Host metrics refresh interval** to every 2, 5, 10, or 30 seconds. The default interval is 5 seconds. Selecting no metrics hides the strip. Existing saved selections are preserved, except the removed Storage metric; select **Disk I/O** to add it.
