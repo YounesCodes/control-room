@@ -12,6 +12,7 @@ mod history;
 #[cfg(test)]
 mod ipc_contract;
 mod key_sign_in;
+mod launch_at_sign_in;
 #[cfg_attr(target_os = "linux", path = "local_shell_linux.rs")]
 mod local_shell;
 mod macos_remote;
@@ -83,6 +84,7 @@ pub fn run() {
         .setup(|app| {
             #[cfg(windows)]
             local_shell::load_bundled_conpty_before_windows_11(&app.path().resource_dir()?);
+            launch_at_sign_in::repair_moved_installation();
             #[cfg(all(debug_assertions, not(feature = "desktop-e2e")))]
             if let Some(window) = app.get_webview_window("main") {
                 window.set_title(&dev_window_title(env!("CONTROL_ROOM_BRANCH")))?;
@@ -221,6 +223,8 @@ pub fn run() {
             updater::pending_update_notice,
             updater::dismiss_update_notice,
             updater::current_app_version,
+            launch_at_sign_in::launch_at_sign_in,
+            launch_at_sign_in::set_launch_at_sign_in,
         ])
         .on_webview_event(|webview, event| {
             if let tauri::WebviewEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event {

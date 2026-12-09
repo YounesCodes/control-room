@@ -79,6 +79,7 @@
         "update-failed",
         "update-available",
         "save-failed",
+        "startup-failed",
         "tabs-and-naming",
         "linux-package",
         "linux-font"
@@ -210,6 +211,16 @@
             "selector": ".settings-save"
           }
         ],
+        "startup-failed": [
+          {
+            "role": "button",
+            "name": "Open Settings"
+          },
+          {
+            "role": "checkbox",
+            "name": "Launch Control Room when you sign in"
+          }
+        ],
         "linux-package": [
           {
             "role": "button",
@@ -241,6 +252,7 @@
         "update-failed": ".settings-update-error",
         "update-available": ".settings-page button:has-text('Update now')",
         "save-failed": ".settings-status.failed",
+        "startup-failed": "#settings-startup .inline-error",
         "linux-package": ".settings-page button:has-text('Open releases')",
         "linux-font": ".settings-page .terminal-appearance-controls input[type='number']"
       },

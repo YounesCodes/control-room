@@ -322,6 +322,8 @@ export const api = {
   setConnectionHistoryEnabled: (connectionId: string, enabled: boolean) =>
     invoke<SavedConnection>("set_connection_history_enabled", { connectionId, enabled }),
   currentAppVersion: () => invoke<string>("current_app_version"),
+  launchAtSignIn: () => invoke<boolean | null>("launch_at_sign_in"),
+  setLaunchAtSignIn: (enabled: boolean) => invoke<boolean>("set_launch_at_sign_in", { enabled }),
   checkForUpdate: () => invoke<AppUpdateInfo | null>("check_for_update"),
   downloadUpdate: (progress: Channel<UpdateProgress>) =>
     invoke<void>("download_update", { progress }),
