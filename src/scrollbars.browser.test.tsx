@@ -1,19 +1,11 @@
 import { afterEach, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
-import { Terminal } from "@xterm/xterm";
-import "@xterm/xterm/css/xterm.css";
 import "./styles.css";
 
 let fixture: HTMLDivElement;
-let terminal: Terminal | undefined;
-let motionOverride: HTMLStyleElement | undefined;
 
 afterEach(() => {
-  terminal?.dispose();
-  terminal = undefined;
   fixture.remove();
-  motionOverride?.remove();
-  motionOverride = undefined;
 });
 
 const pixel = (section: HTMLElement) => {
@@ -23,18 +15,6 @@ const pixel = (section: HTMLElement) => {
   return context.getImageData(0, 0, 1, 1).data;
 };
 const hidden = (section: HTMLElement) => expect.poll(() => pixel(section)[3]).toBe(0);
-
-const stretchTransitions = () => {
-  motionOverride = document.createElement("style");
-  motionOverride.textContent = "*, *::before, *::after { transition-duration: 10s !important; }";
-  document.head.append(motionOverride);
-};
-
-const stopTransitions = () => {
-  for (const animation of document.getAnimations()) animation.cancel();
-  motionOverride?.remove();
-  motionOverride = undefined;
-};
 
 it("reveals only the hovered scroll section without changing its layout or scroll position", async () => {
   fixture = document.createElement("div");
