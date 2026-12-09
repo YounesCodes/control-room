@@ -343,6 +343,20 @@ const tabShells = [
   { id: "wsl:Ubuntu-24.04", kind: "wsl" as const, label: "WSL: Ubuntu-24.04", elevated: false },
   { id: "wsl:Debian", kind: "wsl" as const, label: "WSL: Debian", elevated: false },
 ];
+const administratorTabShells = [
+  {
+    id: "windows-powershell-administrator",
+    kind: "windows-powershell" as const,
+    label: "Windows PowerShell",
+    elevated: true,
+  },
+  {
+    id: "command-prompt-administrator",
+    kind: "command-prompt" as const,
+    label: "Command Prompt",
+    elevated: true,
+  },
+];
 if (scenario === "tabs") {
   const terminal = (id: string, target: { connectionId?: string; localShellId?: string }) => ({
     id,
@@ -366,6 +380,15 @@ if (scenario === "tabs") {
     terminal("tab-host-a-3", { connectionId: host.id }),
   ];
   workspace.activeWorkspaceId = "tab-host-a-3";
+  if (state === "admin-not-started") {
+    workspace.workspaces = [
+      terminal("tab-git-bash", { localShellId: "git-bash" }),
+      terminal("tab-admin-powershell", { localShellId: "windows-powershell-administrator" }),
+      terminal("tab-host-a", { connectionId: host.id }),
+      terminal("tab-admin-command-prompt", { localShellId: "command-prompt-administrator" }),
+    ];
+    workspace.activeWorkspaceId = "tab-host-a";
+  }
 }
 let sessionStarts = 0;
 const localShellStarts = new Map<string, number>();
@@ -598,7 +621,13 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
       break;
     case "list_local_shells":
       if (scenario === "tabs") {
-        result = { profiles: tabShells, administratorStatus: "disabled" };
+        result =
+          state === "admin-not-started"
+            ? {
+                profiles: [...tabShells, ...administratorTabShells],
+                administratorStatus: "available",
+              }
+            : { profiles: tabShells, administratorStatus: "disabled" };
         break;
       }
       result = {

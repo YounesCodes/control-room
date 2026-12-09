@@ -43,13 +43,18 @@ export function restoreWorkspaceState(
       connectRequested: true,
       restored: true,
     } as const;
+    const waitingForFirstShow = {
+      ...reconnecting,
+      state: "disconnected",
+      connectRequested: false,
+    } as const;
     if (saved.localShellId) {
       const shell = shellsById.get(saved.localShellId);
       if (!shell) return [];
       return [
         {
           ...createLocalWorkspace(shell),
-          ...reconnecting,
+          ...(shell.elevated ? waitingForFirstShow : reconnecting),
           view: "terminal",
         },
       ];

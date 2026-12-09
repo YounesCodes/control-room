@@ -1193,6 +1193,113 @@ describe("Local Terminal", () => {
     expect(terminal.dataset.connectRequested).toBe("true");
   });
 
+  describe("restored administrator shells", () => {
+    const savedLocal = (id: string, localShellId: string) => ({
+      id,
+      label: id,
+      connectionId: null,
+      localShellId,
+      view: "terminal" as const,
+      historyPaused: false,
+    });
+
+    beforeEach(() => {
+      api.listLocalShells.mockResolvedValue({
+        profiles: [administratorPowerShell, powershell],
+        administratorStatus: "available",
+      });
+    });
+
+    it("waits for the tab to be shown before asking for elevation", async () => {
+      const user = userEvent.setup();
+      api.workspaceState.mockResolvedValue({
+        ...emptyState,
+        workspaces: [
+          savedLocal("admin", administratorPowerShell.id),
+          savedLocal("plain", "powershell-7"),
+        ],
+        activeWorkspaceId: "plain",
+      });
+      render(<App />);
+
+      const admin = await screen.findByTestId("terminal-admin");
+      expect(screen.getByTestId("terminal-plain").dataset.connectRequested).toBe("true");
+      expect(admin.dataset.connectRequested).toBe("false");
+
+      await user.click(screen.getByRole("button", { name: "admin" }));
+
+      await waitFor(() => expect(admin.dataset.connectRequested).toBe("true"));
+    });
+
+    it("starts an administrator shell that is the active tab at startup", async () => {
+      api.workspaceState.mockResolvedValue({
+        ...emptyState,
+        workspaces: [
+          savedLocal("admin", administratorPowerShell.id),
+          savedLocal("plain", "powershell-7"),
+        ],
+        activeWorkspaceId: "admin",
+      });
+      render(<App />);
+
+      const admin = await screen.findByTestId("terminal-admin");
+      await waitFor(() => expect(admin.dataset.connectRequested).toBe("true"));
+    });
+
+    it("leaves a declined elevation stopped until the user restarts it", async () => {
+      const user = userEvent.setup();
+      api.workspaceState.mockResolvedValue({
+        ...emptyState,
+        workspaces: [
+          savedLocal("admin", administratorPowerShell.id),
+          savedLocal("plain", "powershell-7"),
+        ],
+        activeWorkspaceId: "admin",
+      });
+      render(<App />);
+      const admin = await screen.findByTestId("terminal-admin");
+      await waitFor(() => expect(admin.dataset.connectRequested).toBe("true"));
+
+      await user.click(within(admin).getByText("report ended"));
+      await waitFor(() => expect(admin.dataset.connectRequested).toBe("false"));
+      await user.click(screen.getByRole("button", { name: "plain" }));
+      await user.click(screen.getByRole("button", { name: "admin" }));
+      expect(admin.dataset.connectRequested).toBe("false");
+    });
+
+    it("starts an administrator shell when its split group is shown", async () => {
+      const user = userEvent.setup();
+      api.workspaceState.mockResolvedValue({
+        ...emptyState,
+        workspaces: [
+          savedLocal("admin", administratorPowerShell.id),
+          savedLocal("plain", "powershell-7"),
+        ],
+        activeWorkspaceId: "plain",
+        terminalGroups: [
+          {
+            id: "group",
+            name: "Pair",
+            layout: {
+              kind: "split",
+              direction: "vertical",
+              ratio: 0.5,
+              first: { kind: "leaf", workspaceId: "plain" },
+              second: { kind: "leaf", workspaceId: "admin" },
+            },
+          },
+        ],
+      });
+      render(<App />);
+      const admin = await screen.findByTestId("terminal-admin");
+      expect(admin.dataset.connectRequested).toBe("false");
+
+      await user.click(screen.getByLabelText("Focus terminal"));
+
+      await waitFor(() => expect(admin.dataset.connectRequested).toBe("true"));
+    });
+  });
+
   it("keeps a restored Workspace whose shell the user turned off", async () => {
     api.settingsContract.mockResolvedValue({
       current: { ...settings, hiddenLocalShells: ["powershell-7"] },

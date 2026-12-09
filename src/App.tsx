@@ -173,6 +173,7 @@ import {
   isLocalWorkspace,
   isRemoteWorkspace,
   terminalStateLabel,
+  waitsToStartUntilShown,
   workspaceHostContext,
   workspaceTargetName,
   type ContainerWorkspace,
@@ -941,6 +942,20 @@ export function App() {
       : activeWorkspace
         ? [activeWorkspace.id]
         : [];
+  const shownWorkspaceIdsWaitingToStart =
+    !settingsOpen && activeWorkspace?.view === "terminal"
+      ? workspaces
+          .filter(
+            (workspace) =>
+              visibleTerminalIds.includes(workspace.id) && waitsToStartUntilShown(workspace),
+          )
+          .map((workspace) => workspace.id)
+      : [];
+  useEffect(() => {
+    for (const id of shownWorkspaceIdsWaitingToStart) {
+      updateWorkspace(id, { connectRequested: true, restored: false });
+    }
+  }, [shownWorkspaceIdsWaitingToStart.join(" ")]);
   const groupedWorkspaceIds = new Set(
     terminalGroups.flatMap((group) => getTerminalLayoutIds(group.layout)),
   );
@@ -2039,6 +2054,7 @@ export function App() {
   }
 
   function workspaceNeedsAttention(workspace: Workspace) {
+    if (waitsToStartUntilShown(workspace)) return false;
     return (
       workspace.state === "error" ||
       workspace.state === "disconnected" ||
