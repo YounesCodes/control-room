@@ -1233,7 +1233,14 @@
       }
     },
     "tabs": {
-      "states": ["overflow", "overflow-menu", "focus-menu", "new-terminal", "local-shells"],
+      "states": [
+        "overflow",
+        "overflow-menu",
+        "focus-menu",
+        "new-terminal",
+        "local-shells",
+        "admin-not-started"
+      ],
       "ready": ".app-shell",
       "prepare": {
         "overflow-menu": [
@@ -1284,7 +1291,8 @@
         "overflow-menu": ".session-tabs:has(.session-tab-wrap.active[data-session-state='connected']) .session-tab-overflow-menu [aria-current='page']",
         "focus-menu": ".app-shell.terminal-focus-mode:has(.session-tab-wrap.active[data-session-state='connected']) .session-tab-overflow-menu [aria-current='page']",
         "new-terminal": ".new-terminal-menu button:has-text('WSL: Ubuntu-24.04')",
-        "local-shells": ".local-shell-toggle-group"
+        "local-shells": ".local-shell-toggle-group",
+        "admin-not-started": ".terminal-visible .terminal-notice-action"
       }
     }
   }

@@ -13,6 +13,7 @@ import {
   type RestorableWorkspaceState,
 } from "./workspace-persistence";
 import {
+  ADMINISTRATOR_START_NOTICE,
   createContainerWorkspace,
   createLocalWorkspace,
   createRemoteWorkspace,
@@ -71,6 +72,36 @@ describe("Workspace restoration", () => {
     const windows = restoreWorkspaceState([connection("linux-host")], saved, [powershell]);
     expect(windows.workspaces).toHaveLength(1);
     expect(windows.workspaces[0].kind).toBe("remote");
+  });
+  it("restores an administrator shell without starting it, and other shells as before", () => {
+    const administrator: LocalShellProfile = {
+      ...powershell,
+      id: "powershell-7-administrator",
+      elevated: true,
+    };
+    const elevated = createLocalWorkspace(administrator);
+    const standard = createLocalWorkspace(powershell);
+    const remote = createRemoteWorkspace(connection("host"));
+    const saved = persistWorkspaceState([elevated, standard, remote], elevated.id, []);
+
+    const [restoredElevated, restoredStandard, restoredRemote] = restoreWorkspaceState(
+      [connection("host")],
+      saved,
+      [administrator, powershell],
+    ).workspaces;
+
+    expect(restoredElevated).toMatchObject({
+      state: "disconnected",
+      reason: ADMINISTRATOR_START_NOTICE,
+      connectRequested: false,
+      restored: true,
+    });
+    expect(restoredStandard).toMatchObject({
+      state: "connecting",
+      reason: null,
+      connectRequested: true,
+    });
+    expect(restoredRemote).toMatchObject({ state: "connecting", connectRequested: true });
   });
   it("round-trips independent nested split sizes in a mixed local and remote group", () => {
     const state: PersistedWorkspaceState = {
