@@ -457,10 +457,25 @@ export async function scratchpadNote() {
   return note;
 }
 
-export async function openSplitMenu(direction: "vertically" | "horizontally" = "vertically") {
-  await browser.waitUntil(() =>
-    browser.execute(() => !document.documentElement.dataset.focusTransition),
+export async function focusTransitionSettled() {
+  await browser.waitUntil(
+    () => browser.execute(() => !document.documentElement.dataset.focusTransition),
+    { timeoutMsg: "Focus Mode did not finish its transition" },
   );
+}
+
+export async function openAllTerminals() {
+  await focusTransitionSettled();
+  await $('button[aria-label="All terminals"]').click();
+  const menu = $(
+    '[data-app-popover]:not([data-closing]) [role=menu][aria-label="All terminals menu"]',
+  );
+  await menu.waitForDisplayed({ timeoutMsg: "All terminals did not open its menu" });
+  return menu;
+}
+
+export async function openSplitMenu(direction: "vertically" | "horizontally" = "vertically") {
+  await focusTransitionSettled();
   await $("aria/New terminal").click();
   await $(".new-terminal-menu").waitForDisplayed();
   await $(".new-terminal-menu")

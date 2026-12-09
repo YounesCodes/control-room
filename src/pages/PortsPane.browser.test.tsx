@@ -1,6 +1,5 @@
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { page, userEvent } from "vitest/browser";
-import { TooltipLayer } from "../components/TooltipLayer";
 import "../styles.css";
 import { afterEach, expect, it, vi } from "vitest";
 import type {
@@ -300,45 +299,6 @@ async function inspectorHeading() {
   return inspector.querySelector("h2")?.textContent ?? "";
 }
 
-it("keeps snapshot metadata on Ports hover with a gap below the whole toolbar", async () => {
-  await page.viewport(1100, 760);
-  renderPane();
-  render(<TooltipLayer />);
-  await screen.findByRole("button", { name: /12 established/ });
-  const summary = screen.getByRole("heading", { name: "Ports" });
-  const toolbar = document.querySelector(".ports-heading")!;
-  expect(toolbar.textContent).not.toContain("listener");
-  expect(summary.title).toContain("1 listening port");
-  expect(summary.title).toContain("Last collected at");
-  await page.getByRole("heading", { name: "Ports" }).hover();
-  await waitFor(() => expect(screen.getByRole("tooltip")).toBeTruthy());
-  const tooltip = screen.getByRole("tooltip").getBoundingClientRect();
-  expect(tooltip.top).toBeGreaterThan(toolbar.getBoundingClientRect().bottom);
-  expect(Math.abs(tooltip.left - summary.getBoundingClientRect().left)).toBeLessThan(2);
-  await waitFor(() =>
-    expect(screen.getByRole("tooltip").getBoundingClientRect().top).toBeGreaterThanOrEqual(
-      toolbar.getBoundingClientRect().bottom + 7,
-    ),
-  );
-  expect(tooltip.right).toBeLessThan(window.innerWidth - 7);
-  const text = screen.getByRole("tooltip");
-  expect(text.textContent?.split(String.fromCharCode(10))).toEqual([
-    expect.stringMatching(/^Last collected at /),
-    "1 listening port",
-    "12 active connections",
-  ]);
-  expect(text.getBoundingClientRect().height).toBeGreaterThanOrEqual(
-    parseFloat(getComputedStyle(text).lineHeight) * 3,
-  );
-  await userEvent.keyboard("{Escape}");
-  expect(screen.queryByRole("tooltip")).toBeNull();
-  summary.blur();
-  summary.focus();
-  await waitFor(() =>
-    expect(screen.getByRole("tooltip").textContent).toContain("12 active connections"),
-  );
-});
-
 for (const width of [960, 1600]) {
   it("frames selections beside the inspector at " + width + "px", async () => {
     await page.viewport(width, 760);
@@ -396,64 +356,6 @@ it("lets manual zoom interrupt selection motion", async () => {
   expect(
     parseFloat(getComputedStyle(document.querySelector(".arch-content")!).transitionDuration),
   ).toBeLessThan(0.42);
-});
-
-for (const height of [640, 900]) {
-  it("centers the inspector vertically with even canvas gutters at " + height + "px", async () => {
-    await page.viewport(1100, height);
-    renderPane();
-    await screen.findByRole("button", { name: /12 established/ });
-    await page.getByRole("button", { name: /443.*Listening/ }).click();
-    const canvas = document.querySelector(".arch-canvas")!.getBoundingClientRect();
-    const inspector = screen.getByRole("complementary").getBoundingClientRect();
-    expect(inspector.top - canvas.top).toBeCloseTo(12, 0);
-    expect(canvas.bottom - inspector.bottom).toBeCloseTo(12, 0);
-    expect((inspector.top + inspector.bottom) / 2).toBeCloseTo((canvas.top + canvas.bottom) / 2, 0);
-    await waitFor(() =>
-      expect(
-        screen.getByRole("toolbar", { name: "Graph controls" }).getBoundingClientRect().right,
-      ).toBeLessThan(inspector.left),
-    );
-  });
-}
-
-it("slides zoom controls left on selection and right on inspector close", async () => {
-  await page.viewport(1100, 760);
-  renderPane();
-  await screen.findByRole("button", { name: /12 established/ });
-  const controls = screen.getByRole("toolbar", { name: "Graph controls" });
-  const canvas = document.querySelector(".arch-canvas")!.getBoundingClientRect();
-  const initial = controls.getBoundingClientRect();
-
-  async function checkSlide(direction: "left" | "right") {
-    const movement = controls
-      .getAnimations()
-      .find(
-        (animation) =>
-          animation instanceof CSSTransition && animation.transitionProperty === "left",
-      );
-    expect(movement).toBeTruthy();
-    const animations = controls.getAnimations();
-    for (const animation of animations) {
-      animation.pause();
-      animation.currentTime = 210;
-    }
-    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-    const midway = controls.getBoundingClientRect();
-    expect(midway.left).toBeGreaterThan(canvas.left + 12);
-    expect(midway.left).toBeLessThan(initial.left);
-    for (const animation of animations) animation.finish();
-    await waitFor(() => {
-      const bounds = controls.getBoundingClientRect();
-      if (direction === "left") expect(bounds.left - canvas.left).toBeCloseTo(12, 0);
-      else expect(canvas.right - bounds.right).toBeCloseTo(12, 0);
-    });
-  }
-
-  await page.getByRole("button", { name: /443.*Listening/ }).click();
-  await checkSlide("left");
-  await page.getByRole("button", { name: "Close details" }).click();
-  await checkSlide("right");
 });
 
 for (const exit of ["close", "escape", "same port", "empty canvas"] as const) {

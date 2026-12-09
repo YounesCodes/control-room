@@ -460,7 +460,7 @@
         },
         {
           "scenario": "tabs",
-          "states": ["overflow", "overflow-menu", "focus-menu"]
+          "states": ["overflow", "overflow-menu", "focus-menu", "admin-not-started"]
         }
       ],
       "entryPoints": [

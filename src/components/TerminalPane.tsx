@@ -5,7 +5,7 @@ import { listen } from "@tauri-apps/api/event";
 import { FitAddon } from "@xterm/addon-fit";
 import { SearchAddon } from "@xterm/addon-search";
 import { Terminal } from "@xterm/xterm";
-import { ChevronDown, ChevronUp, LoaderCircle, RotateCw, X } from "lucide-react";
+import { ChevronDown, ChevronUp, LoaderCircle, Play, RotateCw, X } from "lucide-react";
 import { api, errorMessage } from "../lib/api";
 import { isControlRoomConnectedOsc, parseHistoryOsc } from "../lib/history-osc";
 import { notifyHistoryChanged } from "../lib/history-events";
@@ -28,7 +28,7 @@ import { TerminalTitle } from "../lib/terminal-title";
 import { formatTerminalStartup, TerminalStartupTiming } from "../lib/terminal-startup-timing";
 import { readTerminalView } from "../lib/terminal-screen";
 import { deferHiddenSelectionRepaint } from "../lib/terminal-selection-repaint";
-import { isRemoteWorkspace } from "../lib/workspace-target";
+import { awaitsAdministratorStart, isRemoteWorkspace } from "../lib/workspace-target";
 import type {
   AppSettings,
   ConnectionState,
@@ -238,7 +238,9 @@ export function TerminalPane({
       return;
     }
     if (!acceptingInputRef.current) {
-      if (workspace.kind === "local") {
+      if (awaitsAdministratorStart(workspace)) {
+        setLocalWarning("Start the shell before sending terminal input.");
+      } else if (workspace.kind === "local") {
         setLocalWarning("Restart the shell before sending terminal input.");
       } else if (!workspaceReasonRef.current) {
         setLocalWarning("Reconnect before sending terminal input.");
@@ -872,6 +874,7 @@ export function TerminalPane({
   }, [concealed]);
 
   const terminalEnded = workspace.state === "disconnected" || workspace.state === "error";
+  const awaitingStart = awaitsAdministratorStart(workspace);
   const offerKeySignIn =
     !!onSetUpKeySignIn &&
     !keySignInDismissed &&
@@ -897,8 +900,14 @@ export function TerminalPane({
           </span>
           {terminalEnded && onReconnect ? (
             <button type="button" className="terminal-notice-action" onClick={onReconnect}>
-              <RotateCw size={13} aria-hidden="true" />
-              <span>{isRemoteWorkspace(workspace) ? "Reconnect" : "Restart"}</span>
+              {awaitingStart ? (
+                <Play size={13} aria-hidden="true" />
+              ) : (
+                <RotateCw size={13} aria-hidden="true" />
+              )}
+              <span>
+                {awaitingStart ? "Start" : isRemoteWorkspace(workspace) ? "Reconnect" : "Restart"}
+              </span>
             </button>
           ) : (
             localNotice && (
