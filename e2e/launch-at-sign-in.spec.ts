@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSyn
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { $, browser, expect } from "@wdio/globals";
-import { application, isLinux, isWindows } from "./platform";
+import { application, isLinux, isMac, isWindows } from "./platform";
 import "./isolation";
 
 const RUN_KEY = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
@@ -49,6 +49,15 @@ async function setToggle(checked: boolean) {
   );
   await expect($("#settings-startup [role='alert']")).not.toBeExisting();
 }
+
+(isMac ? describe : describe.skip)("Launch at sign-in on macOS", () => {
+  it("hides the Startup option", async () => {
+    await $("aria/Open Settings").click();
+    await expect($("button[aria-label='Close Settings']")).toBeDisplayed();
+    await expect($("#settings-startup")).not.toBeExisting();
+    await expect(toggle()).not.toBeExisting();
+  });
+});
 
 (isWindows || isLinux ? describe : describe.skip)("Launch at sign-in", () => {
   let savedRun: { type: string; data: string } | null = null;
