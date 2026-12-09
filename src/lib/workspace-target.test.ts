@@ -7,6 +7,7 @@ import {
   isLocalWorkspace,
   isRemoteWorkspace,
   terminalStateLabel,
+  awaitsAdministratorStart,
   workspaceHostContext,
   workspaceTargetKey,
   workspaceTargetName,
@@ -118,6 +119,28 @@ describe("Workspace targets", () => {
 
     expect(workspaceTargetName(elevated)).toBe("PowerShell 7 (Administrator)");
     expect(workspaceTargetKey(elevated)).toBe("local:powershell-7-administrator");
+  });
+
+  it("holds only a restored, unstarted administrator shell for an explicit start", () => {
+    const elevated = createLocalWorkspace({
+      ...shell,
+      id: "powershell-7-administrator",
+      elevated: true,
+    });
+    const waiting = {
+      ...elevated,
+      state: "disconnected",
+      connectRequested: false,
+      restored: true,
+    } as const;
+
+    expect(awaitsAdministratorStart(waiting)).toBe(true);
+    expect(terminalStateLabel(waiting)).toBe("not started");
+    expect(awaitsAdministratorStart({ ...waiting, restored: false })).toBe(false);
+    expect(awaitsAdministratorStart({ ...waiting, connectRequested: true })).toBe(false);
+    expect(
+      awaitsAdministratorStart({ ...waiting, shell: { ...waiting.shell, elevated: false } }),
+    ).toBe(false);
   });
 
   it("says a local shell runs and a remote session connects", () => {
