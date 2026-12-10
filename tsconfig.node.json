@@ -18,6 +18,7 @@
     "src/types.ts",
     "src/generated/ipc.ts",
     "src/lib/panel-layout.ts",
+    "src/lib/systemd-units.ts",
     "src/lib/terminal-groups.ts",
     "src/lib/terminal-layout.ts",
     "src/lib/terminal-startup-timing.ts",

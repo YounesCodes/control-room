@@ -63,6 +63,7 @@ printf 'hostname=%s\nos_id=macos\nos_name=%s\nos_version=%s\nkernel=%s\narchitec
 printf 'uptime=%s\n' "$(uptime)"
 printf 'default_shell=%s\n' "$(dscl . -read "/Users/$(id -un)" UserShell 2>/dev/null | sed 's/^UserShell: //')"
 printf 'systemd_available=false\njournald_available=false\n'
+command -v zsh >/dev/null && printf 'zsh_available=true\n'
 command -v launchctl >/dev/null && printf 'launchd_available=true\n'
 test -x /usr/bin/log && printf 'unified_log_available=true\n'
 sudo -n true 2>/dev/null && printf 'passwordless_sudo=true\n' || printf 'passwordless_sudo=false\n'

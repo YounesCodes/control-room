@@ -20,11 +20,19 @@
     }
   },
   "bundle": {
-    "targets": ["deb", "appimage"],
+    "targets": ["deb", "rpm", "appimage"],
     "icon": ["icons/icon.png"],
     "linux": {
       "deb": {
         "depends": ["openssh-client", "xdg-utils"]
+      },
+      "rpm": {
+        "depends": [
+          "openssh-clients",
+          "xdg-utils",
+          "libwebkit2gtk-4.1.so.0()(64bit)",
+          "libgtk-3.so.0()(64bit)"
+        ]
       }
     }
   }

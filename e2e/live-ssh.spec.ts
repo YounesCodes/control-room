@@ -8,7 +8,9 @@ import {
   runtime,
   terminalCommand,
   terminalContains,
+  typeTerminalText,
 } from "./helpers";
+import { filterSystemdUnits } from "../src/lib/systemd-units";
 import type { DockerContainer, HostCapabilities, ListeningSocket, SystemdUnit } from "../src/types";
 
 async function connect() {
@@ -28,12 +30,12 @@ async function connect() {
     { timeout: 30_000 },
   );
   const caps = await ipc<HostCapabilities>("refresh_capabilities", { connectionId: saved.id });
-  expect(caps.osId).toBe("ubuntu");
+  expect(caps.osId).toBe(process.env.CONTROL_ROOM_TEST_OS_ID || "ubuntu");
   expect(caps.systemdAvailable).toBe(true);
   return { saved, caps };
 }
 
-describe("read-only Ubuntu SSH journeys with independent native processes", () => {
+describe("read-only Linux SSH journeys with independent native processes", () => {
   it("shows live disk read/write rates without storage capacity in the native header", async () => {
     await connect();
     await $("aria/Open Settings").click();
@@ -56,7 +58,7 @@ describe("read-only Ubuntu SSH journeys with independent native processes", () =
     await terminalCommand("printf 'PROCESSING_READY\\n'", "PROCESSING_READY");
     await browser.waitUntil(async () => !(await $(".host-row.active .presence-busy").isExisting()));
     await $(".terminal-workspace-pane.active .xterm-screen").click();
-    await browser.keys("sleep 3; printf 'PROCESSING_DONE\\n'");
+    await typeTerminalText("sleep 3; printf 'PROCESSING_DONE\\n'");
     await browser.keys("Enter");
     await expect($(".host-row.active .presence-busy")).toExist();
     await expect($(".session-tab-wrap.active .presence-busy")).toExist();
@@ -100,21 +102,28 @@ describe("read-only Ubuntu SSH journeys with independent native processes", () =
     const { saved } = await connect();
     const units = await ipc<SystemdUnit[]>("list_services", { connectionId: saved.id });
     expect(units.length).toBeGreaterThan(0);
+    const focused = filterSystemdUnits(units, {
+      search: "",
+      state: "all",
+      unitType: "all",
+      scope: "focused",
+    });
     await feature("Systemd");
-    await browser.waitUntil(async () => (await $$(".dense-row").length) === units.length);
+    await browser.waitUntil(async () => (await $$(".dense-row").length) === focused.length);
     const list = $(".dense-list");
     await browser.action("wheel").scroll({ origin: list, deltaY: 700 }).perform();
     await browser.waitUntil(async () =>
       browser.execute(() => document.querySelector<HTMLElement>(".dense-list")!.scrollTop > 0),
     );
-    await expect($("input[placeholder='Search units']")).toBeDisplayed();
-    await browser.action("wheel").scroll({ origin: list, deltaY: 100_000 }).perform();
+    await browser.execute((element: HTMLElement) => element.focus(), await list);
+    await browser.keys("End");
     await browser.waitUntil(async () =>
       browser.execute(() => {
         const list = document.querySelector<HTMLElement>(".dense-list")!;
         return list.scrollTop + list.clientHeight >= list.scrollHeight - 1;
       }),
     );
+    await $("aria/Find units").click();
     await $("input[placeholder='Search units']").setValue(units[0].id);
     await $(".dense-row").click();
     await expect($(".detail-panel")).toHaveText(expect.stringContaining(units[0].id));
@@ -174,12 +183,12 @@ describe("read-only Ubuntu SSH journeys with independent native processes", () =
     if (!containers.length) {
       throw new Error("The lab fixture requires at least one Docker container");
     }
-    await $("input[placeholder='Search projects, services, or containers']").setValue(
-      containers[0].name,
-    );
-    await $(".dense-row").click();
-    await expect($(".container-inspector-panel")).toBeDisplayed();
-    await $("button=View logs").click();
+    const chip = $(".docker-page").$(`.arch-chip*=${containers[0].name}`);
+    await chip.waitForExist({ timeout: 30_000 });
+    // The embedded driver sends no PointerEvents.
+    await browser.execute((node: HTMLElement) => node.click(), await chip);
+    await $("aside[aria-label='Container details']").waitForDisplayed();
+    await $("aside[aria-label='Container details']").$("button*=View logs").click();
     await expect($("h2=Logs")).toBeDisplayed();
     await $("button=Start").click();
     await browser.waitUntil(

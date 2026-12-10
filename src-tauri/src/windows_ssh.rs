@@ -82,7 +82,7 @@ pub fn run_piped_script(
     operation: &'static str,
     script: &str,
 ) -> Result<String, String> {
-    RemoteCommandExecutor::execute_with_input(
+    RemoteCommandExecutor::execute_windows_script(
         connection,
         operation,
         &piped_script_command(),

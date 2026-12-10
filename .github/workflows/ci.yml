@@ -21,11 +21,20 @@ jobs:
     outputs:
       software: ${{ steps.classify.outputs.software }}
       frontend_only: ${{ steps.classify.outputs.frontend_only }}
+      stray: ${{ steps.stray.outcome == 'failure' }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - run: node --test .github/scripts/software-changes.node.mjs
+      - name: Reject stray local files
+        id: stray
+        if: ${{ github.event_name == 'pull_request' }}
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/check-staged.mjs --range "$BASE_SHA...$HEAD_SHA"
       - id: classify
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -66,8 +75,17 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.software == 'true') }}
     runs-on: ubuntu-24.04
+    # Releases build on the oldest supported glibc so the packages run on Ubuntu 22.04 and Debian 12 too.
+    container: ubuntu:22.04
+    defaults:
+      run:
+        shell: bash
+    env:
+      APPIMAGE_EXTRACT_AND_RUN: "1"
     timeout-minutes: 50
     steps:
+      - name: Prepare the Ubuntu 22.04 build container
+        run: apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends sudo git ca-certificates curl
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
@@ -79,14 +97,15 @@ jobs:
       - name: Install Linux desktop and test dependencies
         run: >-
           bash .github/scripts/install-ubuntu-packages.sh
-          libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
-          file openssh-client xdg-utils xvfb xauth openbox xdotool xclip webkit2gtk-driver
+          build-essential pkg-config libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+          patchelf file rpm openssh-client xdg-utils xvfb xauth dbus openbox xdotool xclip
+          webkit2gtk-driver fonts-dejavu-core
       - uses: Swatinem/rust-cache@v2.9.3
         with:
           workspaces: "./src-tauri -> target"
           cache-bin: false
           save-if: ${{ github.ref == 'refs/heads/main' }}
-          shared-key: tauri-linux-build
+          shared-key: tauri-linux-jammy-build
           cache-on-failure: true
       - run: npm ci
       - run: npm run check:rust
@@ -101,22 +120,32 @@ jobs:
           test "${#appimage[@]}" -eq 1
           "${appimage[0]}" --appimage-extract usr/bin/control-room
           test -x squashfs-root/usr/bin/control-room
+          "${appimage[0]}" --appimage-extract "usr/lib/Control Room/THIRD-PARTY-NOTICES.txt"
+          test -s "squashfs-root/usr/lib/Control Room/THIRD-PARTY-NOTICES.txt"
+      - name: Check the built packages run on glibc 2.35 and the RPM requirements
+        run: node scripts/check-linux-packages.mjs src-tauri/target/release
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: control-room-linux-x64
           path: |
             src-tauri/target/release/bundle/deb/*.deb
+            src-tauri/target/release/bundle/rpm/*.rpm
             src-tauri/target/release/bundle/appimage/*.AppImage
             test-results/linux-desktop/
           if-no-files-found: error
 
   frontend:
     needs: changes
-    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.software == 'true') }}
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.software == 'true' || needs.changes.outputs.stray == 'true') }}
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
+      - name: Reject stray local files
+        if: ${{ needs.changes.outputs.stray == 'true' }}
+        run: |
+          echo "::error::This pull request adds files that must stay local. The changes job log lists them."
+          exit 1
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
@@ -173,6 +202,9 @@ jobs:
           workspaces: "./src-tauri -> target"
           cache-bin: false
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Provide unzip for install-action on Windows images without it
+        shell: pwsh
+        run: if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) { choco install unzip --no-progress -y }
       - name: Install cargo-audit from a prebuilt release
         uses: taiki-e/install-action@v2.90.11
         with:
@@ -185,6 +217,22 @@ jobs:
       - name: Check Rust dependencies for known security issues
         shell: pwsh
         run: cargo audit --file src-tauri/Cargo.lock
+
+  notices:
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.software == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm ci --omit=dev --ignore-scripts
+      - name: Check the third-party notices match the shipped dependencies
+        run: node scripts/generate-third-party-notices.mjs --check
 
   installer:
     needs: changes

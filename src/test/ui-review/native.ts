@@ -10,7 +10,7 @@ import {
 } from "../app-fixtures";
 import { sshSecurityReport } from "../security-fixtures";
 import { systemdInspection } from "../systemd-fixtures";
-import { KEY_SIGN_IN_REQUIRED } from "../../generated/ipc";
+import { KEY_PASSPHRASE_WRONG, KEY_SIGN_IN_REQUIRED, NEW_KEY_ID } from "../../generated/ipc";
 import type {
   EstablishedConnections,
   FirewallStatus,
@@ -26,8 +26,7 @@ const linux = scenario === "settings" && state.startsWith("linux-");
 const loading = scenario === "loading" ? state : null;
 const pending = <T>() => new Promise<T>(() => {});
 let securityChecks = 0;
-const keySignInPicker =
-  scenario === "dialogs" && (state === "key-sign-in-picker" || state === "key-sign-in-form");
+const keySignInPicker = scenario === "dialogs" && state.startsWith("key-sign-in-");
 const firstMacConnection = scenario === "dialogs" && state === "mac-shell-picker";
 const windowsHost = loading === "windows-services" || loading === "shell-picker" || keySignInPicker;
 const keySignInMissing =
@@ -131,6 +130,39 @@ const populatedFirewall: FirewallStatus = {
   })),
   collectedAt: portsCollectedAt,
 };
+const lockedKeyState =
+  state === "key-sign-in-passphrase" ||
+  state === "key-sign-in-agent-off" ||
+  state === "key-sign-in-wrong-passphrase";
+const fixtureKeys = [
+  {
+    id: "C:\\Users\\fixture\\.ssh\\id_ed25519",
+    fileName: "id_ed25519",
+    path: "C:\\Users\\fixture\\.ssh\\id_ed25519",
+    keyType: "ED25519",
+    fingerprint: "SHA256:Xb3qL9mPz7Tk2RwAaExampleFingerprint",
+    hasPassphrase: false,
+    inAgent: false,
+  },
+  {
+    id: "C:\\Users\\fixture\\.ssh\\work_rsa",
+    fileName: "work_rsa",
+    path: "C:\\Users\\fixture\\.ssh\\work_rsa",
+    keyType: "RSA",
+    fingerprint: "SHA256:Qe8vN2kd0Example",
+    hasPassphrase: true,
+    inAgent: false,
+  },
+  {
+    id: "C:\\Users\\fixture\\.ssh\\example-deployment-production-long-name_ed25519",
+    fileName: "example-deployment-production-long-name_ed25519",
+    path: "C:\\Users\\fixture\\.ssh\\example-deployment-production-long-name_ed25519",
+    keyType: "ED25519",
+    fingerprint: "SHA256:Lg7nmExample",
+    hasPassphrase: false,
+    inAgent: true,
+  },
+];
 if (
   !Object.hasOwn(registry.scenarios, scenario) ||
   !registry.scenarios[scenario as keyof typeof registry.scenarios].states.includes(state)
@@ -413,6 +445,20 @@ const tabShells = [
   { id: "wsl:Ubuntu-24.04", kind: "wsl" as const, label: "WSL: Ubuntu-24.04", elevated: false },
   { id: "wsl:Debian", kind: "wsl" as const, label: "WSL: Debian", elevated: false },
 ];
+const administratorTabShells = [
+  {
+    id: "windows-powershell-administrator",
+    kind: "windows-powershell" as const,
+    label: "Windows PowerShell",
+    elevated: true,
+  },
+  {
+    id: "command-prompt-administrator",
+    kind: "command-prompt" as const,
+    label: "Command Prompt",
+    elevated: true,
+  },
+];
 if (scenario === "tabs") {
   const terminal = (id: string, target: { connectionId?: string; localShellId?: string }) => ({
     id,
@@ -436,6 +482,15 @@ if (scenario === "tabs") {
     terminal("tab-host-a-3", { connectionId: host.id }),
   ];
   workspace.activeWorkspaceId = "tab-host-a-3";
+  if (state === "admin-not-started") {
+    workspace.workspaces = [
+      terminal("tab-git-bash", { localShellId: "git-bash" }),
+      terminal("tab-admin-powershell", { localShellId: "windows-powershell-administrator" }),
+      terminal("tab-host-a", { connectionId: host.id }),
+      terminal("tab-admin-command-prompt", { localShellId: "command-prompt-administrator" }),
+    ];
+    workspace.activeWorkspaceId = "tab-admin-powershell";
+  }
 }
 let sessionStarts = 0;
 const localShellStarts = new Map<string, number>();
@@ -587,6 +642,25 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
       if (loading === "history") return pending();
       result = historyEntries;
       break;
+    case "list_key_sign_in_keys":
+      result =
+        state === "key-sign-in-no-keys"
+          ? {
+              keys: [],
+              defaultKeyId: NEW_KEY_ID,
+              newKeyPath: "C:\\Users\\fixture\\.ssh\\id_ed25519",
+              agent: "windowsServiceOff",
+            }
+          : {
+              keys: fixtureKeys,
+              defaultKeyId: fixtureKeys[lockedKeyState ? 1 : 0].id,
+              newKeyPath: "C:\\Users\\fixture\\.ssh\\control_room_ed25519",
+              agent: state === "key-sign-in-agent-off" ? "windowsServiceOff" : "available",
+            };
+      break;
+    case "set_up_key_sign_in":
+      if (state === "key-sign-in-wrong-passphrase") throw KEY_PASSPHRASE_WRONG;
+      return pending();
     case "inspect_ssh_security":
       securityChecks += 1;
       if (state === "security-loading") return pending();
@@ -667,7 +741,13 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
       break;
     case "list_local_shells":
       if (scenario === "tabs") {
-        result = { profiles: tabShells, administratorStatus: "disabled" };
+        result =
+          state === "admin-not-started"
+            ? {
+                profiles: [...tabShells, ...administratorTabShells],
+                administratorStatus: "available",
+              }
+            : { profiles: tabShells, administratorStatus: "disabled" };
         break;
       }
       result = {
@@ -698,6 +778,16 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
       break;
     case "current_app_version":
       result = "0.0.0-example";
+      break;
+    case "launch_at_sign_in":
+      result = false;
+      break;
+    case "set_launch_at_sign_in":
+      if (state === "startup-failed")
+        throw new Error(
+          "Windows did not allow changing the startup registration. Check account policy and retry. Windows error 5.",
+        );
+      result = args.enabled;
       break;
     case "pending_update_notice":
       result = null;

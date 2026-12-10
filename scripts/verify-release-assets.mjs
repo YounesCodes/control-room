@@ -13,6 +13,7 @@ const PACKAGES = [
   { label: "Windows installer", pattern: /-setup\.exe$/, count: () => 1 },
   { label: "AppImage", pattern: /\.AppImage$/, count: () => 1 },
   { label: "Debian package", pattern: /_amd64\.deb$/, count: () => 1 },
+  { label: "RPM package", pattern: /\.x86_64\.rpm$/, count: () => 1 },
   { label: "macOS disk image", pattern: /\.dmg$/, count: (macos) => (macos ? 2 : 0) },
   {
     label: "macOS updater archive",

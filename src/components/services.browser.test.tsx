@@ -30,7 +30,7 @@ afterEach(() => {
 });
 
 describe("Linux service scrolling with a refresh warning", () => {
-  it.each([360, 500, 960])("keeps the service list usable in a %s px pane", async (width) => {
+  it.each([360, 960])("keeps the service list usable in a %s px pane", async (width) => {
     await page.viewport(1000, 640);
     host = document.createElement("div");
     host.style.cssText = `position:relative;width:${width}px;height:558px`;

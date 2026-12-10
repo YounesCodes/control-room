@@ -129,6 +129,7 @@ function capabilities(overrides: Partial<HostCapabilities> = {}): HostCapabiliti
     architecture: "x86_64",
     uptime: "up 1 week, 2 days, 2 hours, 55 minutes",
     defaultShell: "/bin/bash",
+    zshAvailable: false,
     systemdAvailable: true,
     journaldAvailable: true,
     dockerAvailable: true,

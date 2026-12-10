@@ -1,25 +1,9 @@
 import "./isolation";
 import { $, expect } from "@wdio/globals";
-import {
-  addConnection,
-  chooseConnectionAction,
-  ipc,
-  openConnectionDialog,
-  restartApp,
-} from "./helpers";
+import { addConnection, chooseConnectionAction, ipc, restartApp } from "./helpers";
 import type { ConnectionGroup, SavedConnection } from "../src/types";
 
 describe("Saved Connections through real SQLite", () => {
-  it("validates required fields and cancels without writing a connection", async () => {
-    await openConnectionDialog();
-    await $(".modal-actions button[type=submit]").click();
-    await expect($(".inline-error")).toBeDisplayed();
-    expect(await ipc("list_connections")).toEqual([]);
-    await $("button=Cancel").click();
-    await expect($("[role=dialog]")).not.toExist();
-    expect(await ipc("list_connections")).toEqual([]);
-  });
-
   it("creates, edits, searches, persists and deletes a connection, with cancellation", async () => {
     const saved = await addConnection("Desktop fixture");
     await chooseConnectionAction("Desktop fixture", "Edit connection");

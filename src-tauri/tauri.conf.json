@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Control Room",
-  "version": "0.9.9",
+  "version": "0.9.10",
   "identifier": "app.controlroom.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -40,6 +40,10 @@
   },
   "bundle": {
     "active": true,
+    "license": "MIT",
+    "resources": {
+      "THIRD-PARTY-NOTICES.txt": "THIRD-PARTY-NOTICES.txt"
+    },
     "shortDescription": "Inspect Linux, Windows, and macOS hosts over SSH",
     "longDescription": "A desktop SSH client with local terminals and read-only Linux, Windows, and macOS host inspection."
   }

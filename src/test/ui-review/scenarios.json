@@ -79,6 +79,7 @@
         "update-failed",
         "update-available",
         "save-failed",
+        "startup-failed",
         "tabs-and-naming",
         "linux-package",
         "linux-font"
@@ -210,6 +211,16 @@
             "selector": ".settings-save"
           }
         ],
+        "startup-failed": [
+          {
+            "role": "button",
+            "name": "Open Settings"
+          },
+          {
+            "role": "checkbox",
+            "name": "Launch Control Room when you sign in"
+          }
+        ],
         "linux-package": [
           {
             "role": "button",
@@ -241,6 +252,7 @@
         "update-failed": ".settings-update-error",
         "update-available": ".settings-page button:has-text('Update now')",
         "save-failed": ".settings-status.failed",
+        "startup-failed": "#settings-startup .inline-error",
         "linux-package": ".settings-page button:has-text('Open releases')",
         "linux-font": ".settings-page .terminal-appearance-controls input[type='number']"
       },
@@ -322,6 +334,10 @@
         "mac-shell-picker",
         "key-sign-in-picker",
         "key-sign-in-form",
+        "key-sign-in-no-keys",
+        "key-sign-in-passphrase",
+        "key-sign-in-agent-off",
+        "key-sign-in-wrong-passphrase",
         "security",
         "security-files",
         "security-loading",
@@ -464,6 +480,89 @@
           {
             "role": "button",
             "name": "Set up key sign-in"
+          },
+          {
+            "selector": ".key-sign-in select[name=key]:enabled",
+            "wait": true
+          }
+        ],
+        "key-sign-in-no-keys": [
+          {
+            "selector": ".compact-navigation-toggle",
+            "optional": true
+          },
+          {
+            "selector": ".host-main"
+          },
+          {
+            "role": "button",
+            "name": "Set up key sign-in"
+          },
+          {
+            "selector": ".key-sign-in select[name=key]:enabled",
+            "wait": true
+          }
+        ],
+        "key-sign-in-passphrase": [
+          {
+            "selector": ".compact-navigation-toggle",
+            "optional": true
+          },
+          {
+            "selector": ".host-main"
+          },
+          {
+            "role": "button",
+            "name": "Set up key sign-in"
+          },
+          {
+            "selector": ".key-sign-in input[name=key-passphrase]",
+            "wait": true
+          }
+        ],
+        "key-sign-in-agent-off": [
+          {
+            "selector": ".compact-navigation-toggle",
+            "optional": true
+          },
+          {
+            "selector": ".host-main"
+          },
+          {
+            "role": "button",
+            "name": "Set up key sign-in"
+          },
+          {
+            "selector": ".key-sign-in-agent",
+            "wait": true
+          }
+        ],
+        "key-sign-in-wrong-passphrase": [
+          {
+            "selector": ".compact-navigation-toggle",
+            "optional": true
+          },
+          {
+            "selector": ".host-main"
+          },
+          {
+            "role": "button",
+            "name": "Set up key sign-in"
+          },
+          {
+            "selector": "input[name=key-passphrase]",
+            "fill": "wrong words"
+          },
+          {
+            "selector": "input[name=host-password]",
+            "fill": "fixture password"
+          },
+          {
+            "selector": ".key-sign-in button[type=submit]"
+          },
+          {
+            "selector": ".key-sign-in .inline-error",
+            "wait": true
           }
         ],
         "security": [
@@ -1158,7 +1257,14 @@
       }
     },
     "tabs": {
-      "states": ["overflow", "overflow-menu", "focus-menu", "new-terminal", "local-shells"],
+      "states": [
+        "overflow",
+        "overflow-menu",
+        "focus-menu",
+        "new-terminal",
+        "local-shells",
+        "admin-not-started"
+      ],
       "ready": ".app-shell",
       "prepare": {
         "overflow-menu": [
@@ -1209,7 +1315,8 @@
         "overflow-menu": ".session-tabs:has(.session-tab-wrap.active[data-session-state='connected']) .session-tab-overflow-menu [aria-current='page']",
         "focus-menu": ".app-shell.terminal-focus-mode:has(.session-tab-wrap.active[data-session-state='connected']) .session-tab-overflow-menu [aria-current='page']",
         "new-terminal": ".new-terminal-menu button:has-text('WSL: Ubuntu-24.04')",
-        "local-shells": ".local-shell-toggle-group"
+        "local-shells": ".local-shell-toggle-group",
+        "admin-not-started": ".terminal-visible .terminal-notice-action"
       }
     }
   }

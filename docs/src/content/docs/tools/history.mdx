@@ -7,7 +7,7 @@ import DemoVideo from "../../../components/DemoVideo.astro";
 import history from "../../../assets/videos/history.mp4";
 import historyPoster from "../../../assets/videos/history-poster.png";
 
-**History** can save each command you run on a Linux or Mac host, with its folder, time, and result. It works in Bash, and in zsh on macOS. Bash saves commands only if its login files load `~/.bashrc`, which most Linux systems do by default. Commands from before you turn it on are not imported.
+**History** can save each command you run on a Linux or Mac host, with its folder, time, and result. It works in Bash and zsh. Bash saves commands only if its login files load `~/.bashrc`, which most Linux systems do by default. Commands from before you turn it on are not imported.
 
 <DemoVideo
   src={history}
@@ -19,8 +19,10 @@ To turn it on, open **History** for the host and select **Enable Enhanced Histor
 
 Commands can contain passwords or keys, and history is saved without encryption. Turn it on only if that is acceptable. Commands that start with a space are skipped if Bash is set to ignore them (`HISTCONTROL=ignorespace`).
 
+If History shows **Update shell integration**, select it, then restart the terminal. It also appears if you install zsh on the host after turning History on.
+
 **Pause** stops saving for the current tab. **Clear saved history** deletes the commands saved on your computer for this host.
 
 ## What it changes on the host
 
-Turning it on adds a small marked block to `~/.bashrc`, and to `~/.zshrc` on macOS, plus a script under `~/.local/share/control-room/`. To undo this, open **More actions** and choose **Remove from remote Bash**, or **Remove from remote shells** on macOS. This affects every connection that uses the same account on that host.
+Turning it on adds a small marked block to `~/.bashrc`, and to `~/.zshrc` if zsh is installed, plus a script under `~/.local/share/control-room/`. To undo this, open **More actions** and choose **Remove from remote shells**. This affects every connection that uses the same account on that host.

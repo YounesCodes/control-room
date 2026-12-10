@@ -19,9 +19,10 @@ Save your Linux, Windows, and macOS hosts once. Open a terminal on any of them, 
 Download the latest installer from [GitHub Releases](https://github.com/YounesCodes/control-room/releases/latest).
 
 - **Windows 11 x64.** Run the `.exe`. Windows may warn about an unknown publisher.
-- **Linux x86_64 preview, `.deb`.** For Ubuntu 22.04 or Debian 12 and newer. Run `sudo apt install ./<filename>.deb`.
-- **Linux x86_64 preview, AppImage.** For Ubuntu 24.04 or Debian 13 and newer. Run `chmod +x <filename>.AppImage`, then open it. It needs [a few packages](https://younescodes.github.io/control-room/start-here/installation/#linux).
-- **macOS preview.** There is no release download yet. Build it or get a test build with the [macOS steps](https://younescodes.github.io/control-room/start-here/installation/#macos-preview).
+- **Linux x86_64 preview, `.deb`.** For Ubuntu 22.04, Debian 12, Linux Mint 21, and newer. Run `sudo apt install ./<filename>.deb`.
+- **Linux x86_64 preview, `.rpm`.** For Fedora and openSUSE. Run `sudo dnf install ./<filename>.rpm` or `sudo zypper install ./<filename>.rpm`.
+- **Linux x86_64 preview, AppImage.** For Arch Linux, CachyOS, and other distributions with glibc 2.35 or newer. Run `chmod +x <filename>.AppImage`, then open it. It needs [a few packages](https://younescodes.github.io/control-room/start-here/installation/#linux).
+- **macOS 12 or newer, preview.** Open the `.dmg` for your Mac, `aarch64` for Apple Silicon or `x64` for Intel, and drag Control Room to Applications. macOS asks you to [approve the first launch](https://younescodes.github.io/control-room/start-here/installation/#macos-preview).
 
 Or give this prompt to your agent:
 
@@ -32,3 +33,7 @@ Install Control Room on this computer by following https://younescodes.github.io
 ## Documentation
 
 **[Quick start](https://younescodes.github.io/control-room/start-here/quick-start/)**
+
+## License
+
+MIT. See [LICENSE](LICENSE).

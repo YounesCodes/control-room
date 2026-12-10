@@ -24,6 +24,7 @@ const semanticUiColors = [
   "#6293ac",
   "#86be43",
   "#557c94",
+  "#15e0ed",
   "#ee0000",
   "#8887b4",
   "#10b981",

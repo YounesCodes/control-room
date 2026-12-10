@@ -19,13 +19,26 @@ The terminal can ask for your password like any SSH client. The host views and t
 
 If the host only accepts a password, these views and the shell picker show **Set up key sign-in**. A terminal that signed in with a password shows it too. On a new Windows host, sign in to the first terminal with your password. When that terminal ends, the shell picker opens with the button.
 
-**Set up key sign-in** asks for the account password once. Then it:
+**Set up key sign-in** asks which key to use, and for the account password once. The **Key** list shows the connection's key, keys in `~/.ssh` that have a `.pub` file, keys named in your SSH config, and keys in ssh-agent. **Create a new key** makes one at `~/.ssh/id_ed25519`, or at `~/.ssh/control_room_ed25519` if that name is taken.
 
-1. **Picks a key.** It uses the connection's key, or the first key from your SSH config or ssh-agent that has no passphrase. If there is none, it creates one at `~/.ssh/id_ed25519`, or at `~/.ssh/control_room_ed25519` if that name is taken. A new `control_room_ed25519` key is saved to the connection.
-2. **Adds the public key to the host.** On Linux and macOS, that's `~/.ssh/authorized_keys`. On Windows, administrator accounts use `C:\ProgramData\sshdministrators_authorized_keys`, and other accounts use `%USERPROFILE%\.sshuthorized_keys`. It sets the file permissions SSH expects, and doesn't add a key twice.
-3. **Checks the key works,** then reloads the host's details.
+Then Control Room:
 
-The password is used for that one sign-in and is never saved. A key with a passphrase must be in ssh-agent first. If the check fails after the key was added, the host may read keys from another file. Look for `AuthorizedKeysFile` in its `sshd_config`.
+1. **Loads a key with a passphrase into ssh-agent.** See below.
+2. **Adds the public key to the host.** On Linux and macOS, that's `~/.ssh/authorized_keys`. On Windows, administrator accounts use `C:\ProgramData\ssh\administrators_authorized_keys`, and other accounts use `%USERPROFILE%\.ssh\authorized_keys`. It sets the file permissions SSH expects, and doesn't add a key twice.
+3. **Saves the key to the connection.** A key that is only in ssh-agent has no file to save.
+4. **Checks the key works,** then reloads the host's details.
+
+The password is used for that one sign-in and is never saved. If the check fails after the key was added, the host may read keys from another file. Look for `AuthorizedKeysFile` in its `sshd_config`.
+
+### Keys with a passphrase
+
+The host views run in the background and can't type a passphrase, so they can only use such a key while ssh-agent holds it. If you pick one that isn't loaded, a **Passphrase** field appears. Control Room uses the passphrase to load the key into ssh-agent and never saves it. On macOS, it's also stored in your keychain, so the key loads again after a restart.
+
+If Control Room can't reach ssh-agent, it says so. Pick a key without a passphrase, or start the agent and select **Check again**:
+
+- **Windows.** The agent service is off by default. In an administrator PowerShell, run `Set-Service ssh-agent -StartupType Automatic; Start-Service ssh-agent`.
+- **Linux.** Most desktops start an agent. If yours doesn't, start `ssh-agent` for your desktop session, then reopen Control Room.
+- **macOS.** The system starts one for you.
 
 ## Windows and Mac hosts
 

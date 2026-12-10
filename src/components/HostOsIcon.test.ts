@@ -35,6 +35,7 @@ describe("hostOsKind", () => {
     expect(hostOsKind("alpine")).toBe("alpine");
     expect(hostOsKind("linuxmint")).toBe("mint");
     expect(hostOsKind("kali")).toBe("kali");
+    expect(hostOsKind("parrot")).toBe("parrot");
     expect(hostOsKind("rhel")).toBe("rhel");
     expect(hostOsKind("centos")).toBe("centos");
     expect(hostOsKind("rocky")).toBe("rocky");
@@ -49,6 +50,7 @@ describe("hostOsKind", () => {
     expect(hostOsLabel("alpine")).toBe("Alpine Linux host");
     expect(hostOsLabel("linuxmint")).toBe("Linux Mint host");
     expect(hostOsLabel("kali")).toBe("Kali Linux host");
+    expect(hostOsLabel("parrot")).toBe("Parrot OS host");
     expect(hostOsLabel("rhel")).toBe("Red Hat Enterprise Linux host");
     expect(hostOsLabel("centos")).toBe("CentOS host");
     expect(hostOsLabel("rocky")).toBe("Rocky Linux host");
@@ -77,6 +79,7 @@ describe("wslDistroKind", () => {
     expect(wslDistroKind("Ubuntu-24.04")).toBe("ubuntu");
     expect(wslDistroKind("Debian")).toBe("debian");
     expect(wslDistroKind("kali-linux")).toBe("kali");
+    expect(wslDistroKind("ParrotOS")).toBe("parrot");
     expect(wslDistroKind("openSUSE-Tumbleweed")).toBe("opensuse");
     expect(wslDistroKind("SUSE-Linux-Enterprise-15-SP6")).toBe("suse");
     expect(wslDistroKind("OracleLinux_9_5")).toBe("oracle");

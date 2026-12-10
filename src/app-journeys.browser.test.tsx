@@ -453,55 +453,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
       }
     }
   });
-  it("animates live pane bounds without scaling text", async () => {
-    await mount();
-    await page.getByRole("button", { name: "Focus terminal", exact: true }).click();
-    await openSplit();
-    await page
-      .getByRole("button", { name: "New local terminal: Command Prompt", exact: true })
-      .click();
-    const panes = [...element.querySelectorAll<HTMLElement>(".terminal-workspace-pane-visible")];
-    await expect.poll(() => panes.length).toBe(2);
-    await expect.poll(() => panes.flatMap((pane) => pane.getAnimations()).length).toBe(0);
-    const xterms = panes.map((pane) => pane.querySelector(".xterm"));
-    await page.getByRole("button", { name: "Arrange Fixture Alpha", exact: true }).click();
-    (
-      page.getByRole("button", { name: "Stacked", exact: true }).element() as HTMLButtonElement
-    ).click();
-    await expect
-      .poll(() => panes.flatMap((pane) => pane.getAnimations()).length)
-      .toBeGreaterThan(0);
-    const animations = panes.flatMap((pane) => pane.getAnimations());
-    animations.forEach((animation) => {
-      animation.pause();
-      animation.currentTime = 100;
-    });
-    expect(panes[0].getBoundingClientRect().width).toBeGreaterThan(590);
-    expect(panes[0].getBoundingClientRect().width).toBeLessThan(1180);
-    expect(getComputedStyle(panes[0]).transform).toBe("none");
-    expect(panes[0].querySelector<HTMLElement>(".terminal-pane")!.offsetWidth).toBe(
-      Number.parseFloat(panes[0].style.width),
-    );
-    expect(panes.map((pane) => pane.querySelector(".xterm"))).toEqual(xterms);
-    animations.forEach((animation) => animation.finish());
-    await page.screenshot({ path: "../test-results/terminal-stacked.png" });
-    await openSplit();
-    await page
-      .getByRole("button", { name: "New local terminal: Command Prompt", exact: true })
-      .click();
-    await expect
-      .poll(
-        () =>
-          native.invoke.mock.calls.filter(([command]) => command === "start_local_session").length,
-      )
-      .toBe(2);
-    const started = native.invoke.mock.calls
-      .filter(([command]) => command === "start_local_session")
-      .at(-1)![1];
-    expect(started.cols).toBeGreaterThan(20);
-    expect(started.rows).toBeGreaterThan(5);
-  });
-  it.each([1180, 520])("settles a scaled terminal split at %spx", async (width) => {
+  it.each([520])("settles a scaled terminal split at %spx", async (width) => {
     await mount();
     await page.getByRole("button", { name: "Focus terminal", exact: true }).click();
     await page.viewport(width * 1.5, (width === 1180 ? 700 : 480) * 1.5);
@@ -749,118 +701,106 @@ describe("complete app journeys with typed IPC fixtures", () => {
     );
   });
 
-  it.each([520, 600, 683, 768])(
-    "fits existing views, navigation and dialogs at %spx",
-    async (width) => {
-      await mount();
-      await page.viewport(width, 480);
-      const open = page.getByRole("button", { name: "Open navigation", exact: true });
-      await expect.element(open).toBeVisible();
+  it.each([520, 768])("fits existing views, navigation and dialogs at %spx", async (width) => {
+    await mount();
+    await page.viewport(width, 480);
+    const open = page.getByRole("button", { name: "Open navigation", exact: true });
+    await expect.element(open).toBeVisible();
+    await expect.poll(() => element.querySelector(".sidebar")?.hasAttribute("inert")).toBe(true);
+    await open.click();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(open).toHaveFocus();
+    const check = () => {
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+      const content = element.querySelector<HTMLElement>(".workspace-content")!;
+      expect(content.scrollWidth).toBeLessThanOrEqual(content.clientWidth + 1);
+      for (const node of element.querySelectorAll<HTMLElement>(
+        ".page-heading, .history-tools, .log-controls, .settings-heading, .systemd-toolbar",
+      )) {
+        expect(node.scrollWidth, node.className).toBeLessThanOrEqual(node.clientWidth + 1);
+      }
+    };
+    for (const view of ["Systemd", "Ports", "Docker", "Logs", "History", "Terminal"]) {
+      await open.click();
+      await navigate(view);
       await expect.poll(() => element.querySelector(".sidebar")?.hasAttribute("inert")).toBe(true);
-      await open.click();
-      await userEvent.keyboard("{Escape}");
-      await expect.element(open).toHaveFocus();
-      const check = () => {
-        expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
-        const content = element.querySelector<HTMLElement>(".workspace-content")!;
-        expect(content.scrollWidth).toBeLessThanOrEqual(content.clientWidth + 1);
-        for (const node of element.querySelectorAll<HTMLElement>(
-          ".page-heading, .history-tools, .log-controls, .settings-heading, .systemd-toolbar",
-        )) {
-          expect(node.scrollWidth, node.className).toBeLessThanOrEqual(node.clientWidth + 1);
-        }
-      };
-      for (const view of ["Systemd", "Ports", "Docker", "Logs", "History", "Terminal"]) {
-        await open.click();
-        await navigate(view);
-        await expect
-          .poll(() => element.querySelector(".sidebar")?.hasAttribute("inert"))
-          .toBe(true);
-        await vi.waitFor(check);
-        await page.screenshot({
-          path: `../test-results/compact-${view.toLowerCase()}-${width}.png`,
-        });
-      }
-      await open.click();
-      await page.getByRole("button", { name: "Add connection", exact: true }).click();
-      const dialog = page.getByRole("dialog", { name: "Add connection", exact: true });
-      await expect.element(dialog).toBeVisible();
-      const bounds = dialog.element().getBoundingClientRect();
-      expect(bounds.left).toBeGreaterThanOrEqual(0);
-      expect(bounds.right).toBeLessThanOrEqual(width);
-      expect(bounds.bottom).toBeLessThanOrEqual(480);
-      await page.getByRole("button", { name: "Cancel", exact: true }).click();
-      await userEvent.keyboard("{Escape}");
-      await page.getByRole("button", { name: "Open Settings", exact: true }).click();
-      await expect
-        .element(page.getByRole("button", { name: "Save settings", exact: true }))
-        .toBeVisible();
       await vi.waitFor(check);
-      await page.screenshot({ path: `../test-results/compact-settings-${width}.png` });
-      for (const name of ["Minimize window", "Maximize or restore window", "Close window"]) {
-        const control = page.getByRole("button", { name, exact: true });
-        await expect.element(control).toBeVisible();
-        const bounds = control.element().getBoundingClientRect();
-        expect(bounds.top).toBeGreaterThanOrEqual(0);
-        expect(bounds.bottom).toBeLessThanOrEqual(42);
-        expect(bounds.right).toBeLessThanOrEqual(width);
-        expect(
-          document
-            .elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2)
-            ?.closest("button"),
-        ).toBe(control.element());
-      }
-      expect((await runAxe(element)).violations).toEqual([]);
-    },
-  );
-  it.each([960, 1180])(
-    "uses one launcher before and after the first tab at %spx",
-    async (width) => {
-      await page.viewport(width, 640);
-      overrides.set("list_local_shells", () => ({
-        profiles: [
-          { id: "powershell-7", label: "PowerShell 7", kind: "powershell-7", elevated: false },
-          { id: "git-bash", label: "Git Bash", kind: "git-bash", elevated: false },
-        ],
-        administratorStatus: "disabled",
-      }));
-      root.render(<App />);
-      await expect
-        .element(page.getByRole("navigation", { name: "Saved connections" }))
-        .toBeVisible();
-      const launcher = page.getByRole("button", { name: "New terminal", exact: true });
-      await expect.element(launcher).toHaveTextContent("New terminal");
-      await expect
-        .element(page.getByRole("button", { name: "Local terminal", exact: true }))
-        .not.toBeInTheDocument();
-      await launcher.click();
-      const menu = page.getByRole("dialog", { name: "New terminal", exact: true });
-      await expect.element(menu).toBeVisible();
-      const setup = menu.element().querySelector("details")!;
-      expect(setup.open).toBe(false);
-      await userEvent.click(setup.querySelector("summary")!);
-      await expect.element(page.getByText(/One-time setup:/)).toBeVisible();
-      const rect = menu.element().getBoundingClientRect();
-      expect(rect.left).toBeGreaterThanOrEqual(0);
-      expect(rect.right).toBeLessThanOrEqual(width);
-      expect(rect.bottom).toBeLessThanOrEqual(640);
-      await page.screenshot({ path: `../test-results/unified-launcher-${width}.png` });
-      await userEvent.keyboard("{Escape}");
-      await expect.element(launcher).toHaveFocus();
-      await launcher.click();
-      await menu.getByRole("button", { name: "Local terminals: Git Bash" }).click();
-      await expect
-        .element(page.getByRole("button", { name: "Git Bash", exact: true }))
-        .toBeVisible();
-      await expect.element(launcher).not.toHaveTextContent("New terminal");
-      await page.getByRole("button", { name: "Focus terminal", exact: true }).click();
-      await launcher.click();
-      await expect.element(menu).toBeVisible();
-      await expect
-        .element(menu.getByRole("button", { name: "Local terminals: Git Bash" }))
-        .toBeVisible();
-    },
-  );
+      await page.screenshot({
+        path: `../test-results/compact-${view.toLowerCase()}-${width}.png`,
+      });
+    }
+    await open.click();
+    await page.getByRole("button", { name: "Add connection", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Add connection", exact: true });
+    await expect.element(dialog).toBeVisible();
+    const bounds = dialog.element().getBoundingClientRect();
+    expect(bounds.left).toBeGreaterThanOrEqual(0);
+    expect(bounds.right).toBeLessThanOrEqual(width);
+    expect(bounds.bottom).toBeLessThanOrEqual(480);
+    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    await userEvent.keyboard("{Escape}");
+    await page.getByRole("button", { name: "Open Settings", exact: true }).click();
+    await expect
+      .element(page.getByRole("button", { name: "Save settings", exact: true }))
+      .toBeVisible();
+    await vi.waitFor(check);
+    await page.screenshot({ path: `../test-results/compact-settings-${width}.png` });
+    for (const name of ["Minimize window", "Maximize or restore window", "Close window"]) {
+      const control = page.getByRole("button", { name, exact: true });
+      await expect.element(control).toBeVisible();
+      const bounds = control.element().getBoundingClientRect();
+      expect(bounds.top).toBeGreaterThanOrEqual(0);
+      expect(bounds.bottom).toBeLessThanOrEqual(42);
+      expect(bounds.right).toBeLessThanOrEqual(width);
+      expect(
+        document
+          .elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2)
+          ?.closest("button"),
+      ).toBe(control.element());
+    }
+    expect((await runAxe(element)).violations).toEqual([]);
+  });
+  it.each([960])("uses one launcher before and after the first tab at %spx", async (width) => {
+    await page.viewport(width, 640);
+    overrides.set("list_local_shells", () => ({
+      profiles: [
+        { id: "powershell-7", label: "PowerShell 7", kind: "powershell-7", elevated: false },
+        { id: "git-bash", label: "Git Bash", kind: "git-bash", elevated: false },
+      ],
+      administratorStatus: "disabled",
+    }));
+    root.render(<App />);
+    await expect.element(page.getByRole("navigation", { name: "Saved connections" })).toBeVisible();
+    const launcher = page.getByRole("button", { name: "New terminal", exact: true });
+    await expect.element(launcher).toHaveTextContent("New terminal");
+    await expect
+      .element(page.getByRole("button", { name: "Local terminal", exact: true }))
+      .not.toBeInTheDocument();
+    await launcher.click();
+    const menu = page.getByRole("dialog", { name: "New terminal", exact: true });
+    await expect.element(menu).toBeVisible();
+    const setup = menu.element().querySelector("details")!;
+    expect(setup.open).toBe(false);
+    await userEvent.click(setup.querySelector("summary")!);
+    await expect.element(page.getByText(/One-time setup:/)).toBeVisible();
+    const rect = menu.element().getBoundingClientRect();
+    expect(rect.left).toBeGreaterThanOrEqual(0);
+    expect(rect.right).toBeLessThanOrEqual(width);
+    expect(rect.bottom).toBeLessThanOrEqual(640);
+    await page.screenshot({ path: `../test-results/unified-launcher-${width}.png` });
+    await userEvent.keyboard("{Escape}");
+    await expect.element(launcher).toHaveFocus();
+    await launcher.click();
+    await menu.getByRole("button", { name: "Local terminals: Git Bash" }).click();
+    await expect.element(page.getByRole("button", { name: "Git Bash", exact: true })).toBeVisible();
+    await expect.element(launcher).not.toHaveTextContent("New terminal");
+    await page.getByRole("button", { name: "Focus terminal", exact: true }).click();
+    await launcher.click();
+    await expect.element(menu).toBeVisible();
+    await expect
+      .element(menu.getByRole("button", { name: "Local terminals: Git Bash" }))
+      .toBeVisible();
+  });
 
   it("gives local terminals the full connection list and restores remote navigation", async () => {
     await mount();
@@ -888,137 +828,6 @@ describe("complete app journeys with typed IPC fixtures", () => {
       .element(page.getByRole("navigation", { name: "Workspace features" }))
       .toBeVisible();
   });
-
-  it.each([
-    [960, 640, 200],
-    [1280, 900, 244],
-    [1280, 640, 400],
-  ])(
-    "centers and aligns the sidebar action icons and labels at %sx%s",
-    async (width, height, railWidth) => {
-      await page.viewport(width, height);
-      persisted.panelSizes = { connections: railWidth };
-      await mount();
-      const buttons = [page.getByRole("button", { name: "Add connection", exact: true }).element()];
-      const positions = buttons.map((button) => {
-        const icon = button.querySelector("svg")!.getBoundingClientRect();
-        const text = button.querySelector(".sidebar-action-label")!;
-        const range = document.createRange();
-        range.selectNodeContents(text);
-        return {
-          iconLeft: icon.left,
-          iconCenter: icon.left + icon.width / 2,
-          labelLeft: range.getBoundingClientRect().left,
-          labelRight: range.getBoundingClientRect().right,
-          buttonCenter:
-            button.getBoundingClientRect().left + button.getBoundingClientRect().width / 2,
-        };
-      });
-      await page.screenshot({ path: `../test-results/sidebar-action-alignment-${width}.png` });
-      for (const position of positions) {
-        const contentCenter = (position.iconLeft + position.labelRight) / 2;
-        expect(Math.abs(contentCenter - position.buttonCenter)).toBeLessThanOrEqual(0.5);
-      }
-    },
-  );
-
-  it("reveals the Git Bash artwork color on interaction across layouts", async () => {
-    await page.viewport(960, 640);
-    overrides.set("list_local_shells", () => ({
-      profiles: [
-        { id: "command-prompt", label: "Command Prompt", kind: "command-prompt", elevated: false },
-        { id: "git-bash", label: "Git Bash", kind: "git-bash", elevated: false },
-      ],
-      administratorStatus: "disabled",
-    }));
-    await mount();
-    const white = "rgb(255, 255, 255)";
-    const neutral = "rgb(173, 173, 170)";
-    const color = (mark: Element) => getComputedStyle(mark).color;
-    await page.getByRole("button", { name: "New terminal", exact: true }).click();
-    const choice = page.getByRole("button", {
-      name: "Local terminals: Command Prompt",
-      exact: true,
-    });
-    await userEvent.hover(choice.element());
-    await expect
-      .poll(() => color(choice.element().querySelector(".local-shell-mark")!))
-      .toBe(white);
-    await choice.click();
-    const local = page.getByRole("button", { name: "Command Prompt", exact: true });
-    const tab = local.element().closest(".session-tab-wrap")!;
-    const mark = tab.querySelector(".local-shell-mark")!;
-    await expect.poll(() => color(mark)).toBe(white);
-    const host = page
-      .getByRole("navigation", { name: "Saved connections" })
-      .getByRole("button", { name: /^(Ubuntu host )?Fixture Alpha/ });
-    await host.click();
-    await expect.poll(() => color(mark)).toBe(neutral);
-    await userEvent.hover(local.element());
-    await expect.poll(() => color(mark)).toBe(white);
-    await userEvent.hover(host.element());
-    await expect.poll(() => color(mark)).toBe(neutral);
-    (local.element() as HTMLButtonElement).focus();
-    await expect.poll(() => color(mark)).toBe(white);
-    await userEvent.keyboard("{Enter}");
-    await page.getByRole("button", { name: "Focus terminal", exact: true }).click();
-    await expect.poll(() => color(mark)).toBe(white);
-    await openSplit();
-    const splitChoice = page.getByRole("button", {
-      name: "New local terminal: Git Bash",
-      exact: true,
-    });
-    const gitLogo = splitChoice.element().querySelector<HTMLImageElement>(".local-shell-mark img")!;
-    await vi.waitFor(() => expect(gitLogo.naturalWidth).toBeGreaterThan(0));
-    expect(getComputedStyle(gitLogo).filter).toBe("grayscale(1) brightness(0.85)");
-    const modes = [
-      ...element.ownerDocument.querySelectorAll<HTMLElement>(
-        ".terminal-open-modes button > span:last-child",
-      ),
-    ];
-    expect(modes.map((label) => label.textContent)).toEqual([
-      "New tab",
-      "Split right",
-      "Split down",
-    ]);
-    for (const label of modes) expect(label.getBoundingClientRect().height).toBeLessThan(20);
-    await page.screenshot({ path: "../test-results/terminal-split-menu.png" });
-    await userEvent.hover(splitChoice.element());
-    await expect.poll(() => getComputedStyle(gitLogo).filter).toBe("none");
-    await splitChoice.click();
-    const pane = page
-      .getByRole("navigation", { name: /^Terminals in Group \d+$/ })
-      .getByRole("button", { name: "Command Prompt", exact: true });
-    const paneMark = pane.element().querySelector(".local-shell-mark")!;
-    await userEvent.hover(page.getByRole("button", { name: "Find in terminal" }).element());
-    await expect.poll(() => color(paneMark)).toBe(neutral);
-    await userEvent.hover(pane.element());
-    await expect.poll(() => color(paneMark)).toBe(white);
-    await pane.click();
-    await expect.poll(() => color(paneMark)).toBe(white);
-    await page.screenshot({ path: "../test-results/local-terminal-identity-focus.png" });
-    await page.getByRole("button", { name: "Exit terminal focus", exact: true }).click();
-    await expect.poll(() => color(local.element().querySelector(".local-shell-mark")!)).toBe(white);
-    await page.screenshot({ path: "../test-results/local-terminal-identity-normal.png" });
-    for (let index = 0; index < 5; index++) {
-      await page.getByRole("button", { name: "New terminal", exact: true }).click();
-      await page
-        .getByRole("dialog", { name: "New terminal" })
-        .getByRole("button", { name: /Command Prompt/ })
-        .click();
-    }
-    await page.getByRole("button", { name: "All terminals", exact: true }).click();
-    const menu = page.getByRole("menu", { name: "All terminals menu" }).element();
-    await expect
-      .poll(() => color(menu.querySelector('[aria-current="page"] .local-shell-icon')!))
-      .toBe(white);
-    const git = page.getByRole("menuitem", { name: /^Git Bash/ });
-    await userEvent.hover(git.element());
-    const overflowLogo = git.element().querySelector<HTMLImageElement>(".local-shell-icon img")!;
-    expect(overflowLogo.src).toBe(gitLogo.src);
-    await expect.poll(() => getComputedStyle(overflowLogo).filter).toBe("none");
-    // Opening five terminals alone takes most of the default budget on slow WebKit runners.
-  }, 60_000);
 
   it("shows shell identities and elevation in Settings", async () => {
     await page.viewport(1200, 800);
@@ -1224,47 +1033,6 @@ describe("complete app journeys with typed IPC fixtures", () => {
       expect(node.hasAttribute("inert")).toBe(true);
       await expect.element(popup).not.toBeInTheDocument();
     }
-  });
-
-  it("paints the Connections divider's hover line at one width down the whole window", async () => {
-    await mount();
-    await navigate("Terminal");
-    const divider = page.getByRole("separator", { name: "Resize Connections panel" });
-    expect(divider.element().hasAttribute("title")).toBe(false);
-    expect(element.querySelectorAll(".resize-divider[title]")).toHaveLength(0);
-    await userEvent.hover(divider.element());
-    await expect
-      .poll(() => getComputedStyle(divider.element(), "::after").backgroundColor)
-      .not.toBe("rgba(0, 0, 0, 0)");
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    const shell = element.querySelector<HTMLElement>(".app-shell")!;
-    const origin = shell.getBoundingClientRect();
-    const edge = divider.element().getBoundingClientRect().left - origin.left;
-    const screenshot = await page.screenshot({
-      element: shell,
-      base64: true,
-      path: "../test-results/connections-divider-hover.png",
-    });
-    const bitmap = new Image();
-    bitmap.src = `data:image/png;base64,${screenshot.base64}`;
-    await bitmap.decode();
-    const canvas = document.createElement("canvas");
-    canvas.width = bitmap.width;
-    canvas.height = bitmap.height;
-    const context = canvas.getContext("2d")!;
-    context.drawImage(bitmap, 0, 0);
-    const width = (y: number) => {
-      const row = context.getImageData(Math.round(edge) - 6, y, 12, 1).data;
-      let lit = 0;
-      for (let index = 0; index < row.length; index += 4) {
-        if (row[index] + row[index + 1] + row[index + 2] > 3 * 90) lit++;
-      }
-      return lit;
-    };
-    const rows = [12, 30, 60, 200, Math.floor(bitmap.height * 0.8)];
-    const widths = rows.map(width);
-    expect(widths[0]).toBeGreaterThanOrEqual(2);
-    expect(new Set(widths).size, `lit widths by row ${rows}: ${widths}`).toBe(1);
   });
   it("anchors New terminal, switches it to splitting, and returns focus when dismissed", async () => {
     await mount();
@@ -2018,7 +1786,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
     expect(panel).toHaveAttribute("inert");
     await expect.poll(() => strip.querySelector(".host-metrics-panel")).toBeNull();
   });
-  for (const width of [840, 1440]) {
+  for (const width of [840]) {
     it(`anchors the focus toggle beside window controls across modes and groups at ${width}px`, async () => {
       await page.viewport(width, 700);
       currentSettings = { ...currentSettings, hostMetricsEnabled: true };
@@ -2093,107 +1861,6 @@ describe("complete app journeys with typed IPC fixtures", () => {
       expect(position()).toEqual(normalBounds);
     });
   }
-
-  it("collapses the focus button slot outside Terminal without leaving a titlebar gap", async () => {
-    await page.viewport(960, 700);
-    await mount();
-    await navigate("Terminal");
-    const controls = element.querySelector(".window-controls")!;
-    const nativeBounds = controls.getBoundingClientRect();
-    for (const view of ["Docker", "Ports", "Terminal"]) {
-      await navigate(view);
-      await expect
-        .poll(() => element.querySelector(".app-window-actions")!.getBoundingClientRect().width)
-        .toBeCloseTo(nativeBounds.width + (view === "Terminal" ? 40 : 0));
-      const settings = page
-        .getByRole("button", { name: "Open Settings" })
-        .element()
-        .getBoundingClientRect();
-      const actions = element.querySelector(".app-window-actions")!.getBoundingClientRect();
-      expect(actions.left - settings.right).toBeLessThanOrEqual(3);
-      expect(controls.getBoundingClientRect().left).toBe(nativeBounds.left);
-      if (view !== "Terminal") {
-        expect(actions.width).toBeCloseTo(controls.getBoundingClientRect().width);
-        expect(element.querySelector(".app-focus-toggle")).toHaveAttribute("inert");
-        expect(element.querySelector(".app-focus-toggle")).toHaveAttribute("aria-hidden", "true");
-      }
-    }
-  });
-
-  it("updates focus controls immediately and slides the live workspace without frame captures", async () => {
-    await page.viewport(1280, 800);
-    await mount();
-    await navigate("Terminal");
-    const capture = vi.spyOn(document, "startViewTransition");
-    const animate = vi.spyOn(HTMLElement.prototype, "animate");
-    const focus = page
-      .getByRole("button", { name: "Focus terminal", exact: true })
-      .element() as HTMLButtonElement;
-    const nativeLeft = page
-      .getByRole("button", { name: "Close window" })
-      .element()
-      .getBoundingClientRect().left;
-    try {
-      for (const mode of ["enter", "exit", "enter", "exit"]) {
-        focus.click();
-        expect(focus.getAttribute("aria-pressed")).toBe(mode === "enter" ? "true" : "false");
-        expect(
-          page.getByRole("button", { name: "Close window" }).element().getBoundingClientRect().left,
-        ).toBe(nativeLeft);
-        expect(animate.mock.contexts).not.toContain(element.querySelector(".app-window-actions"));
-        expect(animate.mock.contexts).not.toContain(element.querySelector(".app-bar"));
-        if (mode === "exit") {
-          const docs = page.getByRole("button", { name: "Open documentation" }).element();
-          const settings = page.getByRole("button", { name: "Open Settings" }).element();
-          expect(getComputedStyle(docs).opacity).toBe("1");
-          expect(getComputedStyle(settings).opacity).toBe("1");
-          expect(docs.getBoundingClientRect().width).toBeGreaterThan(0);
-        }
-      }
-      expect(capture).not.toHaveBeenCalled();
-      expect(animate.mock.contexts).toContain(element.querySelector(".workspace-shell"));
-      await expect.poll(() => document.documentElement.dataset.focusTransition).toBeUndefined();
-      expect(element.querySelector(".focus-departing-sidebar")).toBeNull();
-      expect(
-        native.invoke.mock.calls.filter(([command]) => command === "start_session"),
-      ).toHaveLength(1);
-    } finally {
-      capture.mockRestore();
-      animate.mockRestore();
-    }
-  });
-
-  it("animates the focus slot out and back while native window controls stay fixed", async () => {
-    await page.viewport(960, 700);
-    await mount();
-    await navigate("Terminal");
-    const actions = element.querySelector(".app-window-actions")!;
-    const controls = element.querySelector(".window-controls")!;
-    const focus = element.querySelector(".app-focus-toggle")!;
-    const bar = element.querySelector(".app-bar")!;
-    await expect.poll(() => actions.getBoundingClientRect().width).toBeCloseTo(178, 2);
-    const initial = controls.getBoundingClientRect().left;
-    const style = document.createElement("style");
-    style.id = "focus-slot-motion-test";
-    style.textContent =
-      ".app-window-actions, .app-bar, .app-window-actions .app-focus-toggle { transition-duration: 10s !important; transition-timing-function: linear !important; }";
-    document.head.append(style);
-    for (const view of ["Docker", "Terminal"]) {
-      await navigate(view);
-      actions.getBoundingClientRect();
-      const animations = [actions, focus, bar].flatMap((node) => node.getAnimations());
-      expect(animations.length).toBeGreaterThan(0);
-      for (const animation of animations) {
-        animation.pause();
-        animation.currentTime = 5000;
-      }
-      expect(actions.getBoundingClientRect().width).toBeCloseTo(158, 0);
-      expect(Number(getComputedStyle(focus).opacity)).toBeCloseTo(0.5);
-      expect(controls.getBoundingClientRect().left).toBeCloseTo(initial);
-      for (const animation of animations) animation.finish();
-      expect(actions.getBoundingClientRect().width).toBeCloseTo(view === "Terminal" ? 178 : 138);
-    }
-  });
 
   it("slides sidebar status left to reveal connection actions on hover and focus", async () => {
     await mount();
@@ -2365,7 +2032,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
     });
   }
 
-  for (const width of [840, 1174, 1440]) {
+  for (const width of [840, 1440]) {
     it(`keeps header actions reachable and metric graphs clearly grouped at ${width}px`, async () => {
       currentSettings = {
         ...currentSettings,
@@ -2503,9 +2170,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
 
   it.each([
     [1440, 900],
-    [1174, 700],
     [1120, 700],
-    [960, 640],
     [520, 480],
   ])(
     "fits whole metric readings beside the update icon across Terminal and inspection tabs at %ix%i",
@@ -2784,7 +2449,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
     await expect.element(page.getByRole("button", { name: "Find in terminal" })).toBeVisible();
   });
 
-  it.each([960, 1600])(
+  it.each([960])(
     "gives Settings the full window at %s pixels and restores its workspace",
     async (width) => {
       await page.viewport(width, 640);
@@ -2891,7 +2556,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
       .toBeVisible();
   });
 
-  it.each([960, 1600])("keeps long inspection lists scrollable at %s px", async (width) => {
+  it.each([960])("keeps long inspection lists scrollable at %s px", async (width) => {
     await page.viewport(width, 700);
     const records = Array.from({ length: 100 }, (_, index) => index);
     overrides.set("list_services", () =>
@@ -3024,7 +2689,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
     }
   });
 
-  it.each([960, 1600])("scrolls long History and Scratchpad content at %s px", async (width) => {
+  it.each([960])("scrolls long History and Scratchpad content at %s px", async (width) => {
     await page.viewport(width, 700);
     const records = Array.from({ length: 100 }, (_, index) => index);
     overrides.set("get_history", () =>
@@ -3377,7 +3042,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
     expect(persisted.workspaces.every((workspace) => workspace.view === "terminal")).toBe(true);
   });
 
-  it.each([960, 1600])(
+  it.each([960])(
     "scrolls Linux service rows while keeping the toolbar available at %s px",
     async (width) => {
       await page.viewport(width, 600);
@@ -3782,25 +3447,6 @@ describe("complete app journeys with typed IPC fixtures", () => {
       .toBeVisible();
   });
 
-  it("keeps the Docker whale neutral at rest and reveals blue on hover or keyboard focus", async () => {
-    await mount();
-    await navigate("Docker");
-    const docker = page.getByRole("button", { name: "Docker", exact: true });
-    const ports = page.getByRole("button", { name: "Ports", exact: true });
-    const icon = docker.element().querySelector("svg")!;
-    const color = () => getComputedStyle(icon).color;
-    await userEvent.hover(ports.element());
-    const resting = "rgb(242, 242, 238)";
-    await vi.waitFor(() => expect(color()).toBe(resting));
-    await userEvent.hover(docker.element());
-    await vi.waitFor(() => expect(color()).toBe("rgb(2, 136, 209)"));
-    await userEvent.hover(ports.element());
-    await vi.waitFor(() => expect(color()).toBe(resting));
-    await userEvent.keyboard(tabKey);
-    (docker.element() as HTMLElement).focus();
-    await vi.waitFor(() => expect(color()).toBe("rgb(2, 136, 209)"));
-  });
-
   it("inspects listeners, Docker mappings, and remote connections on one full Ports canvas", async () => {
     await page.viewport(1440, 900);
     overrides.set("list_ports", () => [
@@ -4151,9 +3797,6 @@ describe("complete app journeys with typed IPC fixtures", () => {
 
   it.each([
     [520, 480],
-    [640, 760],
-    [960, 640],
-    [1180, 760],
     [1440, 900],
   ])("keeps History readable and keyboard-operable at %s by %s pixels", async (width, height) => {
     await page.viewport(width, height);

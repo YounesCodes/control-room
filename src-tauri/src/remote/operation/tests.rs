@@ -47,6 +47,72 @@ fn process_input_and_output_pipes_are_drained_concurrently() {
 }
 
 #[test]
+fn a_timeout_returns_while_another_process_still_holds_the_output_pipes() {
+    let mut command = posix_shell();
+    command.args(["-c", "sleep 15 & sleep 30"]);
+    let started = Instant::now();
+    let error = run_process(
+        command,
+        "held_pipes_test",
+        Some(b"input"),
+        Duration::from_millis(300),
+    )
+    .unwrap_err();
+    assert!(error.contains("timed out"), "{error}");
+    assert!(
+        started.elapsed() < Duration::from_secs(5),
+        "took {:?}",
+        started.elapsed()
+    );
+}
+
+fn windows_host() -> SavedConnection {
+    SavedConnection {
+        id: "windows-host".into(),
+        display_name: "Windows host".into(),
+        destination: "win10.example".into(),
+        username: Some("crkey-user".into()),
+        port: Some(2222),
+        identity_file: Some("/keys/id_ed25519".into()),
+        history_enabled: false,
+        sudo_enabled: false,
+        group_id: None,
+        tags: vec![],
+        created_at: String::new(),
+        updated_at: String::new(),
+        last_connected_at: None,
+    }
+}
+
+#[test]
+fn windows_scripts_never_join_a_shared_ssh_master() {
+    let connection = windows_host();
+    let arguments = ssh_arguments(&connection, "powershell.exe", SshConnection::Own);
+    let mut expected = connection_arguments(&connection, false);
+    let destination = expected.pop().unwrap();
+    expected.extend(["-o", "ControlMaster=no", "-o", "ControlPath=none"].map(String::from));
+    expected.extend([destination, "powershell.exe".into()]);
+    assert_eq!(arguments, expected);
+    assert!(
+        !arguments
+            .iter()
+            .any(|argument| argument == "ControlMaster=auto")
+    );
+}
+
+#[test]
+fn other_reads_keep_the_shared_ssh_master() {
+    let connection = windows_host();
+    let mut expected =
+        crate::ssh_mux::inspection_arguments(&connection, connection_arguments(&connection, false));
+    expected.push("uname -s".into());
+    assert_eq!(
+        ssh_arguments(&connection, "uname -s", SshConnection::Shared),
+        expected
+    );
+}
+
+#[test]
 fn elevation_off_leaves_the_command_alone() {
     assert_eq!(
         elevated_command("ss -H -lntupO", &Elevation::None),

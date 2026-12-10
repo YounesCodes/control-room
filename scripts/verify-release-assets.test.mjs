@@ -11,6 +11,7 @@ const base = [
   "Control.Room_1.0.0_x64-setup.exe",
   "Control.Room_1.0.0_amd64.AppImage",
   "Control.Room_1.0.0_amd64.deb",
+  "Control.Room-1.0.0-1.x86_64.rpm",
   "latest.json",
 ];
 const macos = [
@@ -23,6 +24,7 @@ const macos = [
 describe("release asset list", () => {
   it("returns the packages for Windows and Linux", () => {
     expect(releasePackages([...base, "SHA256SUMS.txt"], { includeMacos: false })).toEqual([
+      "Control.Room-1.0.0-1.x86_64.rpm",
       "Control.Room_1.0.0_amd64.AppImage",
       "Control.Room_1.0.0_amd64.deb",
       "Control.Room_1.0.0_x64-setup.exe",
@@ -30,7 +32,7 @@ describe("release asset list", () => {
   });
 
   it("includes the DMGs and updater archives when macOS is enabled", () => {
-    expect(releasePackages([...base, ...macos], { includeMacos: true })).toHaveLength(7);
+    expect(releasePackages([...base, ...macos], { includeMacos: true })).toHaveLength(8);
     expect(() => releasePackages(base, { includeMacos: true })).toThrow(/macOS disk image/);
     expect(() => releasePackages([...base, ...macos], { includeMacos: false })).toThrow(/macOS/);
   });
@@ -48,7 +50,13 @@ describe("release asset list", () => {
   });
 
   it("rejects a missing feed, a duplicate installer, and unknown assets", () => {
-    expect(() => releasePackages(base.slice(0, 3), { includeMacos: false })).toThrow(/latest/);
+    expect(() => releasePackages(base.slice(0, 4), { includeMacos: false })).toThrow(/latest/);
+    expect(() =>
+      releasePackages(
+        base.filter((name) => !name.endsWith(".rpm")),
+        { includeMacos: false },
+      ),
+    ).toThrow(/RPM package/);
     expect(() =>
       releasePackages([...base, "Control.Room_1.0.1_x64-setup.exe"], { includeMacos: false }),
     ).toThrow(/Windows installer/);

@@ -36,6 +36,9 @@ jobs:
         with:
           workspaces: "./src-tauri -> target"
           cache-bin: false
+      - name: Provide unzip for install-action on Windows images without it
+        shell: pwsh
+        run: if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) { choco install unzip --no-progress -y }
       - uses: taiki-e/install-action@cargo-llvm-cov
       - run: cargo llvm-cov --locked --manifest-path src-tauri/Cargo.toml --html
       - run: cargo llvm-cov report --manifest-path src-tauri/Cargo.toml --lcov --output-path src-tauri/target/llvm-cov/lcov.info

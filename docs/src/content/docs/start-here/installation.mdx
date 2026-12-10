@@ -15,26 +15,27 @@ The installer is not signed, so Windows may warn about an unknown publisher. Sel
 
 ## Linux
 
-Linux builds are a preview for x86_64 computers.
+Linux builds are a preview for x86_64 computers with glibc 2.35 or newer, such as Ubuntu 22.04, Debian 12, and Fedora. Pick the package for your distribution:
 
-- **Debian package.** For Ubuntu 22.04 or Debian 12 and newer. Run `sudo apt install ./<filename>.deb` in the folder where you saved it. This also installs what the app needs.
-- **AppImage.** For Ubuntu 24.04 or Debian 13 and newer. Install `libfuse2t64`, `openssh-client`, and `xdg-utils` if you don't have them. Run `chmod +x <filename>.AppImage`, then `./<filename>.AppImage`. Keep the file in a folder you can write to, so the app can update itself.
+- **Debian package.** For Ubuntu, Debian, Linux Mint, Pop!\_OS, Kali, and Parrot. Run `sudo apt install ./<filename>.deb` in the folder where you saved it. This also installs what the app needs.
+- **RPM package.** For Fedora and openSUSE. Run `sudo dnf install ./<filename>.rpm` on Fedora, or `sudo zypper install ./<filename>.rpm` on openSUSE. zypper warns that the package isn't signed. To check the file, see [Check a download](#check-a-download).
+- **AppImage.** For Arch Linux, CachyOS, Manjaro, and any other distribution. Install FUSE 2 (`libfuse2t64` on Ubuntu 24.04 and newer, `libfuse2` on older Ubuntu and Debian, `fuse2` on Arch), an OpenSSH client, and `xdg-utils` if you don't have them. Run `chmod +x <filename>.AppImage`, then `./<filename>.AppImage`. Keep the file in a folder you can write to, so the app can update itself.
+
+If your window manager can't drag the window by its edges, use its keyboard shortcut to move or resize windows.
 
 ## macOS preview
 
-There is no macOS download yet. To try the preview, build it on a Mac with macOS 12 or newer. You need Node.js 24.22.1 or a newer LTS release, Rust stable, and the Xcode Command Line Tools.
+The macOS build is a preview for macOS 12 or newer. It uses the OpenSSH client that comes with macOS.
 
-```sh
-npm ci
-npm run tauri build
-```
+1. Download the `.dmg` for your Mac: `aarch64` for Apple Silicon, `x64` for Intel.
+2. Open it and drag Control Room to Applications.
 
-Then open `src-tauri/target/release/bundle/macos/Control Room.app`.
+The app is not notarized by Apple, so macOS blocks the first launch. To allow it once:
 
-Signed-in GitHub users can also download a test build from the [macOS workflow](https://github.com/YounesCodes/control-room/actions/workflows/macos.yml). These builds are not notarized by Apple, so macOS blocks the first launch. To allow it once:
+- **macOS 15 or newer.** Open Control Room, then close the warning. Go to **System Settings > Privacy & Security**, select **Open Anyway** next to the message about Control Room, and confirm.
+- **macOS 12 to 14.** Control-click Control Room in Applications, choose **Open**, then select **Open** again.
 
-- **macOS 15 or newer.** Try to open Control Room, then close the warning. Go to **System Settings > Privacy & Security** and select **Open Anyway**.
-- **macOS 12 to 14.** Control-click the app, choose **Open**, then select **Open** again.
+After that, Control Room opens normally, also after it updates itself.
 
 ## What the host needs
 
@@ -55,17 +56,17 @@ On Linux, each host view needs a tool on the host. If a tool is missing, only th
 | Ports   | `ss` from iproute2       |
 | Docker  | Docker, and access to it |
 | Files   | SFTP turned on           |
-| History | Bash                     |
+| History | Bash or zsh              |
 
 Windows and macOS hosts need nothing else, except Docker for the Docker view.
 
 ## Updates
 
-The Windows installer and the Linux AppImage check for updates while the app is open. When one is ready, a download icon appears in the title bar. Control Room checks the update's signature before it installs it.
+The Windows installer, the Linux AppImage, and the Mac app check GitHub for updates while the app is open. When one is ready, a download icon appears in the title bar. Control Room checks the update's signature before it installs it.
 
-**Restart to update** closes your terminals and log streams. Your saved hosts stay. To check by hand, use **Check for updates** in **Settings > App & Diagnostics**.
+**Restart to update** closes your terminals and log streams. Your saved hosts stay. To check by hand, use **Check for updates** in **Settings > App & Diagnostics**. To stop the automatic check, turn off **Automatically check for updates** there.
 
-The Debian package does not update itself. Download the new `.deb` and install it the same way. Your data is kept.
+The Debian and RPM packages don't update themselves. Select **Open releases** in **Settings > App & Diagnostics**, download the new package, and install it the same way. Your data is kept.
 
 ## Check a download
 
@@ -73,3 +74,4 @@ To make sure a file downloaded correctly, save `SHA256SUMS.txt` from the same re
 
 - **Windows (PowerShell).** `(Get-Content SHA256SUMS.txt) -match (Get-FileHash .\<filename>.exe).Hash` prints a line if the file is good, and nothing if it isn't.
 - **Linux.** `sha256sum --ignore-missing -c SHA256SUMS.txt` prints `OK` for a good file.
+- **macOS.** `shasum -a 256 --ignore-missing -c SHA256SUMS.txt` prints `OK` for a good file.

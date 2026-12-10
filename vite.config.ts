@@ -2,6 +2,7 @@ import { configDefaults, defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 
 const host = process.env.TAURI_DEV_HOST;
+const testRoots = ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.{ts,mjs}"];
 
 export default defineConfig({
   plugins: [react()],
@@ -22,7 +23,8 @@ export default defineConfig({
     },
   },
   test: {
-    exclude: [...configDefaults.exclude, "**/*.browser.test.tsx", "e2e/**"],
+    include: testRoots,
+    exclude: [...configDefaults.exclude, "**/*.browser.test.tsx"],
     coverage: {
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],
@@ -30,5 +32,6 @@ export default defineConfig({
       reporter: ["text-summary", "html", "lcov"],
     },
     testTimeout: 20_000,
+    setupFiles: ["src/test/setup.ts"],
   },
 });

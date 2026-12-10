@@ -11,7 +11,13 @@ const api = vi.hoisted(() => ({
 }));
 
 vi.mock("../lib/api", () => ({
-  api,
+  api: {
+    ...api,
+    scratchpadNote: async (...args: Parameters<typeof api.scratchpadNote>) => {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      return api.scratchpadNote(...args);
+    },
+  },
   errorMessage: (error: unknown) => (error instanceof Error ? error.message : String(error)),
 }));
 
@@ -23,6 +29,14 @@ const connectionId = "11111111-1111-4111-8111-111111111111";
 
 function savedNote(input: ScratchpadNoteInput): ScratchpadNote {
   return { id: "33333333-3333-4333-8333-333333333333", ...input, createdAt: "c", updatedAt: "u" };
+}
+
+async function loadedNote(label: string) {
+  return waitFor(() => {
+    const note = screen.getByLabelText(label) as HTMLTextAreaElement;
+    expect(note.readOnly).toBe(false);
+    return note;
+  });
 }
 
 function mount(overrides: Partial<Parameters<typeof TerminalScratchpad>[0]> = {}) {
@@ -58,26 +72,20 @@ describe("Terminal Scratchpad popover", () => {
     const view = render(
       <TerminalScratchpad {...props} terminalScope="local" ownerId={workspaceId} />,
     );
-    expect(await screen.findByLabelText("Terminal note")).toHaveProperty(
-      "value",
-      `local:${workspaceId}`,
-    );
+    expect(await loadedNote("Terminal note")).toHaveProperty("value", `local:${workspaceId}`);
     view.rerender(
       <TerminalScratchpad {...props} terminalScope="connection" ownerId={connectionId} />,
     );
-    expect(await screen.findByLabelText("Connection note")).toHaveProperty(
+    expect(await loadedNote("Connection note")).toHaveProperty(
       "value",
       `connection:${connectionId}`,
     );
     fireEvent.click(screen.getByRole("button", { name: "Global note for all connections" }));
-    expect(await screen.findByLabelText("Global note")).toHaveProperty("value", "global:global");
+    expect(await loadedNote("Global note")).toHaveProperty("value", "global:global");
     view.rerender(<TerminalScratchpad {...props} terminalScope="local" ownerId={workspaceId} />);
     expect(screen.getByLabelText("Global note")).toHaveProperty("value", "global:global");
     fireEvent.click(screen.getByRole("button", { name: "Terminal note for Selected pane" }));
-    expect(await screen.findByLabelText("Terminal note")).toHaveProperty(
-      "value",
-      `local:${workspaceId}`,
-    );
+    expect(await loadedNote("Terminal note")).toHaveProperty("value", `local:${workspaceId}`);
   });
   afterEach(cleanup);
 
@@ -104,7 +112,7 @@ describe("Terminal Scratchpad popover", () => {
     const clipboardWrite = installClipboardSpy(user);
     const onPaste = vi.fn();
     mount({ onPaste });
-    const editor = await screen.findByLabelText("Terminal note");
+    const editor = await loadedNote("Terminal note");
     await user.type(editor, "cargo build --release");
     await waitFor(() =>
       expect(api.saveScratchpadNote).toHaveBeenCalledWith(
@@ -137,10 +145,10 @@ describe("Terminal Scratchpad popover", () => {
       ),
     );
     mount();
-    const editor = (await screen.findByLabelText("Terminal note")) as HTMLTextAreaElement;
+    const editor = await loadedNote("Terminal note");
     expect(editor.value).toBe("tab only");
     await user.click(screen.getByRole("button", { name: "Global note for all connections" }));
-    const globalEditor = (await screen.findByLabelText("Global note")) as HTMLTextAreaElement;
+    const globalEditor = await loadedNote("Global note");
     expect(globalEditor.value).toBe("shared");
     await user.type(globalEditor, "!");
     await waitFor(() =>
@@ -161,9 +169,9 @@ describe("Terminal Scratchpad popover", () => {
       onClose: () => undefined,
     };
     const view = render(<TerminalScratchpad {...props} />);
-    await screen.findByLabelText("Terminal note");
+    await loadedNote("Terminal note");
     fireEvent.click(screen.getByRole("button", { name: "Global note for all connections" }));
-    await screen.findByLabelText("Global note");
+    await loadedNote("Global note");
     view.rerender(<TerminalScratchpad {...props} closing />);
     view.rerender(<TerminalScratchpad {...props} closing={false} />);
     const editor = screen.getByLabelText("Terminal note");
@@ -179,7 +187,7 @@ describe("Terminal Scratchpad popover", () => {
       ownerId: connectionId,
       ownerLabel: "Host A",
     });
-    const editor = await screen.findByLabelText("Connection note");
+    const editor = await loadedNote("Connection note");
     await user.type(editor, "restart api");
     await waitFor(() =>
       expect(api.saveScratchpadNote).toHaveBeenCalledWith(
@@ -201,7 +209,7 @@ describe("Terminal Scratchpad popover", () => {
   it("closes on Escape and refuses to paste while the terminal cannot receive text", async () => {
     const onClose = vi.fn();
     mount({ canPaste: false, onClose });
-    await screen.findByLabelText("Terminal note");
+    await loadedNote("Terminal note");
     expect(
       (screen.getByRole("button", { name: "Paste into terminal" }) as HTMLButtonElement).disabled,
     ).toBe(true);
@@ -222,7 +230,7 @@ describe("Terminal Scratchpad popover", () => {
       }),
     );
     mount({ onPaste });
-    const editor = (await screen.findByLabelText("Terminal note")) as HTMLTextAreaElement;
+    const editor = await loadedNote("Terminal note");
     await waitFor(() => expect(editor.value).toBe("make\nmake install"));
 
     const select = (start: number, end: number) => {
@@ -261,8 +269,7 @@ describe("Terminal Scratchpad popover", () => {
       }),
     );
     mount();
-    const editor = (await screen.findByLabelText("Terminal note")) as HTMLTextAreaElement;
-    await waitFor(() => expect(editor.readOnly).toBe(false));
+    const editor = await loadedNote("Terminal note");
 
     editor.setSelectionRange(9, 9);
     expect(fireEvent.keyDown(editor, { key: "c", ctrlKey: true })).toBe(false);
@@ -301,7 +308,7 @@ describe("Terminal Scratchpad popover", () => {
       }),
     );
     const first = mount({ ownerId });
-    const editor = (await screen.findByLabelText("Terminal note")) as HTMLTextAreaElement;
+    const editor = await loadedNote("Terminal note");
     await waitFor(() => expect(editor.value).toBe("one\ntwo\nthree"));
     expect([editor.selectionStart, editor.selectionEnd]).toEqual([0, 0]);
     editor.focus();
@@ -310,14 +317,14 @@ describe("Terminal Scratchpad popover", () => {
     first.unmount();
 
     mount({ ownerId });
-    const reopened = (await screen.findByLabelText("Terminal note")) as HTMLTextAreaElement;
+    const reopened = await loadedNote("Terminal note");
     await waitFor(() => expect(reopened.value).toBe("one\ntwo\nthree"));
     expect([reopened.selectionStart, reopened.selectionEnd]).toEqual([4, 7]);
   });
 
   it("keeps keyboard undo in the compact editor", async () => {
     await mount();
-    const editor = (await screen.findByLabelText("Terminal note")) as HTMLTextAreaElement;
+    const editor = await loadedNote("Terminal note");
     fireEvent.change(editor, { target: { value: "line" } });
     expect(editor.value).toBe("line");
     fireEvent.keyDown(editor, { key: "z", ctrlKey: true });

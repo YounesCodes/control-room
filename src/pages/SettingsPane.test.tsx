@@ -10,6 +10,8 @@ const api = vi.hoisted(() => ({
   listCatalogFonts: vi.fn(),
   previewCatalogFont: vi.fn(),
   installCatalogFont: vi.fn(),
+  launchAtSignIn: vi.fn(),
+  setLaunchAtSignIn: vi.fn(),
 }));
 
 vi.mock("../lib/api", () => ({
@@ -144,6 +146,7 @@ describe("Settings actions", () => {
     });
     api.previewCatalogFont.mockResolvedValue(new ArrayBuffer(8));
     api.installCatalogFont.mockResolvedValue("JetBrains Mono");
+    api.launchAtSignIn.mockResolvedValue(false);
   });
 
   it("searches across categories, reports no matches and preserves unsaved drafts", async () => {
@@ -662,6 +665,67 @@ describe("Settings actions", () => {
     expect(api.saveSettings).toHaveBeenCalledWith(
       expect.objectContaining({ hiddenLocalShells: [] }),
     );
+  });
+});
+
+describe("Settings launch at sign-in", () => {
+  afterEach(cleanup);
+  afterEach(() => api.launchAtSignIn.mockResolvedValue(false));
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  const toggle = () =>
+    screen.findByRole("checkbox", {
+      name: "Launch Control Room when you sign in",
+    }) as Promise<HTMLInputElement>;
+
+  function renderGeneral() {
+    const props = renderPane();
+    fireEvent.click(screen.getByRole("button", { name: "General & Monitoring" }));
+    return props;
+  }
+
+  it("shows the registration the system reports and applies a change without a save", async () => {
+    api.launchAtSignIn.mockResolvedValue(true);
+    api.setLaunchAtSignIn.mockResolvedValue(false);
+    const props = renderGeneral();
+    expect((await toggle()).checked).toBe(true);
+    await userEvent.click(await toggle());
+    expect(api.setLaunchAtSignIn).toHaveBeenCalledWith(false);
+    expect((await toggle()).checked).toBe(false);
+    expect(saveButton().disabled).toBe(true);
+    expect(api.saveSettings).not.toHaveBeenCalled();
+    expect(props.onDirtyChange).not.toHaveBeenCalledWith(true);
+  });
+
+  it("reports a refused change and keeps showing the state the system still reports", async () => {
+    api.launchAtSignIn.mockResolvedValue(false);
+    api.setLaunchAtSignIn.mockRejectedValue(new Error("Windows error 5."));
+    renderGeneral();
+    await userEvent.click(await toggle());
+    expect((await screen.findByRole("alert")).textContent).toContain("Windows error 5.");
+    expect(api.launchAtSignIn).toHaveBeenCalledTimes(2);
+    expect((await toggle()).checked).toBe(false);
+  });
+
+  it("does not guess a state it could not read", async () => {
+    api.launchAtSignIn.mockRejectedValue(new Error("Cannot read the autostart entry"));
+    renderGeneral();
+    expect((await screen.findByRole("alert")).textContent).toContain("Cannot read");
+    expect(screen.queryByRole("checkbox", { name: /when you sign in/ })).toBeNull();
+  });
+
+  it("leaves the option out where the platform does not support it", async () => {
+    api.launchAtSignIn.mockResolvedValue(null);
+    renderGeneral();
+    expect(await screen.findByRole("group", { name: "Host metrics" })).toBeTruthy();
+    await vi.waitFor(() => expect(screen.queryByRole("group", { name: "Startup" })).toBeNull());
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search settings" }), {
+      target: { value: "sign in" },
+    });
+    expect(screen.getByRole("status").textContent).toContain("No settings match");
   });
 });
 

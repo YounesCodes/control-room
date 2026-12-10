@@ -173,6 +173,7 @@ import {
   isLocalWorkspace,
   isRemoteWorkspace,
   terminalStateLabel,
+  awaitsAdministratorStart,
   workspaceHostContext,
   workspaceTargetName,
   type ContainerWorkspace,
@@ -483,7 +484,7 @@ const WorkspaceInspection = memo(function WorkspaceInspection({
       )}
       {workspace.view === "history" && (
         <HistoryPane
-          macosHost={macosHost}
+          zshHistory={macosHost || !!capabilities?.zshAvailable}
           key={id}
           connection={connection}
           paused={workspace.historyPaused}
@@ -2039,6 +2040,7 @@ export function App() {
   }
 
   function workspaceNeedsAttention(workspace: Workspace) {
+    if (awaitsAdministratorStart(workspace)) return false;
     return (
       workspace.state === "error" ||
       workspace.state === "disconnected" ||
@@ -2100,7 +2102,11 @@ export function App() {
     if (workspace.state !== "disconnected" && workspace.state !== "error") return [];
     return [
       {
-        label: isLocalWorkspace(workspace) ? "Restart" : "Reconnect",
+        label: awaitsAdministratorStart(workspace)
+          ? "Start"
+          : isLocalWorkspace(workspace)
+            ? "Restart"
+            : "Reconnect",
         icon: <RotateCw size={14} />,
         onSelect: () => terminalHandlers.reconnect(workspace),
       },

@@ -186,7 +186,7 @@ function HistoryEntryRow({
 }
 
 export function HistoryPane({
-  macosHost = false,
+  zshHistory = false,
   connection,
   paused,
   globalEnabled,
@@ -196,7 +196,7 @@ export function HistoryPane({
   onRestartTerminal,
   canPaste,
 }: {
-  macosHost?: boolean;
+  zshHistory?: boolean;
   connection: SavedConnection;
   paused: boolean;
   globalEnabled: boolean;
@@ -459,7 +459,7 @@ export function HistoryPane({
     moreMenuTriggerRef.current?.focus();
     setConfirmState({
       title: "Remove integration",
-      message: `Remove the Control Room ${macosHost ? "Bash and zsh" : "Bash"} integration from this remote account? Other Saved Connections using the same remote account will stop capturing commands.`,
+      message: `Remove the Control Room ${zshHistory ? "Bash and zsh" : "Bash"} integration from this remote account? Other Saved Connections using the same remote account will stop capturing commands.`,
       confirmLabel: "Remove integration",
       onConfirm: () => void performRemoveIntegration(),
     });
@@ -741,7 +741,7 @@ export function HistoryPane({
                     onClick={removeIntegration}
                     disabled={working}
                   >
-                    <Trash2 size={14} /> Remove from remote {macosHost ? "shells" : "Bash"}
+                    <Trash2 size={14} /> Remove from remote {zshHistory ? "shells" : "Bash"}
                   </button>
                 )}
               </div>
@@ -764,7 +764,7 @@ export function HistoryPane({
             onClick={installIntegration}
             disabled={working}
           >
-            {working ? "Updating…" : `Update ${macosHost ? "shell" : "Bash"} integration`}
+            {working ? "Updating…" : `Update ${zshHistory ? "shell" : "Bash"} integration`}
           </button>
         </section>
       )}
@@ -796,12 +796,12 @@ export function HistoryPane({
       )}
       {integration === "not-installed" && !integrationError && (
         <section className="history-opt-in">
-          <h3>Enable exact {macosHost ? "Bash and zsh" : "Bash"} command history</h3>
+          <h3>Enable exact {zshHistory ? "Bash and zsh" : "Bash"} command history</h3>
           <p>
-            Control Room will install {macosHost ? "scripts" : "one script"} under{" "}
+            Control Room will install {zshHistory ? "scripts" : "one script"} under{" "}
             <code>~/.local/share/control-room/</code> and marked source blocks in{" "}
             <code>~/.bashrc</code>
-            {macosHost ? (
+            {zshHistory ? (
               <>
                 {" "}
                 and <code>~/.zshrc</code>

@@ -148,6 +148,20 @@
   overflow-wrap: anywhere;
 }
 
+.key-sign-in-agent {
+  margin: 0;
+}
+
+.key-sign-in-agent code {
+  display: block;
+  margin-top: 6px;
+  overflow-x: auto;
+  color: var(--text);
+  white-space: pre;
+  overflow-wrap: normal;
+  user-select: text;
+}
+
 .key-sign-in-result {
   display: grid;
   grid-template-columns: 14px minmax(0, 1fr);

@@ -27,6 +27,8 @@ const api = vi.hoisted(() => ({
   saveScratchpadNote: vi.fn(),
   saveSettings: vi.fn(),
   currentAppVersion: vi.fn(),
+  launchAtSignIn: vi.fn(async () => false),
+  setLaunchAtSignIn: vi.fn(),
   checkForUpdate: vi.fn(),
   pendingUpdateNotice: vi.fn(),
   dismissUpdateNotice: vi.fn(),

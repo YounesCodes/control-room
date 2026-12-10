@@ -154,9 +154,13 @@ if test -f "$bashrc" && test "$start_count" -eq 1; then
   trap 'rm -f "$temporary"' EXIT
   cp -p "$bashrc" "$temporary"
   awk '
-    $0 == "# >>> Control Room shell integration >>>" { skipping=1; next }
+    $0 == "# >>> Control Room shell integration >>>" { skipping=1; blank=0; next }
     $0 == "# <<< Control Room shell integration <<<" { skipping=0; next }
-    !skipping { print }
+    skipping { next }
+    blank { print ""; blank=0 }
+    $0 == "" { blank=1; next }
+    { print }
+    END { if (blank) print "" }
   ' "$bashrc" > "$temporary"
   if test -L "$bashrc"; then
     cat "$temporary" > "$bashrc"
@@ -212,13 +216,19 @@ fn zsh_variant(script: &str) -> String {
 }
 
 fn integration_script(script: &str, macos: bool) -> String {
-    if !macos {
-        return script.into();
+    let both = bash_and_zsh_script(script);
+    if macos {
+        both
+    } else {
+        format!("if command -v zsh >/dev/null 2>&1; then\n{both}\nelse\n{script}\nfi\n")
     }
+}
+
+fn bash_and_zsh_script(script: &str) -> String {
     let zsh_status = zsh_variant(STATUS_SCRIPT);
     if script == STATUS_SCRIPT {
         return format!(
-            "bash_status=0; ( {STATUS_SCRIPT} ) || bash_status=$?; zsh_status=0; ( {zsh_status} ) || zsh_status=$?; if test $bash_status -eq 2 || test $zsh_status -eq 2; then exit 2; fi; if test $bash_status -eq $zsh_status; then exit $bash_status; fi; if test $bash_status -eq 3 || test $zsh_status -eq 3; then exit 3; fi; exit 2"
+            "bash_status=0; ( {STATUS_SCRIPT} ) || bash_status=$?; zsh_status=0; ( {zsh_status} ) || zsh_status=$?; if test $bash_status -eq 2 || test $zsh_status -eq 2; then exit 2; fi; if test $bash_status -eq $zsh_status; then exit $bash_status; fi; exit 3"
         );
     }
     format!(
@@ -290,8 +300,23 @@ mod tests {
             "username":null,"port":null,"identityFile":null,"historyEnabled":false,"sudoEnabled":false,
             "groupId":null,"tags":[],"createdAt":"","updatedAt":"","lastConnectedAt":null
         })).unwrap();
-        let install = integration_script(INSTALL_SCRIPT, true);
-        let uninstall = integration_script(UNINSTALL_SCRIPT, true);
+        assert_bash_and_zsh_history_round_trip(&c, true);
+    }
+
+    #[test]
+    #[ignore = "requires an explicitly configured Linux SSH fixture with Bash and zsh"]
+    fn live_linux_bash_and_zsh_history_is_opt_in_and_reversible() {
+        assert_bash_and_zsh_history_round_trip(&live_connection(), false);
+    }
+
+    fn assert_bash_and_zsh_history_round_trip(c: &SavedConnection, macos: bool) {
+        let install = integration_script(INSTALL_SCRIPT, macos);
+        let uninstall = integration_script(UNINSTALL_SCRIPT, macos);
+        let (bash, zsh) = if macos {
+            ("/bin/bash", "/bin/zsh")
+        } else {
+            ("bash", "zsh")
+        };
         let script = format!(
             r##"set -eu
 root=$(mktemp -d /tmp/control-room-history.XXXXXX)
@@ -304,11 +329,11 @@ cp "$HOME/.zshrc" "$root/zshrc.before"
 ( {install} )
 test "$(grep -Fc '# >>> Control Room shell integration >>>' "$HOME/.bashrc")" -eq 1
 test "$(grep -Fc '# >>> Control Room shell integration >>>' "$HOME/.zshrc")" -eq 1
-printf 'printf DISABLED_HISTORY\nexit\n' | /bin/zsh -i > "$root/disabled" 2>&1
+printf 'printf DISABLED_HISTORY\nexit\n' | {zsh} -i > "$root/disabled" 2>&1
 ! grep -q '633;ControlRoom;start;' "$root/disabled"
 export CONTROL_ROOM_SHELL_INTEGRATION=1
-printf 'printf MAC_BASH_HISTORY_OK\nfalse\nprintf DONE\nexit\n' | /bin/bash --noprofile -i > "$root/bash" 2>&1
-printf 'printf MAC_ZSH_HISTORY_OK\nfalse\nprintf DONE\nexit\n' | /bin/zsh -i > "$root/zsh" 2>&1
+printf 'printf BASH_HISTORY_OK\nfalse\nprintf DONE\nexit\n' | {bash} --noprofile -i > "$root/bash" 2>&1
+printf 'printf ZSH_HISTORY_OK\nfalse\nprintf DONE\nexit\n' | {zsh} -i > "$root/zsh" 2>&1
 cat "$root/bash" "$root/zsh"
 ( {uninstall} )
 test "$(cat "$HOME/.bashrc")" = 'export EDITOR=vim'
@@ -318,17 +343,15 @@ test ! -e "$HOME/.local/share/control-room/shell-integration.zsh"
 "##
         );
         let o = RemoteCommandExecutor::execute_with_input(
-            &c,
-            "macos_history_fixture",
-            "/bin/bash -s",
+            c,
+            "history_fixture",
+            &format!("{bash} -s"),
             script.as_bytes(),
         )
         .unwrap();
         assert_eq!(o.exit_code, 0, "{}", String::from_utf8_lossy(&o.stderr));
         let transcript = String::from_utf8_lossy(&o.stdout);
-        assert!(
-            transcript.contains("MAC_BASH_HISTORY_OK") && transcript.contains("MAC_ZSH_HISTORY_OK")
-        );
+        assert!(transcript.contains("BASH_HISTORY_OK") && transcript.contains("ZSH_HISTORY_OK"));
         let starts = transcript
             .split("\u{1b}]633;ControlRoom;start;")
             .skip(1)
@@ -441,6 +464,47 @@ rm -rf "$root"
         assert_eq!(seen["linked_after_removal"], "yes");
         assert_eq!(seen["target_after_removal"], "export EDITOR=vim");
         assert_eq!(seen["leftovers"], "0");
+    }
+
+    #[test]
+    #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
+    fn removing_history_restores_the_startup_file_exactly() {
+        let script = format!(
+            r##"set -eu
+root="$(mktemp -d)"
+export HOME="$root"
+check() {{
+  printf "$2" > "$root/original"
+  cp "$root/original" "$HOME/.bashrc"
+  for cycle in 1 2 3; do
+    ( {INSTALL_SCRIPT} ) > /dev/null
+    ( {UNINSTALL_SCRIPT} ) > /dev/null
+  done
+  if cmp -s "$root/original" "$HOME/.bashrc"; then echo "$1=same"; else echo "$1=changed"; fi
+}}
+check plain 'export EDITOR=vim\n'
+check blank_lines 'export EDITOR=vim\n\n\nalias ll="ls -la"\n\n'
+check empty ''
+printf 'export EDITOR=vim' > "$HOME/.bashrc"
+( {INSTALL_SCRIPT} ) > /dev/null
+( {UNINSTALL_SCRIPT} ) > /dev/null
+printf 'export EDITOR=vim\n' > "$root/terminated"
+if cmp -s "$root/terminated" "$HOME/.bashrc"; then echo "unterminated=terminated"; else echo "unterminated=changed"; fi
+printf 'export EDITOR=vim\n' > "$HOME/.bashrc"
+( {INSTALL_SCRIPT} ) > /dev/null
+printf '\n# added after Control Room\n' >> "$HOME/.bashrc"
+( {UNINSTALL_SCRIPT} ) > /dev/null
+printf 'export EDITOR=vim\n\n# added after Control Room\n' > "$root/later"
+if cmp -s "$root/later" "$HOME/.bashrc"; then echo "later_lines=kept"; else echo "later_lines=changed"; fi
+rm -rf "$root"
+"##
+        );
+        let seen = observations(&run_under_bash(&script));
+        for case in ["plain", "blank_lines", "empty"] {
+            assert_eq!(seen[case], "same", "{case}");
+        }
+        assert_eq!(seen["unterminated"], "terminated");
+        assert_eq!(seen["later_lines"], "kept");
     }
 
     #[test]
@@ -593,6 +657,56 @@ rm -rf "$root"
                 }
             }
         }
+    }
+
+    #[test]
+    #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
+    fn linux_history_adds_zsh_only_where_zsh_is_installed() {
+        let install = integration_script(INSTALL_SCRIPT, false);
+        let status = integration_script(STATUS_SCRIPT, false);
+        let uninstall = integration_script(UNINSTALL_SCRIPT, false);
+        let script = format!(
+            r##"set -eu
+root="$(mktemp -d)"
+export HOME="$root"
+printf 'export EDITOR=vim\n' > "$HOME/.bashrc"
+printf 'export EDITOR=vim\n' > "$HOME/.zshrc"
+without_zsh() {{ command() {{ if test "$1" = -v && test "$2" = zsh; then return 1; fi; builtin command "$@"; }}; }}
+with_zsh() {{ zsh() {{ :; }}; }}
+blocks() {{ grep -Fxc '# >>> Control Room shell integration >>>' "$1" || true; }}
+
+( without_zsh; {install} ) > /dev/null
+printf 'bash_only_bash=%s\n' "$(blocks "$HOME/.bashrc")"
+printf 'bash_only_zsh=%s\n' "$(blocks "$HOME/.zshrc")"
+code=0; ( without_zsh; {status} ) || code=$?
+printf 'bash_only_status=%s\n' "$code"
+
+code=0; ( with_zsh; {status} ) || code=$?
+printf 'zsh_added_status=%s\n' "$code"
+( with_zsh; {install} ) > /dev/null
+printf 'both_zsh=%s\n' "$(blocks "$HOME/.zshrc")"
+printf 'zsh_script=%s\n' "$(test -r "$HOME/.local/share/control-room/shell-integration.zsh" && echo 1 || echo 0)"
+code=0; ( with_zsh; {status} ) || code=$?
+printf 'both_status=%s\n' "$code"
+
+( with_zsh; {uninstall} ) > /dev/null
+printf 'removed_bashrc=%s\n' "$(cat "$HOME/.bashrc")"
+printf 'removed_zshrc=%s\n' "$(grep -v '^$' "$HOME/.zshrc")"
+printf 'removed_scripts=%s\n' "$(ls -A "$HOME/.local/share/control-room" 2>/dev/null | wc -l | tr -d ' ')"
+rm -rf "$root"
+"##
+        );
+        let seen = observations(&run_under_bash(&script));
+        assert_eq!(seen["bash_only_bash"], "1");
+        assert_eq!(seen["bash_only_zsh"], "0");
+        assert_eq!(seen["bash_only_status"], "0");
+        assert_eq!(seen["zsh_added_status"], "3");
+        assert_eq!(seen["both_zsh"], "1");
+        assert_eq!(seen["zsh_script"], "1");
+        assert_eq!(seen["both_status"], "0");
+        assert_eq!(seen["removed_bashrc"], "export EDITOR=vim");
+        assert_eq!(seen["removed_zshrc"], "export EDITOR=vim");
+        assert_eq!(seen["removed_scripts"], "0");
     }
 
     #[test]

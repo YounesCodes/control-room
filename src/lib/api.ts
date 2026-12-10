@@ -21,6 +21,7 @@ import type {
   HostCapabilities,
   HostResources,
   HeaderMetric,
+  KeySignInKeys,
   KeySignInSetup,
   SshSecurityReport,
   HeaderMetrics,
@@ -238,10 +239,17 @@ export const api = {
     invokeRemoteInspection<ListeningSocket[]>("list_ports", { connectionId, sudoPassword }),
   inspectFirewall: (connectionId: string, sudoPassword: string | null = null) =>
     invokeRemoteInspection<FirewallStatus>("inspect_firewall", { connectionId, sudoPassword }),
-  setUpKeySignIn: (connectionId: string, password: string) =>
+  listKeySignInKeys: (connectionId: string) =>
+    invoke<KeySignInKeys>("list_key_sign_in_keys", { connectionId }),
+  setUpKeySignIn: (
+    connectionId: string,
+    password: string,
+    keyId: string | null = null,
+    passphrase: string | null = null,
+  ) =>
     invokeHostOperation<KeySignInSetup>(
       "set_up_key_sign_in",
-      { connectionId, password },
+      { connectionId, password, keyId, passphrase },
       connectionId,
     ),
   inspectSshSecurity: (connectionId: string, sudoPassword: string | null = null) =>
@@ -314,6 +322,8 @@ export const api = {
   setConnectionHistoryEnabled: (connectionId: string, enabled: boolean) =>
     invoke<SavedConnection>("set_connection_history_enabled", { connectionId, enabled }),
   currentAppVersion: () => invoke<string>("current_app_version"),
+  launchAtSignIn: () => invoke<boolean | null>("launch_at_sign_in"),
+  setLaunchAtSignIn: (enabled: boolean) => invoke<boolean>("set_launch_at_sign_in", { enabled }),
   checkForUpdate: () => invoke<AppUpdateInfo | null>("check_for_update"),
   downloadUpdate: (progress: Channel<UpdateProgress>) =>
     invoke<void>("download_update", { progress }),

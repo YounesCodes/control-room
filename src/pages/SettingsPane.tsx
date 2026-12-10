@@ -33,6 +33,11 @@ const categories = [
 ] as const;
 type Category = (typeof categories)[number][0];
 const sections = {
+  startup: [
+    "general",
+    "Startup",
+    "launch open start automatically sign in log on login boot windows",
+  ],
   metrics: [
     "general",
     "Host metrics",
@@ -209,6 +214,9 @@ export function SettingsPane({
   const [saving, setSaving] = useState(false);
   const [fontBusy, setFontBusy] = useState(false);
   const [releaseError, setReleaseError] = useState<string | null>(null);
+  const [launchAtSignIn, setLaunchAtSignIn] = useState<boolean | null | undefined>(undefined);
+  const [launchBusy, setLaunchBusy] = useState(false);
+  const [launchError, setLaunchError] = useState<string | null>(null);
   const linux = environment?.desktopOs === "linux";
   const manualUpdates = environment?.inAppUpdates === false;
   const [previewFont, setPreviewFont] = useState<string | null>(null);
@@ -269,7 +277,8 @@ export function SettingsPane({
   const positions = useRef<Partial<Record<Category, number>>>({});
   const query = search.trim().toLowerCase();
   const sectionProps = { category, query, terminalSection };
-  const hasResults = Object.values(sections).some(([group, title, keywords]) => {
+  const hasResults = Object.entries(sections).some(([id, [group, title, keywords]]) => {
+    if (id === "startup" && launchAtSignIn === null) return false;
     const context = categories.find(([key]) => key === group)![1];
     return query
       .split(/\s+/)
@@ -284,6 +293,30 @@ export function SettingsPane({
       categoryScrollFrame.current = null;
       if (bodyRef.current) bodyRef.current.scrollTop = positions.current[next] ?? 0;
     });
+  }
+
+  useEffect(() => {
+    let current = true;
+    api
+      .launchAtSignIn()
+      .then((enabled) => current && setLaunchAtSignIn(enabled))
+      .catch((error: unknown) => current && setLaunchError(errorMessage(error)));
+    return () => {
+      current = false;
+    };
+  }, []);
+
+  async function changeLaunchAtSignIn(enabled: boolean) {
+    setLaunchBusy(true);
+    setLaunchError(null);
+    try {
+      setLaunchAtSignIn(await api.setLaunchAtSignIn(enabled));
+    } catch (caught) {
+      setLaunchError(errorMessage(caught));
+      setLaunchAtSignIn(await api.launchAtSignIn().catch(() => undefined));
+    } finally {
+      setLaunchBusy(false);
+    }
   }
 
   async function runManualCheck() {
@@ -530,6 +563,32 @@ export function SettingsPane({
                 }
               }}
             >
+              {launchAtSignIn !== null && (
+                <SettingsSection id="startup" {...sectionProps}>
+                  {launchAtSignIn === undefined && !launchError ? (
+                    <Skeleton label="Checking the startup registration…">
+                      <SkeletonFields count={1} />
+                    </Skeleton>
+                  ) : (
+                    launchAtSignIn !== undefined && (
+                      <label className="checkbox-label">
+                        <input
+                          type="checkbox"
+                          checked={launchAtSignIn}
+                          disabled={launchBusy}
+                          onChange={(event) => void changeLaunchAtSignIn(event.target.checked)}
+                        />
+                        Launch Control Room when you sign in
+                      </label>
+                    )
+                  )}
+                  {launchError && (
+                    <p className="inline-error" role="alert">
+                      <span>{launchError}</span>
+                    </p>
+                  )}
+                </SettingsSection>
+              )}
               <SettingsSection id="metrics" {...sectionProps} className="host-metrics-settings">
                 <label className="checkbox-label">
                   <input

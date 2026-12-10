@@ -56,7 +56,7 @@
       "capture": [
         {
           "scenario": "settings",
-          "states": ["populated", "save-failed"]
+          "states": ["populated", "save-failed", "startup-failed"]
         }
       ],
       "entryPoints": [
@@ -460,7 +460,7 @@
         },
         {
           "scenario": "tabs",
-          "states": ["overflow", "overflow-menu", "focus-menu"]
+          "states": ["overflow", "overflow-menu", "focus-menu", "admin-not-started"]
         }
       ],
       "entryPoints": [
@@ -1033,7 +1033,14 @@
         },
         {
           "scenario": "dialogs",
-          "states": ["key-sign-in-picker", "key-sign-in-form"]
+          "states": [
+            "key-sign-in-picker",
+            "key-sign-in-form",
+            "key-sign-in-no-keys",
+            "key-sign-in-passphrase",
+            "key-sign-in-agent-off",
+            "key-sign-in-wrong-passphrase"
+          ]
         },
         {
           "scenario": "terminal",

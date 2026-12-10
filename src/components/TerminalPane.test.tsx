@@ -228,6 +228,7 @@ vi.mock("@xterm/xterm", () => ({
 
 import { TerminalPane, type TerminalPaneHandle } from "./TerminalPane";
 import {
+  ADMINISTRATOR_START_NOTICE,
   createContainerWorkspace,
   createLocalWorkspace,
   createRemoteWorkspace,
@@ -1219,6 +1220,33 @@ describe("TerminalPane sessions", () => {
       reason: "SSH connection was lost (exit code 255)",
     });
     expect(screen.getByRole("alert").getAttribute("data-tone")).toBe("error");
+  });
+
+  it("waits for Start before launching a restored administrator shell", () => {
+    const onReconnect = vi.fn();
+    renderPane(
+      {
+        ...createLocalWorkspace({
+          id: "windows-powershell-administrator",
+          label: "Windows PowerShell",
+          kind: "windows-powershell",
+          elevated: true,
+        }),
+        state: "disconnected",
+        connectRequested: false,
+        restored: true,
+        reason: ADMINISTRATOR_START_NOTICE,
+      },
+      vi.fn(),
+      { onReconnect },
+    );
+
+    expect(screen.getByRole("status").textContent).toContain(ADMINISTRATOR_START_NOTICE);
+    expect(api.startLocalSession).not.toHaveBeenCalled();
+    act(() => xterm.onData?.("x"));
+    expect(screen.getByText("Start the shell before sending terminal input.")).toBeTruthy();
+    screen.getByRole("button", { name: "Start" }).click();
+    expect(onReconnect).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the original connection failure when input is attempted", () => {

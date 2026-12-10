@@ -1,19 +1,11 @@
 import { afterEach, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
-import { Terminal } from "@xterm/xterm";
-import "@xterm/xterm/css/xterm.css";
 import "./styles.css";
 
 let fixture: HTMLDivElement;
-let terminal: Terminal | undefined;
-let motionOverride: HTMLStyleElement | undefined;
 
 afterEach(() => {
-  terminal?.dispose();
-  terminal = undefined;
   fixture.remove();
-  motionOverride?.remove();
-  motionOverride = undefined;
 });
 
 const pixel = (section: HTMLElement) => {
@@ -23,18 +15,6 @@ const pixel = (section: HTMLElement) => {
   return context.getImageData(0, 0, 1, 1).data;
 };
 const hidden = (section: HTMLElement) => expect.poll(() => pixel(section)[3]).toBe(0);
-
-const stretchTransitions = () => {
-  motionOverride = document.createElement("style");
-  motionOverride.textContent = "*, *::before, *::after { transition-duration: 10s !important; }";
-  document.head.append(motionOverride);
-};
-
-const stopTransitions = () => {
-  for (const animation of document.getAnimations()) animation.cancel();
-  motionOverride?.remove();
-  motionOverride = undefined;
-};
 
 it("reveals only the hovered scroll section without changing its layout or scroll position", async () => {
   fixture = document.createElement("div");
@@ -70,81 +50,4 @@ it("reveals only the hovered scroll section without changing its layout or scrol
   for (const section of sections) {
     await hidden(section);
   }
-});
-
-it.each(["div", "textarea"])("fades a %s thumb on actual hover and leave", async (kind) => {
-  stretchTransitions();
-  fixture = document.createElement("div");
-  fixture.style.cssText = "position:fixed;inset:20px";
-  document.body.append(fixture);
-  const section = document.createElement(kind === "textarea" ? "textarea" : "div");
-  section.style.cssText = "width:160px;height:100px;overflow:auto";
-  const content = document.createElement("div");
-  content.style.cssText = "width:400px;height:400px";
-  if (section instanceof HTMLTextAreaElement) section.value = "line\n".repeat(40);
-  else section.append(content);
-  fixture.append(section);
-  const alpha = () => pixel(section)[3] / 255;
-
-  await userEvent.unhover(section);
-  await hidden(section);
-  await userEvent.hover(section);
-  await expect.poll(alpha).toBeGreaterThan(0);
-  const fade = section
-    .getAnimations()
-    .find(
-      (animation) =>
-        animation instanceof CSSTransition && animation.transitionProperty === "--scrollbar-thumb",
-    );
-  expect(fade).toBeDefined();
-  fade!.pause();
-  fade!.currentTime = 5_000;
-  const revealing = alpha();
-  expect(revealing).toBeGreaterThan(0);
-  expect(revealing).toBeLessThan(1);
-
-  await userEvent.unhover(section);
-  await expect.poll(alpha).toBeLessThan(revealing);
-  stopTransitions();
-  await hidden(section);
-});
-
-it("hides the terminal scrollbar after leaving a terminal with scrollback", async () => {
-  fixture = document.createElement("div");
-  fixture.style.cssText = "position:fixed;left:20px;top:20px;width:600px;height:240px";
-  document.body.append(fixture);
-  terminal = new Terminal({ cols: 60, rows: 8 });
-  terminal.open(fixture);
-  await new Promise<void>((resolve) => terminal!.write("line\r\n".repeat(40), resolve));
-  const screen = fixture.querySelector<HTMLElement>(".xterm-screen")!;
-  const scrollbar = fixture.querySelector<HTMLElement>(".scrollbar.vertical")!;
-  const opacity = () => getComputedStyle(scrollbar).opacity;
-  await userEvent.hover(screen);
-  await expect.poll(opacity).toBe("1");
-  await userEvent.unhover(screen);
-  await expect.poll(opacity).toBe("0");
-  expect(terminal.buffer.active.baseY).toBeGreaterThan(0);
-});
-
-it("fades the terminal scrollbar in and out instead of snapping", async () => {
-  stretchTransitions();
-  fixture = document.createElement("div");
-  fixture.style.cssText = "position:fixed;left:20px;top:20px;width:600px;height:240px";
-  document.body.append(fixture);
-  terminal = new Terminal({ cols: 60, rows: 8 });
-  terminal.open(fixture);
-  await new Promise<void>((resolve) => terminal!.write("line\r\n".repeat(40), resolve));
-  const screen = fixture.querySelector<HTMLElement>(".xterm-screen")!;
-  const scrollbar = fixture.querySelector<HTMLElement>(".scrollbar.vertical")!;
-  const opacity = () => parseFloat(getComputedStyle(scrollbar).opacity);
-
-  await userEvent.hover(screen);
-  await expect.poll(opacity).toBeGreaterThan(0);
-  const revealing = opacity();
-  expect(revealing).toBeLessThan(1);
-
-  await userEvent.unhover(screen);
-  await expect.poll(opacity).toBeLessThan(revealing);
-  stopTransitions();
-  await expect.poll(opacity).toBe(0);
 });

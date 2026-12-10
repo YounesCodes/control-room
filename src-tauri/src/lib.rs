@@ -12,6 +12,7 @@ mod history;
 #[cfg(test)]
 mod ipc_contract;
 mod key_sign_in;
+mod launch_at_sign_in;
 #[cfg_attr(target_os = "linux", path = "local_shell_linux.rs")]
 mod local_shell;
 mod macos_remote;
@@ -42,13 +43,15 @@ use session::SessionManager;
 use tauri::Manager;
 
 #[cfg(any(not(feature = "desktop-e2e"), test))]
-fn database_path(app_data_directory: &std::path::Path, development: bool) -> std::path::PathBuf {
-    let directory = if development {
-        app_data_directory.join("development")
+fn database_path(
+    app_data_directory: &std::path::Path,
+    development: bool,
+) -> Result<std::path::PathBuf, String> {
+    if development {
+        database::schema_scoped_development_database(&app_data_directory.join("development"))
     } else {
-        app_data_directory.to_path_buf()
-    };
-    directory.join("control-room.db")
+        Ok(app_data_directory.join("control-room.db"))
+    }
 }
 
 #[cfg(any(debug_assertions, test))]
@@ -83,6 +86,7 @@ pub fn run() {
         .setup(|app| {
             #[cfg(windows)]
             local_shell::load_bundled_conpty_before_windows_11(&app.path().resource_dir()?);
+            launch_at_sign_in::repair_moved_installation();
             #[cfg(all(debug_assertions, not(feature = "desktop-e2e")))]
             if let Some(window) = app.get_webview_window("main") {
                 window.set_title(&dev_window_title(env!("CONTROL_ROOM_BRANCH")))?;
@@ -93,7 +97,8 @@ pub fn run() {
             #[cfg(feature = "desktop-e2e")]
             let database_path = data_directory.join("control-room.db");
             #[cfg(not(feature = "desktop-e2e"))]
-            let database_path = database_path(&app.path().app_data_dir()?, cfg!(debug_assertions));
+            let database_path = database_path(&app.path().app_data_dir()?, cfg!(debug_assertions))
+                .map_err(std::io::Error::other)?;
             #[cfg(feature = "desktop-e2e")]
             let fresh = !database_path.exists();
             let database = Database::open(&database_path).map_err(std::io::Error::other)?;
@@ -192,6 +197,7 @@ pub fn run() {
             commands::list_containers,
             commands::list_ports,
             commands::inspect_firewall,
+            commands::list_key_sign_in_keys,
             commands::set_up_key_sign_in,
             commands::inspect_ssh_security,
             commands::inspect_connections,
@@ -220,6 +226,8 @@ pub fn run() {
             updater::pending_update_notice,
             updater::dismiss_update_notice,
             updater::current_app_version,
+            launch_at_sign_in::launch_at_sign_in,
+            launch_at_sign_in::set_launch_at_sign_in,
         ])
         .on_webview_event(|webview, event| {
             if let tauri::WebviewEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event {
@@ -279,7 +287,7 @@ mod startup_tests {
     #[test]
     fn development_startup_preserves_the_installed_database() {
         let directory = tempfile::tempdir().unwrap();
-        let installed_path = database_path(directory.path(), false);
+        let installed_path = database_path(directory.path(), false).unwrap();
         let installed = rusqlite::Connection::open(&installed_path).unwrap();
         installed
             .execute_batch("PRAGMA user_version = 999;")
@@ -287,7 +295,7 @@ mod startup_tests {
         drop(installed);
         let before = std::fs::read(&installed_path).unwrap();
 
-        let development_path = database_path(directory.path(), true);
+        let development_path = database_path(directory.path(), true).unwrap();
         let development = Database::open(&development_path)
             .expect("development startup must not open the installed database");
         assert!(development.list_connections().unwrap().is_empty());
@@ -301,7 +309,7 @@ mod startup_tests {
     fn installed_startup_keeps_the_existing_database_location() {
         let directory = tempfile::tempdir().unwrap();
         assert_eq!(
-            database_path(directory.path(), false),
+            database_path(directory.path(), false).unwrap(),
             directory.path().join("control-room.db")
         );
     }

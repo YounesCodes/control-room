@@ -46,6 +46,18 @@ export function workspaceTargetName(workspace: Workspace): string {
       : workspace.shell.label;
 }
 
+export const ADMINISTRATOR_START_NOTICE =
+  "Starting this administrator shell asks Windows for permission.";
+
+export function awaitsAdministratorStart(workspace: Workspace): boolean {
+  return (
+    isLocalWorkspace(workspace) &&
+    workspace.shell.elevated &&
+    workspace.restored === true &&
+    !workspace.connectRequested
+  );
+}
+
 export function terminalStateLabel(workspace: Workspace): string {
   if (workspace.restored && !workspace.connectRequested) {
     return isRemoteWorkspace(workspace) ? "not connected" : "not started";

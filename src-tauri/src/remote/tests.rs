@@ -68,6 +68,8 @@ fn reports_an_unmeasured_cpu_as_missing_rather_than_zero() {
 fn normalizes_the_supported_distribution_families() {
     for (id, like, expected) in [
         ("ubuntu", None, "debian"),
+        ("kali", Some("debian"), "debian"),
+        ("parrot", Some("debian"), "debian"),
         ("rocky", Some("rhel centos fedora"), "rhel"),
         ("almalinux", Some("rhel centos fedora"), "rhel"),
         ("rhel", Some("fedora"), "rhel"),

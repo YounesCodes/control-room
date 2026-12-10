@@ -1,4 +1,5 @@
 use crate::{
+    macos_remote::quote,
     models::{HeaderMetric, HeaderMetrics, SavedConnection},
     remote::{self, RemoteCommandExecutor},
 };
@@ -64,6 +65,10 @@ fn remote_command(metrics: &[HeaderMetric]) -> String {
     command
 }
 
+fn login_shell_command(metrics: &[HeaderMetric]) -> String {
+    format!("sh -c {}", quote(&remote_command(metrics)))
+}
+
 pub fn collect_remote(
     connection: &SavedConnection,
     metrics: &[HeaderMetric],
@@ -74,9 +79,12 @@ pub fn collect_remote(
     if crate::macos_remote::is_host(connection)? {
         return crate::macos_remote::metrics(connection, metrics);
     }
-    let text =
-        RemoteCommandExecutor::execute(connection, "header_metrics", &remote_command(metrics))?
-            .success_text()?;
+    let text = RemoteCommandExecutor::execute(
+        connection,
+        "header_metrics",
+        &login_shell_command(metrics),
+    )?
+    .success_text()?;
     Ok(parse_remote(&text, metrics))
 }
 
@@ -587,6 +595,25 @@ mod tests {
             assert!(!command.contains(absent));
         }
         assert!(!remote_command(&[HeaderMetric::Disk]).contains("io_snapshot"));
+    }
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn host_read_survives_login_shells_that_reject_unmatched_globs() {
+        let all = [
+            HeaderMetric::Cpu,
+            HeaderMetric::Disk,
+            HeaderMetric::DiskIo,
+            HeaderMetric::Uptime,
+            HeaderMetric::Gpu,
+        ];
+        let output = std::process::Command::new("bash")
+            .args(["-O", "failglob", "-c", &login_shell_command(&all)])
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        let text = String::from_utf8(output.stdout).unwrap();
+        assert!(text.contains("io_time_2="), "{text}");
+        assert!(text.contains("uptime="), "{text}");
     }
     #[test]
     fn pending_host_read_does_not_block_other_targets_and_releases_on_drop() {

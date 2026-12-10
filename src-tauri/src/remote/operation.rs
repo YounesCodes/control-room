@@ -226,7 +226,13 @@ impl RemoteCommandExecutor {
         operation: &'static str,
         remote_command: &str,
     ) -> Result<CommandOutput, String> {
-        run_ssh(connection, operation, remote_command, None)
+        run_ssh(
+            connection,
+            operation,
+            remote_command,
+            None,
+            SshConnection::Shared,
+        )
     }
 
     /// Runs one read at the requested privilege. The password, when there is
@@ -240,10 +246,14 @@ impl RemoteCommandExecutor {
     ) -> Result<CommandOutput, String> {
         let command = elevated_command(remote_command, elevation);
         match elevation {
-            Elevation::Password(password) => {
-                run_ssh(connection, operation, &command, Some(password.as_bytes()))
-            }
-            _ => run_ssh(connection, operation, &command, None),
+            Elevation::Password(password) => run_ssh(
+                connection,
+                operation,
+                &command,
+                Some(password.as_bytes()),
+                SshConnection::Shared,
+            ),
+            _ => run_ssh(connection, operation, &command, None, SshConnection::Shared),
         }
     }
 
@@ -253,8 +263,64 @@ impl RemoteCommandExecutor {
         remote_command: &str,
         input: &[u8],
     ) -> Result<CommandOutput, String> {
-        run_ssh(connection, operation, remote_command, Some(input))
+        run_ssh(
+            connection,
+            operation,
+            remote_command,
+            Some(input),
+            SshConnection::Shared,
+        )
     }
+
+    /// Pipes a script to a Windows host over a connection of its own. Windows
+    /// sshd stalls one of two concurrent piped sessions that share a
+    /// connection, and Windows clients never share one.
+    pub fn execute_windows_script(
+        connection: &SavedConnection,
+        operation: &'static str,
+        remote_command: &str,
+        input: &[u8],
+    ) -> Result<CommandOutput, String> {
+        run_ssh(
+            connection,
+            operation,
+            remote_command,
+            Some(input),
+            SshConnection::Own,
+        )
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum SshConnection {
+    Shared,
+    Own,
+}
+
+const OWN_CONNECTION_OPTIONS: [&str; 4] = ["-o", "ControlMaster=no", "-o", "ControlPath=none"];
+
+pub(crate) fn ssh_arguments(
+    connection: &SavedConnection,
+    remote_command: &str,
+    use_of_connection: SshConnection,
+) -> Vec<String> {
+    let mut arguments = match use_of_connection {
+        SshConnection::Shared => crate::ssh_mux::inspection_arguments(
+            connection,
+            connection_arguments(connection, false),
+        ),
+        SshConnection::Own => {
+            let mut arguments = connection_arguments(connection, false);
+            let destination = arguments
+                .pop()
+                .expect("connection arguments end with a destination");
+            arguments.extend(OWN_CONNECTION_OPTIONS.map(String::from));
+            arguments.push(destination);
+            arguments
+        }
+    };
+    arguments.push(remote_command.into());
+    arguments
 }
 
 fn run_ssh(
@@ -262,13 +328,11 @@ fn run_ssh(
     operation: &'static str,
     remote_command: &str,
     stdin: Option<&[u8]>,
+    use_of_connection: SshConnection,
 ) -> Result<CommandOutput, String> {
     let ssh_path = detect_ssh_path().ok_or_else(ssh_not_found_message)?;
-    let mut arguments =
-        crate::ssh_mux::inspection_arguments(connection, connection_arguments(connection, false));
-    arguments.push(remote_command.into());
     let mut command = background_command(ssh_path);
-    command.args(arguments);
+    command.args(ssh_arguments(connection, remote_command, use_of_connection));
     run_process(command, operation, stdin, COMMAND_TIMEOUT)
 }
 
@@ -306,11 +370,11 @@ pub(crate) fn run_process(
         Ok(Some(status)) => status,
         Ok(None) => {
             terminate_child(&mut child);
-            if let Some(writer) = input_writer {
-                let _ = writer.join();
-            }
-            let _ = stdout_reader.join();
-            let _ = stderr_reader.join();
+            abandon_pipe_workers_held_open_by_a_shared_ssh_master(
+                input_writer,
+                stdout_reader,
+                stderr_reader,
+            );
             log_operation_timing(operation, started_at, spawned_at, None, "timeout");
             return Err(format!(
                 "Remote command timed out after {} seconds",
@@ -319,11 +383,11 @@ pub(crate) fn run_process(
         }
         Err(error) => {
             terminate_child(&mut child);
-            if let Some(writer) = input_writer {
-                let _ = writer.join();
-            }
-            let _ = stdout_reader.join();
-            let _ = stderr_reader.join();
+            abandon_pipe_workers_held_open_by_a_shared_ssh_master(
+                input_writer,
+                stdout_reader,
+                stderr_reader,
+            );
             return Err(format!("Could not wait for SSH process: {error}"));
         }
     };
@@ -362,6 +426,14 @@ pub(crate) fn run_process(
 fn terminate_child(child: &mut Child) {
     let _ = child.kill();
     let _ = child.wait();
+}
+
+fn abandon_pipe_workers_held_open_by_a_shared_ssh_master<T>(
+    input_writer: Option<thread::JoinHandle<std::io::Result<()>>>,
+    stdout_reader: thread::JoinHandle<T>,
+    stderr_reader: thread::JoinHandle<T>,
+) {
+    drop((input_writer, stdout_reader, stderr_reader));
 }
 
 pub(super) fn spawn_input_writer(
