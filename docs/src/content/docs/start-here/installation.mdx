@@ -26,7 +26,7 @@ Control Room runs on x86_64 Linux with glibc 2.35 or newer. See [Requirements](/
 
 - **Debian package** for Ubuntu, Debian, Linux Mint, Pop!\_OS, Kali, and Parrot. From your downloads folder, run `sudo apt install ./<filename>.deb` with the name of the downloaded package. Open Control Room from the applications menu.
 - **RPM package** for Fedora and openSUSE. Run `sudo dnf install ./<filename>.rpm` on Fedora or `sudo zypper install ./<filename>.rpm` on openSUSE. zypper warns that the package is not signed; the release's `SHA256SUMS.txt` checks the download instead.
-- **AppImage** for Arch Linux, CachyOS, Manjaro, EndeavourOS, Fedora Atomic desktops such as Bazzite, and any other distribution. Install FUSE 2 (`libfuse2t64` on Ubuntu 24.04 and newer, `libfuse2` on older Ubuntu and Debian, `fuse2` on Arch), WebKitGTK 4.1, an OpenSSH client, and `xdg-utils` if needed. Run `chmod +x <filename>.AppImage`, then `./<filename>.AppImage`. Keep the AppImage in a folder your user can write to if you want in-app updates.
+- **AppImage** for Arch Linux, CachyOS, Manjaro, EndeavourOS, Fedora Atomic desktops such as Bazzite, and any other distribution. It includes its own WebKitGTK. Install FUSE 2 (`libfuse2t64` on Ubuntu 24.04 and newer, `libfuse2` on older Ubuntu and Debian, `fuse2` on Arch), an OpenSSH client, and `xdg-utils` if needed. Run `chmod +x <filename>.AppImage`, then `./<filename>.AppImage`. Keep the AppImage in a folder your user can write to if you want in-app updates.
 
 On Linux the database is at `$XDG_DATA_HOME/app.controlroom.desktop/control-room.db`. If `XDG_DATA_HOME` is unset, the data directory defaults to `~/.local/share`. All package formats use the same data directory.
 
