@@ -14,8 +14,8 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { homedir, tmpdir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { basename, join, resolve } from "node:path";
 import { withInstalledApp } from "./lifecycle-driver.mjs";
 import { seedLifecycleData, readLifecycleData, assertLifecycleData } from "./lifecycle-data.mjs";
 
