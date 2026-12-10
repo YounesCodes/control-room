@@ -120,6 +120,8 @@ jobs:
           test "${#appimage[@]}" -eq 1
           "${appimage[0]}" --appimage-extract usr/bin/control-room
           test -x squashfs-root/usr/bin/control-room
+          "${appimage[0]}" --appimage-extract "usr/lib/Control Room/THIRD-PARTY-NOTICES.txt"
+          test -s "squashfs-root/usr/lib/Control Room/THIRD-PARTY-NOTICES.txt"
       - name: Check the built packages run on glibc 2.35 and the RPM requirements
         run: node scripts/check-linux-packages.mjs src-tauri/target/release
       - uses: actions/upload-artifact@v7
@@ -212,6 +214,22 @@ jobs:
       - name: Check Rust dependencies for known security issues
         shell: pwsh
         run: cargo audit --file src-tauri/Cargo.lock
+
+  notices:
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.software == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm ci --omit=dev --ignore-scripts
+      - name: Check the third-party notices match the shipped dependencies
+        run: node scripts/generate-third-party-notices.mjs --check
 
   installer:
     needs: changes

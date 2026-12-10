@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { compareVersions, missingRequirements, newestGlibc } from "./check-linux-packages.mjs";
+import {
+  compareVersions,
+  listsNotices,
+  missingRequirements,
+  newestGlibc,
+} from "./check-linux-packages.mjs";
 
 describe("glibc floor", () => {
   it("finds the newest glibc version among the dynamic symbols", () => {
@@ -30,5 +35,18 @@ describe("RPM requirements", () => {
     expect(
       missingRequirements(requires, ["openssh-clients", "libwebkit2gtk-4.1.so.0()(64bit)"]),
     ).toEqual(["libwebkit2gtk-4.1.so.0()(64bit)"]);
+  });
+});
+
+describe("third-party notices in the packages", () => {
+  it("finds the notices in rpm and dpkg-deb listings", () => {
+    const rpm = "/usr/bin/control-room\n/usr/lib/Control Room/THIRD-PARTY-NOTICES.txt\n";
+    const deb = [
+      "-rwxr-xr-x root/root  9000 2026-12-10 12:00 ./usr/bin/control-room",
+      "-rw-r--r-- root/root 75000 2026-12-10 12:00 ./usr/lib/Control Room/THIRD-PARTY-NOTICES.txt",
+    ].join("\n");
+    expect(listsNotices(rpm)).toBe(true);
+    expect(listsNotices(deb)).toBe(true);
+    expect(listsNotices("/usr/bin/control-room\n/usr/lib/Control Room/\n")).toBe(false);
   });
 });

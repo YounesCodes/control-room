@@ -33,6 +33,7 @@
     "check:version": "node scripts/check-version.mjs",
     "generate:ipc": "node scripts/generate-ipc-types.mjs",
     "generate:layout-corpus": "node scripts/generate-layout-corpus.mjs",
+    "generate:notices": "node scripts/generate-third-party-notices.mjs",
     "check:frontend": "npm run format:check && npm run lint && npm test && npm run build",
     "check:rust": "cargo fmt --manifest-path src-tauri/Cargo.toml -- --check && cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings && cargo test --locked --manifest-path src-tauri/Cargo.toml",
     "check": "npm run check:version && npm run check:frontend && npm run check:rust",
