@@ -81,10 +81,10 @@ describe("macOS SSH host journeys against a real Mac", () => {
     });
     expect(containers.length).toBeGreaterThan(0);
     await feature("Docker");
-    const heading = $(".docker-page h2=Containers");
+    const heading = $(".docker-page").$("h2=Containers");
     await heading.waitForDisplayed({ timeout: 30_000 });
     await expect(heading).toHaveAttribute("title", expect.stringContaining(caps.dockerContext!));
-    const chip = $(`.docker-page .arch-chip*=${containers[0].name}`);
+    const chip = $(".docker-page").$(`.arch-chip*=${containers[0].name}`);
     await chip.waitForExist({ timeout: 30_000 });
     // The embedded driver sends no PointerEvents.
     await browser.execute((node: HTMLElement) => node.click(), await chip);
