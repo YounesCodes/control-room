@@ -42,11 +42,13 @@ describe("third-party notices in the packages", () => {
   it("finds the notices in rpm and dpkg-deb listings", () => {
     const rpm = "/usr/bin/control-room\n/usr/lib/Control Room/THIRD-PARTY-NOTICES.txt\n";
     const deb = [
-      "-rwxr-xr-x root/root  9000 2026-12-10 12:00 ./usr/bin/control-room",
-      "-rw-r--r-- root/root 75000 2026-12-10 12:00 ./usr/lib/Control Room/THIRD-PARTY-NOTICES.txt",
+      "-rwxr-xr-x 0/0        9000 2026-12-10 14:16 usr/bin/control-room",
+      "-rw-r--r-- 0/0      757973 2026-12-10 14:16 usr/lib/Control Room/THIRD-PARTY-NOTICES.txt",
     ].join("\n");
     expect(listsNotices(rpm)).toBe(true);
     expect(listsNotices(deb)).toBe(true);
+    expect(listsNotices(deb.replace(" usr/lib", " ./usr/lib"))).toBe(true);
     expect(listsNotices("/usr/bin/control-room\n/usr/lib/Control Room/\n")).toBe(false);
+    expect(listsNotices("/opt/usr/lib/Control Room/THIRD-PARTY-NOTICES.txt")).toBe(false);
   });
 });

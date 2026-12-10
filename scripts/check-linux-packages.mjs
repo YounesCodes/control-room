@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const GLIBC_FLOOR = "2.35";
-export const INSTALLED_NOTICES = "/usr/lib/Control Room/THIRD-PARTY-NOTICES.txt";
+export const INSTALLED_NOTICES = "usr/lib/Control Room/THIRD-PARTY-NOTICES.txt";
 
 export function compareVersions(left, right) {
   const a = left.split(".").map(Number);
@@ -38,7 +38,13 @@ export function missingRequirements(requires, expected) {
 }
 
 export function listsNotices(listing) {
-  return listing.split("\n").some((line) => line.trimEnd().endsWith(INSTALLED_NOTICES));
+  return listing.split("\n").some((line) => {
+    const entry = line.trimEnd();
+    return (
+      entry.endsWith(INSTALLED_NOTICES) &&
+      /(?:^|\s)\.?\/?$/.test(entry.slice(0, -INSTALLED_NOTICES.length))
+    );
+  });
 }
 
 function onePackage(release, format) {
@@ -78,7 +84,7 @@ function main(release) {
     [deb.name, execFileSync("dpkg-deb", ["--contents", deb.path], { encoding: "utf8" })],
   ];
   for (const [name, listing] of listings) {
-    assert.ok(listsNotices(listing), `${name} does not install ${INSTALLED_NOTICES}`);
+    assert.ok(listsNotices(listing), `${name} does not install /${INSTALLED_NOTICES}`);
   }
 
   console.log(
