@@ -1,6 +1,6 @@
 ---
 title: Security and storage
-description: What Control Room can change on a host, and what it saves on your computer.
+description: What Control Room can change on a host, what it saves on your computer, and what it sends over the network.
 ---
 
 ## Host views only read
@@ -38,6 +38,15 @@ Control Room keeps one database file on your computer. It holds your connections
 | macOS    | `~/Library/Application Support/app.controlroom.desktop/control-room.db` |
 
 The database is not encrypted. Don't put passwords or keys in notes.
+
+## Privacy
+
+Control Room has no account, no analytics, and no tracking. It connects only to the hosts you add, and to these services:
+
+- **GitHub, for updates.** While the app is open, it checks GitHub Releases for a new version, and downloads one when you ask. GitHub sees your IP address, as it does for any download. To stop the automatic check, turn off **Automatically check for updates** in **Settings > App & Diagnostics**.
+- **Fontsource and Google Fonts, for fonts on Windows.** Only when you search for a font in **Font family** or install one.
+
+Links to the docs or releases open in your browser.
 
 ## Never stored
 
