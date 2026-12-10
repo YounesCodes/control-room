@@ -22,12 +22,13 @@ The installer runs for your Windows user and does not need administrator access.
 
 ## Linux
 
-Control Room runs on x86_64 Ubuntu 24.04 LTS, Kali Linux, and Parrot OS.
+Control Room runs on x86_64 Linux with glibc 2.35 or newer. See [Requirements](/control-room/start-here/requirements/) for the tested distributions. Pick the package for your distribution:
 
-- **Debian package.** From your downloads folder, run `sudo apt install ./<filename>.deb` with the name of the downloaded package. Open Control Room from the applications menu.
-- **AppImage.** Install `libfuse2t64`, `openssh-client`, and `xdg-utils` if needed. Run `chmod +x <filename>.AppImage`, then `./<filename>.AppImage`. Keep the AppImage in a folder your user can write to if you want in-app updates.
+- **Debian package** for Ubuntu, Debian, Linux Mint, Pop!\_OS, Kali, and Parrot. From your downloads folder, run `sudo apt install ./<filename>.deb` with the name of the downloaded package. Open Control Room from the applications menu.
+- **RPM package** for Fedora and openSUSE. Run `sudo dnf install ./<filename>.rpm` on Fedora or `sudo zypper install ./<filename>.rpm` on openSUSE. zypper warns that the package is not signed; the release's `SHA256SUMS.txt` checks the download instead.
+- **AppImage** for Arch Linux, CachyOS, Manjaro, EndeavourOS, Fedora Atomic desktops such as Bazzite, and any other distribution. Install FUSE 2 (`libfuse2t64` on Ubuntu 24.04 and newer, `libfuse2` on older Ubuntu and Debian, `fuse2` on Arch), WebKitGTK 4.1, an OpenSSH client, and `xdg-utils` if needed. Run `chmod +x <filename>.AppImage`, then `./<filename>.AppImage`. Keep the AppImage in a folder your user can write to if you want in-app updates.
 
-On Linux the database is at `$XDG_DATA_HOME/app.controlroom.desktop/control-room.db`. If `XDG_DATA_HOME` is unset, the data directory defaults to `~/.local/share`. Both package formats use the same data directory.
+On Linux the database is at `$XDG_DATA_HOME/app.controlroom.desktop/control-room.db`. If `XDG_DATA_HOME` is unset, the data directory defaults to `~/.local/share`. All package formats use the same data directory.
 
 If your window manager does not support dragging the undecorated window from its edges, use its system move or resize shortcut. The automated desktop check runs under X11 with Openbox.
 
@@ -49,6 +50,6 @@ The Windows installer, Linux AppImage, and Mac app check GitHub Releases while t
 
 **Restart to update** asks for confirmation because it ends active terminals and log streams. Your saved connections and tabs remain. After the restart, the tabs open fresh terminal sessions. You can also check manually in Settings, even if automatic checks are off.
 
-For the Debian package, open **Settings > App & Diagnostics > Open releases** and install the newer `.deb` the same way. The package update preserves your local data.
+For the `.deb` and `.rpm` packages, open **Settings > App & Diagnostics > Open releases** and install the newer package the same way. The package update preserves your local data.
 
 Next, [add your first connection](/control-room/start-here/quick-start/).

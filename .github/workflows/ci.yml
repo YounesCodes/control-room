@@ -77,6 +77,9 @@ jobs:
     runs-on: ubuntu-24.04
     # Releases build on the oldest supported glibc so the packages run on Ubuntu 22.04 and Debian 12 too.
     container: ubuntu:22.04
+    defaults:
+      run:
+        shell: bash
     env:
       APPIMAGE_EXTRACT_AND_RUN: "1"
     timeout-minutes: 50
