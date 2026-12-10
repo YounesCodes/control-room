@@ -160,6 +160,10 @@
   --identity: var(--os-kali);
 }
 
+.host-os-parrot {
+  --identity: var(--os-parrot);
+}
+
 .host-os-rhel {
   --identity: var(--os-rhel);
 }
