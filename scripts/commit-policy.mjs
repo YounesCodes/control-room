@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 export const mediaFolders = ["docs/public/", "docs/src/assets/", "src/assets/", "src-tauri/icons/"];
 export const markdownFolders = ["docs/src/content/docs/"];
-export const deliberateAdditions = [];
+export const deliberateAdditions = ["LICENSE"];
 
 const media = /\.(?:png|jpe?g|gif|webp|bmp|mp4|webm|mov|avi|mkv)$/i;
 const minimumTermLength = 4;

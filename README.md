@@ -32,3 +32,7 @@ Install Control Room on this computer by following https://younescodes.github.io
 ## Documentation
 
 **[Quick start](https://younescodes.github.io/control-room/start-here/quick-start/)**
+
+## License
+
+MIT. See [LICENSE](LICENSE).

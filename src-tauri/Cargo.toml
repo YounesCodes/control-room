@@ -3,6 +3,7 @@ name = "control-room"
 version = "0.9.9"
 description = "A desktop SSH client with Linux, Windows, and macOS host inspection"
 authors = ["Younes"]
+license = "MIT"
 edition = "2024"
 
 [lib]

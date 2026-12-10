@@ -40,6 +40,7 @@
   },
   "bundle": {
     "active": true,
+    "license": "MIT",
     "shortDescription": "Inspect Linux, Windows, and macOS hosts over SSH",
     "longDescription": "A desktop SSH client with local terminals and read-only Linux, Windows, and macOS host inspection."
   }
