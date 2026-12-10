@@ -154,9 +154,13 @@ if test -f "$bashrc" && test "$start_count" -eq 1; then
   trap 'rm -f "$temporary"' EXIT
   cp -p "$bashrc" "$temporary"
   awk '
-    $0 == "# >>> Control Room shell integration >>>" { skipping=1; next }
+    $0 == "# >>> Control Room shell integration >>>" { skipping=1; blank=0; next }
     $0 == "# <<< Control Room shell integration <<<" { skipping=0; next }
-    !skipping { print }
+    skipping { next }
+    blank { print ""; blank=0 }
+    $0 == "" { blank=1; next }
+    { print }
+    END { if (blank) print "" }
   ' "$bashrc" > "$temporary"
   if test -L "$bashrc"; then
     cat "$temporary" > "$bashrc"
@@ -441,6 +445,47 @@ rm -rf "$root"
         assert_eq!(seen["linked_after_removal"], "yes");
         assert_eq!(seen["target_after_removal"], "export EDITOR=vim");
         assert_eq!(seen["leftovers"], "0");
+    }
+
+    #[test]
+    #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
+    fn removing_history_restores_the_startup_file_exactly() {
+        let script = format!(
+            r##"set -eu
+root="$(mktemp -d)"
+export HOME="$root"
+check() {{
+  printf "$2" > "$root/original"
+  cp "$root/original" "$HOME/.bashrc"
+  for cycle in 1 2 3; do
+    ( {INSTALL_SCRIPT} ) > /dev/null
+    ( {UNINSTALL_SCRIPT} ) > /dev/null
+  done
+  if cmp -s "$root/original" "$HOME/.bashrc"; then echo "$1=same"; else echo "$1=changed"; fi
+}}
+check plain 'export EDITOR=vim\n'
+check blank_lines 'export EDITOR=vim\n\n\nalias ll="ls -la"\n\n'
+check empty ''
+printf 'export EDITOR=vim' > "$HOME/.bashrc"
+( {INSTALL_SCRIPT} ) > /dev/null
+( {UNINSTALL_SCRIPT} ) > /dev/null
+printf 'export EDITOR=vim\n' > "$root/terminated"
+if cmp -s "$root/terminated" "$HOME/.bashrc"; then echo "unterminated=terminated"; else echo "unterminated=changed"; fi
+printf 'export EDITOR=vim\n' > "$HOME/.bashrc"
+( {INSTALL_SCRIPT} ) > /dev/null
+printf '\n# added after Control Room\n' >> "$HOME/.bashrc"
+( {UNINSTALL_SCRIPT} ) > /dev/null
+printf 'export EDITOR=vim\n\n# added after Control Room\n' > "$root/later"
+if cmp -s "$root/later" "$HOME/.bashrc"; then echo "later_lines=kept"; else echo "later_lines=changed"; fi
+rm -rf "$root"
+"##
+        );
+        let seen = observations(&run_under_bash(&script));
+        for case in ["plain", "blank_lines", "empty"] {
+            assert_eq!(seen[case], "same", "{case}");
+        }
+        assert_eq!(seen["unterminated"], "terminated");
+        assert_eq!(seen["later_lines"], "kept");
     }
 
     #[test]
