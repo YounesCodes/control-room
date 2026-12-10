@@ -2,6 +2,7 @@
   "name": "control-room",
   "private": true,
   "version": "0.9.9",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
