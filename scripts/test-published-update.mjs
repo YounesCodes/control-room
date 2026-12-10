@@ -21,23 +21,25 @@ import { seedLifecycleData, readLifecycleData, assertLifecycleData } from "./lif
 
 const windows = process.platform === "win32";
 assert.ok(windows || process.platform === "linux", "Published updates cover NSIS and AppImage");
-const data = windows
-  ? join(required("APPDATA"), "app.controlroom.desktop")
-  : join(process.env.XDG_DATA_HOME || join(homedir(), ".local/share"), "app.controlroom.desktop");
-const marker = join(data, ".published-update-fixture");
 const executable = windows ? "control-room.exe" : "control-room.AppImage";
 const assetPattern = windows ? /_x64-setup\.exe$/ : /_amd64\.AppImage$/;
+const fixturePattern = /^control-room-published-update-[A-Za-z0-9]+$/;
 
 if (process.argv.includes("--cleanup")) {
-  const owned = resolve(readFileSync(marker, "utf8"));
-  assert.equal(dirname(owned), resolve(tmpdir()));
-  assert.match(basename(owned), /^control-room-published-update-[A-Za-z0-9]+$/);
-  const application = join(owned, "application");
-  await stopOwnedApplication(join(application, executable));
-  if (windows && existsSync(join(application, executable))) await uninstallNsis(application);
-  rmSync(data, { recursive: true });
-  rmSync(owned, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
-  console.log("Removed only the marked published-update fixture and its installation");
+  for (const name of readdirSync(tmpdir()).filter((entry) => fixturePattern.test(entry))) {
+    const owned = join(tmpdir(), name);
+    const application = join(owned, "application");
+    await stopOwnedApplication(join(application, executable));
+    if (windows && existsSync(join(application, executable))) await uninstallNsis(application);
+    if (windows) {
+      const data = join(required("APPDATA"), "app.controlroom.desktop");
+      const marker = join(data, ".published-update-fixture");
+      if (existsSync(marker) && resolve(readFileSync(marker, "utf8")) === resolve(owned))
+        rmSync(data, { recursive: true });
+    }
+    rmSync(owned, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
+  }
+  console.log("Removed only the published-update fixtures and their installations");
   process.exit(0);
 }
 
@@ -51,6 +53,12 @@ const fromVersion = from.tag_name.replace(/^v/, "");
 const latestVersion = latest.tag_name.replace(/^v/, "");
 console.log(`Published update: ${from.tag_name} -> ${latest.tag_name} through the live feed`);
 
+const directory = mkdtempSync(join(tmpdir(), "control-room-published-update-"));
+if (!windows) process.env.XDG_DATA_HOME = join(directory, "data");
+const data = windows
+  ? join(required("APPDATA"), "app.controlroom.desktop")
+  : join(process.env.XDG_DATA_HOME, "app.controlroom.desktop");
+const marker = join(data, ".published-update-fixture");
 assert.ok(!existsSync(data), `Refusing to replace existing user data: ${data}`);
 if (windows)
   for (const folder of [
@@ -58,8 +66,6 @@ if (windows)
     join(required("LOCALAPPDATA"), "Programs", "Control Room"),
   ])
     assert.ok(!existsSync(folder), `Refusing to replace an existing installation: ${folder}`);
-
-const directory = mkdtempSync(join(tmpdir(), "control-room-published-update-"));
 const installRoot = join(directory, "application");
 const application = join(installRoot, executable);
 let installed = false,
