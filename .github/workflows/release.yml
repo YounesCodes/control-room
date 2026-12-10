@@ -29,6 +29,9 @@ jobs:
           node-version: 24
           cache: npm
       - uses: dtolnay/rust-toolchain@stable
+      - name: Provide unzip for install-action on Windows images without it
+        shell: pwsh
+        run: if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) { choco install unzip --no-progress -y }
       - name: Install cargo-audit from a prebuilt release
         uses: taiki-e/install-action@v2.90.11
         with:
