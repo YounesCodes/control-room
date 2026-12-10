@@ -132,8 +132,14 @@ jobs:
   linux:
     needs: windows
     runs-on: ubuntu-24.04
+    # The oldest supported glibc, so the packages also run on Ubuntu 22.04 and Debian 12.
+    container: ubuntu:22.04
+    env:
+      APPIMAGE_EXTRACT_AND_RUN: "1"
     timeout-minutes: 35
     steps:
+      - name: Prepare the Ubuntu 22.04 build container
+        run: apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends sudo git ca-certificates curl
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
@@ -141,12 +147,12 @@ jobs:
           cache: npm
       - uses: dtolnay/rust-toolchain@stable
       - name: Install Linux build dependencies
-        run: bash .github/scripts/install-ubuntu-packages.sh libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf file
+        run: bash .github/scripts/install-ubuntu-packages.sh build-essential pkg-config libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf file rpm xdg-utils
       - uses: Swatinem/rust-cache@v2.9.3
         with:
           workspaces: "./src-tauri -> target"
           cache-bin: false
-          shared-key: tauri-linux-build
+          shared-key: tauri-linux-jammy-build
       - run: npm ci
 
       # Run after Windows so the action merges Linux into the existing feed.
@@ -161,6 +167,8 @@ jobs:
           generateReleaseNotes: false
           uploadUpdaterSignatures: false
           args: --config src-tauri/tauri.release.conf.json
+      - name: Check the packages run on glibc 2.35 and the RPM requirements
+        run: node scripts/check-linux-packages.mjs src-tauri/target/release
 
   macos:
     name: Sign ${{ matrix.target }}

@@ -75,8 +75,14 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.software == 'true') }}
     runs-on: ubuntu-24.04
+    # Releases build on the oldest supported glibc so the packages run on Ubuntu 22.04 and Debian 12 too.
+    container: ubuntu:22.04
+    env:
+      APPIMAGE_EXTRACT_AND_RUN: "1"
     timeout-minutes: 50
     steps:
+      - name: Prepare the Ubuntu 22.04 build container
+        run: apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends sudo git ca-certificates curl
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
@@ -88,14 +94,15 @@ jobs:
       - name: Install Linux desktop and test dependencies
         run: >-
           bash .github/scripts/install-ubuntu-packages.sh
-          libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
-          file openssh-client xdg-utils xvfb xauth openbox xdotool xclip webkit2gtk-driver
+          build-essential pkg-config libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+          patchelf file rpm openssh-client xdg-utils xvfb xauth dbus openbox xdotool xclip
+          webkit2gtk-driver fonts-dejavu-core
       - uses: Swatinem/rust-cache@v2.9.3
         with:
           workspaces: "./src-tauri -> target"
           cache-bin: false
           save-if: ${{ github.ref == 'refs/heads/main' }}
-          shared-key: tauri-linux-build
+          shared-key: tauri-linux-jammy-build
           cache-on-failure: true
       - run: npm ci
       - run: npm run check:rust
@@ -110,12 +117,15 @@ jobs:
           test "${#appimage[@]}" -eq 1
           "${appimage[0]}" --appimage-extract usr/bin/control-room
           test -x squashfs-root/usr/bin/control-room
+      - name: Check the built packages run on glibc 2.35 and the RPM requirements
+        run: node scripts/check-linux-packages.mjs src-tauri/target/release
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: control-room-linux-x64
           path: |
             src-tauri/target/release/bundle/deb/*.deb
+            src-tauri/target/release/bundle/rpm/*.rpm
             src-tauri/target/release/bundle/appimage/*.AppImage
             test-results/linux-desktop/
           if-no-files-found: error
