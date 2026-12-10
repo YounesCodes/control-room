@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const GLIBC_FLOOR = "2.35";
+export const INSTALLED_NOTICES = "usr/lib/Control Room/THIRD-PARTY-NOTICES.txt";
 
 export function compareVersions(left, right) {
   const a = left.split(".").map(Number);
@@ -36,6 +37,23 @@ export function missingRequirements(requires, expected) {
   return expected.filter((requirement) => !declared.has(requirement));
 }
 
+export function listsNotices(listing) {
+  return listing.split("\n").some((line) => {
+    const entry = line.trimEnd();
+    return (
+      entry.endsWith(INSTALLED_NOTICES) &&
+      /(?:^|\s)\.?\/?$/.test(entry.slice(0, -INSTALLED_NOTICES.length))
+    );
+  });
+}
+
+function onePackage(release, format) {
+  const folder = join(release, "bundle", format);
+  const packages = readdirSync(folder).filter((name) => name.endsWith(`.${format}`));
+  assert.equal(packages.length, 1, `Expected one ${format} package, found: ${packages.join(", ")}`);
+  return { name: packages[0], path: join(folder, packages[0]) };
+}
+
 function rpmRequirements(root) {
   const config = JSON.parse(readFileSync(join(root, "src-tauri", "tauri.linux.conf.json"), "utf8"));
   const depends = config.bundle?.linux?.rpm?.depends;
@@ -55,15 +73,22 @@ function main(release) {
     `control-room needs glibc ${newest}, newer than the supported floor ${GLIBC_FLOOR}`,
   );
 
-  const folder = join(release, "bundle", "rpm");
-  const packages = readdirSync(folder).filter((name) => name.endsWith(".rpm"));
-  assert.equal(packages.length, 1, `Expected one RPM package, found: ${packages.join(", ")}`);
-  const requires = execFileSync("rpm", ["-qpR", join(folder, packages[0])], { encoding: "utf8" });
+  const rpm = onePackage(release, "rpm");
+  const requires = execFileSync("rpm", ["-qpR", rpm.path], { encoding: "utf8" });
   const missing = missingRequirements(requires, rpmRequirements(root));
-  assert.deepEqual(missing, [], `${packages[0]} does not require: ${missing.join(", ")}`);
+  assert.deepEqual(missing, [], `${rpm.name} does not require: ${missing.join(", ")}`);
+
+  const deb = onePackage(release, "deb");
+  const listings = [
+    [rpm.name, execFileSync("rpm", ["-qpl", rpm.path], { encoding: "utf8" })],
+    [deb.name, execFileSync("dpkg-deb", ["--contents", deb.path], { encoding: "utf8" })],
+  ];
+  for (const [name, listing] of listings) {
+    assert.ok(listsNotices(listing), `${name} does not install /${INSTALLED_NOTICES}`);
+  }
 
   console.log(
-    `control-room needs glibc ${newest} or newer; ${packages[0]} declares its requirements.`,
+    `control-room needs glibc ${newest} or newer; ${rpm.name} declares its requirements; both packages install the third-party notices.`,
   );
 }
 
