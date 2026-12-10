@@ -4,7 +4,7 @@ description: What you need on your computer and on the SSH host.
 ---
 
 - **Windows 11 x64.** Enable the OpenSSH Client optional feature. Local terminals use installed PowerShell 7, Windows PowerShell, Command Prompt, Git Bash, or WSL distributions.
-- **Ubuntu 24.04 LTS, Kali Linux, or Parrot OS on x86_64.** Install `openssh-client` for SSH and `xdg-utils` for opening links. The Debian package installs these and the WebKitGTK 4.1 runtime as dependencies. The app uses your login shell and offers installed Bash, zsh, fish, and `sh` profiles.
+- **Linux on x86_64 with glibc 2.35 or newer.** Tested on Ubuntu 22.04, 24.04 and 26.04 LTS, Debian 12 and 13, Fedora 45, openSUSE Tumbleweed, Arch Linux, Kali Linux, and Parrot OS. Distributions built on these, such as Linux Mint 21 and 22, Pop!\_OS, CachyOS, Manjaro, and EndeavourOS, use the same packages. The app needs an OpenSSH client for SSH and `xdg-utils` for opening links; the `.deb` and `.rpm` packages install these and the WebKitGTK 4.1 runtime as dependencies, and the AppImage includes its own WebKitGTK. The app uses your login shell and offers installed Bash, zsh, fish, and `sh` profiles.
 
 The macOS preview runs on Intel and Apple Silicon Macs with macOS 12 or newer. It uses the included OpenSSH client and installed zsh, Bash, or fish shells. See [Install and update](/control-room/start-here/installation/#macos-preview).
 
@@ -32,8 +32,8 @@ Control Room recognizes these distribution families:
 | Rocky Linux and AlmaLinux      | With systemd            | With iproute2; firewalld numeric port rules | When installed | journald or Docker |
 | Oracle Linux and CentOS Stream | With systemd            | With iproute2; firewalld numeric port rules | When installed | journald or Docker |
 | Amazon Linux 2023              | With systemd            | With iproute2; firewalld when installed     | When installed | journald or Docker |
-| Fedora Server                  | With systemd            | With iproute2; firewalld numeric port rules | When installed | journald or Docker |
-| openSUSE Leap                  | With systemd            | With iproute2; firewalld when installed     | When installed | journald or Docker |
+| Fedora                         | With systemd            | With iproute2; firewalld numeric port rules | When installed | journald or Docker |
+| openSUSE Leap and Tumbleweed   | With systemd            | With iproute2; firewalld when installed     | When installed | journald or Docker |
 | Arch Linux                     | With systemd            | With iproute2                               | When installed | journald or Docker |
 | Alpine Linux                   | Unavailable with OpenRC | With iproute2; no systemd owner correlation | When installed | Docker only        |
 
