@@ -61,6 +61,7 @@ export function capabilities(id = "host-a"): HostCapabilities {
     architecture: "x86_64",
     uptime: "up 1 day",
     defaultShell: "/bin/bash",
+    zshAvailable: false,
     systemdAvailable: true,
     journaldAvailable: true,
     dockerAvailable: true,

@@ -13,6 +13,7 @@ function capabilities(osId: string): HostCapabilities {
     architecture: null,
     uptime: null,
     defaultShell: null,
+    zshAvailable: false,
     systemdAvailable: false,
     journaldAvailable: false,
     dockerAvailable: false,

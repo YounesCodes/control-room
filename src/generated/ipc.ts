@@ -50,6 +50,7 @@ export type HostCapabilities = {
   architecture: string | null;
   uptime: string | null;
   defaultShell: string | null;
+  zshAvailable: boolean;
   systemdAvailable: boolean;
   journaldAvailable: boolean;
   launchdAvailable: boolean;
