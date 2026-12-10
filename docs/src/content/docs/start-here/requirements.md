@@ -4,13 +4,13 @@ description: What you need on your computer and on the SSH host.
 ---
 
 - **Windows 11 x64.** Enable the OpenSSH Client optional feature. Local terminals use installed PowerShell 7, Windows PowerShell, Command Prompt, Git Bash, or WSL distributions.
-- **Ubuntu 24.04 LTS x86_64.** Install `openssh-client` for SSH and `xdg-utils` for opening links. The Debian package installs these and the WebKitGTK 4.1 runtime as dependencies. The app uses your login shell and offers installed Bash, zsh, fish, and `sh` profiles.
+- **Ubuntu 24.04 LTS, Kali Linux, or Parrot OS on x86_64.** Install `openssh-client` for SSH and `xdg-utils` for opening links. The Debian package installs these and the WebKitGTK 4.1 runtime as dependencies. The app uses your login shell and offers installed Bash, zsh, fish, and `sh` profiles.
 
 The macOS preview runs on Intel and Apple Silicon Macs with macOS 12 or newer. It uses the included OpenSSH client and installed zsh, Bash, or fish shells. See [Install and update](/control-room/start-here/installation/#macos-preview).
 
 For an SSH terminal, you need a Linux, macOS, or Windows 10 or 11 host with OpenSSH Server that accepts your SSH login. Windows shell detection requires noninteractive key or agent authentication. See [Connections](/control-room/connections/) to choose installed Windows shells, Windows Terminal profiles, or WSL distributions.
 
-Linux inspection views need their own tools: systemd for services, journald for service logs, `ss` for ports, and Docker for containers and their logs. Bash is needed only for optional command history. A host can support some views even when others are unavailable.
+Linux inspection views need their own tools: systemd for services, journald for service logs, `ss` for ports, and Docker for containers and their logs. Bash or zsh is needed only for optional command history. A host can support some views even when others are unavailable.
 
 The terminal can use normal OpenSSH password prompts. Inspection reads run separately and cannot ask for an SSH password. Use a key or an SSH agent for those reads, or select **Set up key sign-in** to add a key with the password once. See [Password or SSH key](/control-room/connections/#password-or-ssh-key). A key path in Control Room points to your existing file; the app does not copy it.
 
@@ -28,7 +28,7 @@ Control Room recognizes these distribution families:
 
 | Distribution                   | Systemd                 | Ports                                       | Docker         | Logs               |
 | ------------------------------ | ----------------------- | ------------------------------------------- | -------------- | ------------------ |
-| Debian and Ubuntu              | With systemd            | With iproute2                               | When installed | journald or Docker |
+| Debian, Ubuntu, Kali, Parrot   | With systemd            | With iproute2                               | When installed | journald or Docker |
 | Rocky Linux and AlmaLinux      | With systemd            | With iproute2; firewalld numeric port rules | When installed | journald or Docker |
 | Oracle Linux and CentOS Stream | With systemd            | With iproute2; firewalld numeric port rules | When installed | journald or Docker |
 | Amazon Linux 2023              | With systemd            | With iproute2; firewalld when installed     | When installed | journald or Docker |
@@ -41,7 +41,7 @@ RHEL and SLES use the same inspection commands as Rocky or AlmaLinux and openSUS
 
 The distribution image checks cover `/etc/os-release`, host facts, uptime, and the account shell. Containers do not prove systemd, journald, firewall D-Bus access, or SSH behavior. Those need a booted VM or physical host.
 
-On Linux, the portable views require ordinary POSIX shell tools. Systemd and journald Logs require systemd and journald. Ports requires `ss` from iproute2. Enhanced History requires Bash. Docker inspection requires an accessible Docker daemon.
+On Linux, the portable views require ordinary POSIX shell tools. Systemd and journald Logs require systemd and journald. Ports requires `ss` from iproute2. Enhanced History requires Bash or zsh. Docker inspection requires an accessible Docker daemon.
 
 ## Firewall inspection
 

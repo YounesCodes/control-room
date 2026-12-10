@@ -484,7 +484,7 @@ const WorkspaceInspection = memo(function WorkspaceInspection({
       )}
       {workspace.view === "history" && (
         <HistoryPane
-          macosHost={macosHost}
+          zshHistory={macosHost || !!capabilities?.zshAvailable}
           key={id}
           connection={connection}
           paused={workspace.historyPaused}

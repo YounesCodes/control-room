@@ -171,6 +171,16 @@ describe("HistoryPane", () => {
     await waitFor(() => expect(options.onConnectionChanged).toHaveBeenCalledWith(connection));
   });
 
+  it("names zsh in the opt-in when the host has zsh", async () => {
+    api.historyIntegrationStatus.mockResolvedValue("not-installed");
+    const { rerender } = render(<HistoryPane {...props()} />);
+    await screen.findByRole("heading", { name: "Enable exact Bash command history" });
+    expect(screen.queryByText("~/.zshrc")).toBeNull();
+    rerender(<HistoryPane {...props()} zshHistory />);
+    await screen.findByRole("heading", { name: "Enable exact Bash and zsh command history" });
+    expect(screen.getByText("~/.zshrc")).toBeTruthy();
+  });
+
   it("offers to restart the open terminal after enabling Enhanced History", async () => {
     api.historyIntegrationStatus.mockResolvedValue("not-installed");
     api.installHistoryIntegration.mockResolvedValue(connection);

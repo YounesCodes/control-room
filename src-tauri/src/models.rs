@@ -77,6 +77,9 @@ pub struct HostCapabilities {
     pub architecture: Option<String>,
     pub uptime: Option<String>,
     pub default_shell: Option<String>,
+    /// True when zsh is installed, so Enhanced History also installs its zsh
+    /// integration on this account.
+    pub zsh_available: bool,
     pub systemd_available: bool,
     pub journald_available: bool,
     pub launchd_available: bool,

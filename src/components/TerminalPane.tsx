@@ -28,6 +28,7 @@ import { TerminalTitle } from "../lib/terminal-title";
 import { formatTerminalStartup, TerminalStartupTiming } from "../lib/terminal-startup-timing";
 import { readTerminalView } from "../lib/terminal-screen";
 import { deferHiddenSelectionRepaint } from "../lib/terminal-selection-repaint";
+import { startMissingCompositions } from "../lib/terminal-composition";
 import { awaitsAdministratorStart, isRemoteWorkspace } from "../lib/workspace-target";
 import type {
   AppSettings,
@@ -284,6 +285,9 @@ export function TerminalPane({
     terminal.loadAddon(search);
     terminal.open(container);
     const codexMouse = trackCodexMouse(container, terminal);
+    const stopMissingCompositions = terminal.textarea
+      ? startMissingCompositions(terminal.textarea)
+      : () => undefined;
     fit.fit();
     terminalRef.current = terminal;
     fitRef.current = fit;
@@ -516,6 +520,7 @@ export function TerminalPane({
       unlisten?.();
       observer.disconnect();
       codexMouse.dispose();
+      stopMissingCompositions();
       container.removeEventListener("mousedown", handleMouseDown, { capture: true });
       container.removeEventListener("mousemove", handleMouseMove, { capture: true });
       container.removeEventListener("contextmenu", handleContextMenu, { capture: true });

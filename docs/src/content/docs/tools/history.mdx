@@ -5,13 +5,13 @@ description: Save optional shell command history and write your own notes.
 
 import historyScreenshot from "../../../assets/screenshots/history.png";
 
-**Enhanced History** is optional. It records commands from new interactive Bash sessions on Linux or macOS, and zsh sessions on macOS. It does not import the account's existing `.bash_history`.
+**Enhanced History** is optional. It records commands from new interactive Bash and zsh sessions on Linux or macOS. It does not import the account's existing `.bash_history`.
 
 Open **History** for the host and select **Enable Enhanced History**. Control Room adds a marked block to the remote account's `~/.bashrc` and a script under `~/.local/share/control-room/`. Capture also needs **Enable Enhanced History globally** in Settings to be on.
 
 Only sessions opened after the integration is enabled report entries. If the tab's terminal is already open when you enable capture, History offers **Restart terminal**, which starts a new shell that loads the integration. Restarting stops anything running in that terminal; choose **Not now** to keep it and restart later. Terminals start the account's login shell. Bash records commands when its login files load `~/.bashrc`, as they do by default on most Linux distributions.
 
-If History offers **Update Bash integration**, select it and restart the terminal so it loads the updated script.
+If History offers **Update Bash integration** or **Update shell integration**, select it and restart the terminal so it loads the updated script. History also offers the update when zsh was installed on the host after you enabled capture.
 
 <figure class="docs-screenshot">
   <a href={historyScreenshot.src} target="_blank" rel="noreferrer">
@@ -38,4 +38,4 @@ Command lines may contain secrets. The local database is not encrypted secret st
 
 **Scratchpad** is for notes you write yourself. Each connection has a note, and there is one shared note for the app. See [Scratchpad](/control-room/tools/scratchpad/) for details.
 
-For Mac hosts, enabling history installs separate Bash and zsh scripts with marked blocks in `~/.bashrc` and `~/.zshrc`. **Remove from remote shells** removes both integrations. Existing prompt hooks remain in place. Stock macOS Bash reports times at one-second precision; zsh reports milliseconds. Fish sessions are not recorded.
+On Mac hosts, and on Linux hosts with zsh installed, such as Kali Linux, enabling history installs separate Bash and zsh scripts with marked blocks in `~/.bashrc` and `~/.zshrc`. **Remove from remote shells** removes both integrations. Existing prompt hooks remain in place. Stock macOS Bash reports times at one-second precision; zsh reports milliseconds. Fish sessions are not recorded.
