@@ -168,6 +168,11 @@ try {
         ),
       { timeout: 30000 },
     );
+    await session.waitUntil(
+      async () =>
+        (await invoke("get_workspace_state")).workspaces.length === workspace.workspaces.length,
+      { timeout: 30000 },
+    );
     assertLifecycleData(
       {
         ...expected,
