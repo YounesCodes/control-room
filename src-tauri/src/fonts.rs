@@ -74,6 +74,7 @@ pub struct FontProgress {
 
 fn client() -> Result<Client, String> {
     // The catalog can run before any update check installs a rustls crypto provider.
+    #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
     Client::builder()
         .timeout(Duration::from_secs(30))
