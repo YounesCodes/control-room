@@ -124,6 +124,8 @@ describe("SSH config import", () => {
     await expect.element(page.getByText("Patterns skipped: *, *.internal")).toBeVisible();
     await expect.element(page.getByRole("button", { name: "Add 2 connections" })).toBeEnabled();
     await accessible();
+    await expect.element(page.getByRole("combobox", { name: "Group" })).not.toBeInTheDocument();
+    await expect.element(page.getByText("Tags", { exact: true })).not.toBeInTheDocument();
 
     await page.getByRole("checkbox", { name: /nas/ }).click();
     await expect.element(page.getByRole("button", { name: "Add 3 connections" })).toBeDisabled();
@@ -140,8 +142,15 @@ describe("SSH config import", () => {
         username: "deploy",
         port: null,
         identityFile: null,
+        groupId: null,
+        tagNames: [],
       }),
-      expect.objectContaining({ destination: "nas", username: "admin" }),
+      expect.objectContaining({
+        destination: "nas",
+        username: "admin",
+        groupId: null,
+        tagNames: [],
+      }),
     ]);
     expect(onImported).toHaveBeenCalledTimes(1);
     expect(onImported.mock.calls[0][0].map((connection) => connection.destination)).toEqual([

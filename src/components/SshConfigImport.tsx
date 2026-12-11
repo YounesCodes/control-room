@@ -2,14 +2,7 @@ import { useState, type FormEvent } from "react";
 import { api, errorMessage } from "../lib/api";
 import { validateConnectionDraft } from "../lib/connection-validation";
 import { filterHosts, hostSummary, isSavedHost, unsavedHosts } from "../lib/ssh-config-hosts";
-import type {
-  ConnectionGroup,
-  ConnectionTag,
-  SavedConnection,
-  SavedConnectionInput,
-  SshConfigHost,
-} from "../types";
-import { ConnectionTagSelector, toggledTagIds } from "./ConnectionTagSelector";
+import type { SavedConnection, SavedConnectionInput, SshConfigHost } from "../types";
 import { Search } from "./MagnifierIcon";
 
 const FILTER_FROM_HOST_COUNT = 9;
@@ -23,8 +16,6 @@ export function SshConfigImport({
   hosts,
   skippedPatterns,
   savedDestinations,
-  groups,
-  knownTags,
   onBack,
   onImported,
   onDone,
@@ -32,8 +23,6 @@ export function SshConfigImport({
   hosts: SshConfigHost[];
   skippedPatterns: string[];
   savedDestinations: string[];
-  groups: ConnectionGroup[];
-  knownTags: ConnectionTag[];
   onBack: () => void;
   onImported: (connections: SavedConnection[]) => void;
   onDone: () => void;
@@ -48,8 +37,6 @@ export function SshConfigImport({
   );
   const [usernames, setUsernames] = useState<Record<string, string>>({});
   const [filter, setFilter] = useState("");
-  const [groupId, setGroupId] = useState("");
-  const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -79,8 +66,8 @@ export function SshConfigImport({
       identityFile: null,
       historyEnabled: false,
       sudoEnabled: false,
-      groupId: groupId || null,
-      tagNames: knownTags.filter((tag) => selectedTagIds.includes(tag.id)).map((tag) => tag.name),
+      groupId: null,
+      tagNames: [],
     };
   }
 
@@ -203,24 +190,6 @@ export function SshConfigImport({
           </span>
         </p>
       )}
-      <div className="connection-organization-fields">
-        <label>
-          <span>Group</span>
-          <select value={groupId} onChange={(event) => setGroupId(event.target.value)}>
-            <option value="">Ungrouped</option>
-            {groups.map((group) => (
-              <option value={group.id} key={group.id}>
-                {group.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <ConnectionTagSelector
-          knownTags={knownTags}
-          selectedTagIds={selectedTagIds}
-          onToggle={(id) => setSelectedTagIds((current) => toggledTagIds(current, id))}
-        />
-      </div>
       {error && <p className="inline-error">{error}</p>}
       <footer className="modal-actions">
         {skippedPatterns.length > 0 && (

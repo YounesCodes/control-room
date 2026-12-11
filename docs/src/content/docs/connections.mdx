@@ -13,7 +13,7 @@ On Linux and macOS, the host views share one SSH connection, which closes after 
 
 ## Import from SSH config
 
-If `~/.ssh/config` has hosts you haven't saved, **Add connection** says how many and offers **Import hosts**. Check the hosts you want, pick a group and tags for all of them, then add them. A host with no `User` line asks for a username first.
+If `~/.ssh/config` has hosts you haven't saved, **Add connection** says how many and offers **Import hosts**. Check the hosts you want, then add them. A host with no `User` line asks for a username first. To put a host in a group or give it tags, use **Edit connection** after importing it.
 
 Control Room saves each host under its name from the config, so OpenSSH keeps applying that host's address, port, key, and jump host. It reads `Include` files, skips wildcard entries such as `Host *`, and ignores `Match` blocks. It reads the file directly and never runs `ssh` to do it, so nothing in the config is run.
 

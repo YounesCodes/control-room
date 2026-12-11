@@ -171,8 +171,6 @@ export function ConnectionDialog({
           hosts={configHosts.hosts}
           skippedPatterns={configHosts.skippedPatterns}
           savedDestinations={savedDestinations}
-          groups={groups}
-          knownTags={knownTags}
           onBack={() => {
             setImporting(false);
             setReturnedFromImport(true);
