@@ -114,7 +114,23 @@ export function parseReleaseNotes(notes: string | null | undefined): ReleaseNote
   }
 
   flush();
-  return blocks;
+  return withoutInstallerSections(blocks);
+}
+
+const DOWNLOAD_HEADING = /^downloads?$/i;
+const WHATS_NEW_HEADING = /^what['’]s new$/i;
+
+function withoutInstallerSections(blocks: ReleaseNoteBlock[]): ReleaseNoteBlock[] {
+  const kept: ReleaseNoteBlock[] = [];
+  let inDownload = false;
+  for (const block of blocks) {
+    if (block.kind === "heading") {
+      inDownload = DOWNLOAD_HEADING.test(block.text);
+      if (inDownload || WHATS_NEW_HEADING.test(block.text)) continue;
+    }
+    if (!inDownload) kept.push(block);
+  }
+  return kept;
 }
 
 export function releaseNotesAreEmpty(notes: string | null | undefined): boolean {
