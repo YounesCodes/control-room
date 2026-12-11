@@ -10,6 +10,7 @@ import { application, driverProvider, isMac, isWindows } from "./e2e/platform";
 import { stopOwnedMacApplications } from "./e2e/macos-processes";
 import { waitForRecordedApplications } from "./e2e/app-processes";
 import { sanitize } from "./scripts/sanitize-e2e-results.mjs";
+import { reportPassedRetry } from "./scripts/spec-retry-report.mjs";
 
 if (!["win32", "darwin", "linux"].includes(process.platform)) {
   throw new Error("Control Room desktop E2E tests require Windows, macOS, or Linux.");
@@ -33,6 +34,7 @@ const dataDirectory =
 process.env.CONTROL_ROOM_E2E_DATA_DIR = dataDirectory;
 process.env.CONTROL_ROOM_E2E_RUNNER_PID ||= String(process.pid);
 const shard = process.env.CONTROL_ROOM_E2E_SHARD?.match(/^(\d+)\/(\d+)$/);
+const specRetries = Number(process.env.CONTROL_ROOM_E2E_SPEC_RETRIES ?? 0);
 const tauriCapabilities: TauriCapabilities = {
   browserName: "tauri",
   "tauri:options": { application },
@@ -83,8 +85,8 @@ export const config: WebdriverIO.Config = {
   capabilities: [tauriCapabilities],
   framework: "mocha",
   mochaOpts: { ui: "bdd", timeout: 90_000 },
-  // Hosted macOS runners stall unpredictably; their workflow reruns a failed spec file once.
-  specFileRetries: Number(process.env.CONTROL_ROOM_E2E_SPEC_RETRIES ?? 0),
+  // Hosted runners stall unpredictably; CI reruns a failed spec file once on each desktop platform.
+  specFileRetries: specRetries,
   reporters: ["spec"],
   logLevel: "warn",
   waitforTimeout: 10_000,
@@ -102,6 +104,11 @@ export const config: WebdriverIO.Config = {
     }
   },
   onWorkerStart: () => recordDrivers(dataDirectory, process.pid),
+  onWorkerEnd: (_cid, exitCode, specs, retries) =>
+    reportPassedRetry(
+      { specs, exitCode, retries, maxRetries: specRetries },
+      { summaryPath: process.env.GITHUB_STEP_SUMMARY },
+    ),
   before: () => recordDrivers(dataDirectory, Number(process.env.CONTROL_ROOM_E2E_RUNNER_PID)),
   onReload: async () => {
     const { browser } = await import("@wdio/globals");

@@ -3,6 +3,7 @@ name: macOS
 on:
   # Required checks must report on documentation-only pull requests.
   pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   push:
     branches: [main]
   workflow_dispatch:
@@ -20,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       software: ${{ steps.classify.outputs.software }}
-      macos_bundle: ${{ steps.classify.outputs.macos_bundle }}
+      macos_full: ${{ steps.classify.outputs.macos_full }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -30,18 +31,21 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           EVENT_NAME: ${{ github.event_name }}
+          PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
         run: node .github/scripts/software-changes.mjs --check
 
   # The required check names belong to the summary jobs below. Each part runs
   # in parallel so the slower Intel runner no longer adds the parts together.
+  # Pull requests run only Rust and WebKit unless they carry the macos label or
+  # change macOS-specific code; the E2E and bundle jobs wait for that signal.
   native-parts-arm64:
     name: Native ${{ matrix.part }} (arm64)
     needs: changes
-    if: &run-macos ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.result != 'success' || needs.changes.outputs.software != 'false') }}
+    if: &run-macos ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.result != 'success' || needs.changes.outputs.software != 'false' || needs.changes.outputs.macos_full == 'true') }}
     strategy:
       fail-fast: false
       matrix:
-        part: [rust, webkit, e2e]
+        part: [rust, webkit]
     runs-on: macos-15
     timeout-minutes: 45
     env:
@@ -81,23 +85,6 @@ jobs:
           CONTROL_ROOM_TEST_BROWSER: webkit
         # Hosted Mac runners stall at random; retry a failed test once here only.
         run: npm run test:browser -- --retry 1
-      - if: matrix.part == 'e2e'
-        run: npm run test:desktop:build
-      - name: Run desktop E2E
-        if: matrix.part == 'e2e'
-        env:
-          CONTROL_ROOM_E2E_SPEC_RETRIES: "1"
-        run: npm run test:desktop
-      - name: Sanitize failure diagnostics
-        id: sanitize
-        if: failure() && matrix.part == 'e2e'
-        run: node scripts/sanitize-e2e-results.mjs
-      - uses: actions/upload-artifact@v7
-        if: failure() && steps.sanitize.outcome == 'success'
-        with:
-          name: macos-${{ env.EXPECTED_ARCH }}-diagnostics
-          path: test-results/desktop-sanitized/
-          if-no-files-found: ignore
 
   native-parts-x86-64:
     name: Native ${{ matrix.part }} (x86_64)
@@ -106,35 +93,100 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [rust, webkit, e2e]
+        part: [rust, webkit]
     runs-on: macos-15-intel
     timeout-minutes: 45
     env:
       EXPECTED_ARCH: x86_64
     steps: *native-steps
 
+  native-e2e-arm64:
+    name: Native e2e (arm64)
+    needs: changes
+    if: &run-macos-e2e ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.result != 'success' || needs.changes.outputs.macos_full == 'true') }}
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      EXPECTED_ARCH: arm64
+    steps: &e2e-steps
+      - uses: actions/checkout@v7
+      - name: Verify native runner architecture
+        run: test "$(uname -m)" = "$EXPECTED_ARCH"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          workspaces: "./src-tauri -> target"
+          key: e2e
+          cache-bin: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          cache-on-failure: true
+      - run: npm ci
+      - run: npm run test:desktop:build
+      - name: Run desktop E2E
+        env:
+          CONTROL_ROOM_E2E_SPEC_RETRIES: "1"
+        run: npm run test:desktop
+      - name: Sanitize failure diagnostics
+        id: sanitize
+        if: failure()
+        run: node scripts/sanitize-e2e-results.mjs
+      - uses: actions/upload-artifact@v7
+        if: failure() && steps.sanitize.outcome == 'success'
+        with:
+          name: macos-${{ env.EXPECTED_ARCH }}-diagnostics
+          path: test-results/desktop-sanitized/
+          if-no-files-found: ignore
+
+  native-e2e-x86-64:
+    name: Native e2e (x86_64)
+    needs: changes
+    if: *run-macos-e2e
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    env:
+      EXPECTED_ARCH: x86_64
+    steps: *e2e-steps
+
   native-arm64:
     name: Native tests (arm64)
-    needs: [changes, native-parts-arm64]
+    needs: [changes, native-parts-arm64, native-e2e-arm64]
     if: *run-macos
     runs-on: ubuntu-latest
     steps:
       - name: Require every arm64 part
-        run: test "${{ needs.native-parts-arm64.result }}" = success
+        env:
+          PARTS: ${{ needs.native-parts-arm64.result }}
+          E2E: ${{ needs.native-e2e-arm64.result }}
+          MACOS_FULL: ${{ needs.changes.outputs.macos_full }}
+        run: |
+          test "$PARTS" = success
+          test "$E2E" = success || { test "$E2E" = skipped && test "$MACOS_FULL" != true; }
 
   native-x86-64:
     name: Native tests (x86_64)
-    needs: [changes, native-parts-x86-64]
+    needs: [changes, native-parts-x86-64, native-e2e-x86-64]
     if: *run-macos
     runs-on: ubuntu-latest
     steps:
       - name: Require every x86_64 part
-        run: test "${{ needs.native-parts-x86-64.result }}" = success
+        env:
+          PARTS: ${{ needs.native-parts-x86-64.result }}
+          E2E: ${{ needs.native-e2e-x86-64.result }}
+          MACOS_FULL: ${{ needs.changes.outputs.macos_full }}
+        run: |
+          test "$PARTS" = success
+          test "$E2E" = success || { test "$E2E" = skipped && test "$MACOS_FULL" != true; }
 
   bundle:
     name: App and DMG (${{ matrix.target }})
     needs: changes
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.result != 'success' || needs.changes.outputs.macos_bundle != 'false') }}
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.result != 'success' || needs.changes.outputs.macos_full == 'true') }}
     strategy:
       fail-fast: false
       matrix:

@@ -6,7 +6,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
 import { URL, fileURLToPath } from "node:url";
-import { affectsMacBundle, affectsSoftware, frontendOnly } from "./software-changes.mjs";
+import {
+  affectsMacBundle,
+  affectsSoftware,
+  changesMacosSource,
+  frontendOnly,
+  requiresFullMacos,
+} from "./software-changes.mjs";
 
 const script = fileURLToPath(new URL("./software-changes.mjs", import.meta.url));
 
@@ -102,6 +108,35 @@ test("Mac bundle builds follow packaging inputs in mixed PRs", () => {
   }
 });
 
+test("macOS-specific Rust changes need the full Mac suite", () => {
+  assert.equal(changesMacosSource('+#[cfg(target_os = "macos")]\n'), true);
+  assert.equal(changesMacosSource("-    // Darwin fallback\n"), true);
+  assert.equal(changesMacosSource('+#[cfg(target_os = "windows")]\n'), false);
+  assert.equal(
+    changesMacosSource("--- a/src-tauri/src/macos.rs\n+++ b/src-tauri/src/macos.rs\n macos\n"),
+    false,
+  );
+});
+
+test("the macos label or Mac packaging inputs force the full Mac suite", () => {
+  assert.equal(
+    requiresFullMacos({ paths: ["src/App.tsx"], labels: ["macos"], macosSource: false }),
+    true,
+  );
+  assert.equal(
+    requiresFullMacos({ paths: ["src/App.tsx"], labels: ["docs"], macosSource: false }),
+    false,
+  );
+  assert.equal(
+    requiresFullMacos({
+      paths: ["src-tauri/tauri.macos.conf.json"],
+      labels: [],
+      macosSource: false,
+    }),
+    true,
+  );
+});
+
 test("pushes and other events never skip jobs as frontend-only", () => {
   for (const eventName of ["push", "workflow_dispatch", "merge_group", undefined]) {
     assert.equal(frontendOnly(["src/styles.css"], eventName), false, String(eventName));
@@ -124,7 +159,7 @@ test("the CLI classifies PR and push diffs", () => {
     git("add", ".");
     git("commit", "-q", "-m", "styles");
     const head = git("rev-parse", "HEAD");
-    const run = (eventName, baseSha = base, headSha = head) => {
+    const run = (eventName, baseSha = base, headSha = head, labels = "[]") => {
       const output = join(dir, "output");
       writeFileSync(output, "");
       execFileSync(process.execPath, [script, "--check"], {
@@ -134,17 +169,22 @@ test("the CLI classifies PR and push diffs", () => {
           BASE_SHA: baseSha,
           HEAD_SHA: headSha,
           EVENT_NAME: eventName,
+          PR_LABELS: labels,
           GITHUB_OUTPUT: output,
         },
       });
       return readFileSync(output, "utf8");
     };
-    assert.equal(run("pull_request"), "software=true\nfrontend_only=true\nmacos_bundle=false\n");
-    assert.equal(run("push"), "software=true\nfrontend_only=false\nmacos_bundle=true\n");
+    assert.equal(run("pull_request"), "software=true\nfrontend_only=true\nmacos_full=false\n");
+    assert.equal(run("push"), "software=true\nfrontend_only=false\nmacos_full=true\n");
+    assert.equal(
+      run("pull_request", head, head, '["macos"]'),
+      "software=false\nfrontend_only=false\nmacos_full=true\n",
+    );
 
     assert.equal(
       run("pull_request", "invalid"),
-      "software=true\nfrontend_only=false\nmacos_bundle=true\n",
+      "software=true\nfrontend_only=false\nmacos_full=true\n",
     );
 
     git("checkout", "-q", "--detach", base);
@@ -154,7 +194,7 @@ test("the CLI classifies PR and push diffs", () => {
     const docsHead = git("rev-parse", "HEAD");
     assert.equal(
       run("pull_request", head, docsHead),
-      "software=false\nfrontend_only=false\nmacos_bundle=false\n",
+      "software=false\nfrontend_only=false\nmacos_full=false\n",
     );
 
     git("checkout", "-q", "--detach", head);
@@ -163,7 +203,7 @@ test("the CLI classifies PR and push diffs", () => {
     const movedHead = git("rev-parse", "HEAD");
     assert.equal(
       run("pull_request", head, movedHead),
-      "software=true\nfrontend_only=true\nmacos_bundle=false\n",
+      "software=true\nfrontend_only=true\nmacos_full=false\n",
     );
     writeFileSync(join(dir, "package.json"), "{}\n");
     git("add", "package.json");
@@ -171,9 +211,33 @@ test("the CLI classifies PR and push diffs", () => {
     const packagingHead = git("rev-parse", "HEAD");
     git("mv", "package.json", "retired.md");
     git("commit", "-qm", "retire manifest");
+    const retiredHead = git("rev-parse", "HEAD");
     assert.equal(
-      run("pull_request", packagingHead, git("rev-parse", "HEAD")),
-      "software=true\nfrontend_only=false\nmacos_bundle=true\n",
+      run("pull_request", packagingHead, retiredHead),
+      "software=true\nfrontend_only=false\nmacos_full=true\n",
+    );
+
+    mkdirSync(join(dir, "src-tauri", "src"), { recursive: true });
+    writeFileSync(
+      join(dir, "src-tauri", "src", "platform.rs"),
+      'pub fn name() -> &\'static str {\n    "windows"\n}\n',
+    );
+    git("add", "src-tauri/src/platform.rs");
+    git("commit", "-qm", "add platform");
+    const platformHead = git("rev-parse", "HEAD");
+    assert.equal(
+      run("pull_request", retiredHead, platformHead),
+      "software=true\nfrontend_only=false\nmacos_full=false\n",
+    );
+    writeFileSync(
+      join(dir, "src-tauri", "src", "platform.rs"),
+      '#[cfg(target_os = "macos")]\npub fn name() {}\n',
+    );
+    git("add", "src-tauri/src/platform.rs");
+    git("commit", "-qm", "macOS platform");
+    assert.equal(
+      run("pull_request", platformHead, git("rev-parse", "HEAD")),
+      "software=true\nfrontend_only=false\nmacos_full=true\n",
     );
   } finally {
     rmSync(dir, { recursive: true, force: true });

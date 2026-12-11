@@ -78,6 +78,7 @@ jobs:
         env:
           DESKTOP_SPEC: ${{ inputs.spec }}
           CONTROL_ROOM_E2E_SHARD: ${{ matrix.shard }}/2
+          CONTROL_ROOM_E2E_SPEC_RETRIES: "1"
         run: |
           $arguments = @('run', 'test:desktop', '--')
           if ($env:DESKTOP_SPEC) {
@@ -105,8 +106,13 @@ jobs:
       - name: Require every desktop shard
         run: test "${{ needs.desktop-shard.result }}" = success
 
-  linux:
+  linux-shard:
+    name: linux shard ${{ matrix.shard }}
     if: github.event_name == 'workflow_dispatch' || inputs.run-tests
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -126,17 +132,31 @@ jobs:
           cache-bin: false
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: npm ci
-      - run: cargo install tauri-driver --locked
+      - name: Cache tauri-driver
+        id: tauri-driver-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cargo/bin/tauri-driver
+          key: tauri-driver-${{ runner.os }}-2.2.0
+      - name: Install tauri-driver
+        if: steps.tauri-driver-cache.outputs.cache-hit != 'true'
+        run: cargo install tauri-driver --version 2.2.0 --locked
       - run: npm run test:desktop:build
       - name: Run Linux desktop tests
         env:
           DESKTOP_SPEC: ${{ inputs.spec }}
+          CONTROL_ROOM_E2E_SHARD: ${{ matrix.shard }}/2
+          CONTROL_ROOM_E2E_SPEC_RETRIES: "1"
         run: |
           args=()
-          if [[ -n "$DESKTOP_SPEC" ]]; then args=(--spec "$DESKTOP_SPEC"); fi
+          if [[ -n "$DESKTOP_SPEC" ]]; then
+            if [[ "$CONTROL_ROOM_E2E_SHARD" != 1/2 ]]; then exit 0; fi
+            unset CONTROL_ROOM_E2E_SHARD
+            args=(--spec "$DESKTOP_SPEC")
+          fi
           bash scripts/test-linux-wdio.sh "${args[@]}"
       - name: Run key sign-in against a password-only Linux host
-        if: ${{ !inputs.spec }}
+        if: ${{ !inputs.spec && matrix.shard == 1 }}
         run: bash scripts/test-linux-key-sign-in.sh
       - name: Sanitize failure diagnostics
         id: sanitize
@@ -145,6 +165,14 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: failure() && steps.sanitize.outcome == 'success'
         with:
-          name: linux-desktop-failure-diagnostics
+          name: linux-desktop-failure-diagnostics-${{ matrix.shard }}
           path: test-results/desktop-sanitized/
           if-no-files-found: ignore
+
+  linux:
+    needs: linux-shard
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || inputs.run-tests) }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every Linux shard
+        run: test "${{ needs.linux-shard.result }}" = success
