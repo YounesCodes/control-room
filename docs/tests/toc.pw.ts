@@ -35,7 +35,7 @@ test("manual scrolling resumes section tracking after an anchor click", async ({
   await never.click();
   await expect(never).toHaveAttribute("aria-current", "true");
   await page.mouse.move(900, 300);
-  await page.mouse.wheel(0, -2000);
+  await page.mouse.wheel(0, -20_000);
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
   await expect(page.locator('docs-toc a[href="#_top"]')).toHaveAttribute("aria-current", "true");
 });

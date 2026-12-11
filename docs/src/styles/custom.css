@@ -1,6 +1,7 @@
 @import "./reading-font.css";
 @import "./shell.css";
 @import "./content.css";
+@import "./capabilities.css";
 
 @font-face {
   font-family: "Space Grotesk Local";
@@ -48,6 +49,7 @@
   off-white text, subtle borders, small radii. Its accent is off-white, not a
   hue; green, amber, and red are reserved for status. These overrides translate
   that character into Starlight's tokens instead of copying the desktop chrome.
+  The docs borrow the app's "online" green as their one accent.
 */
 
 :root {
@@ -74,11 +76,9 @@
   --sl-color-gray-6: #20201f;
   --sl-color-black: #111110;
 
-  /* Monochrome accent: off-white, like the app's interaction color. It marks
-     links and the current sidebar entry's rail, never a filled surface. */
-  --sl-color-accent-low: #242423;
-  --sl-color-accent: #f2f2ee;
-  --sl-color-accent-high: #f2f2ee;
+  --sl-color-accent-low: #16261c;
+  --sl-color-accent: #42d17a;
+  --sl-color-accent-high: #7ee3a5;
 
   /* Chrome surfaces sit close to the page color; hairlines do the separating. */
   --sl-color-bg-nav: #181817;
@@ -115,12 +115,11 @@
   --sl-color-gray-7: #f4f4f0;
   --sl-color-black: #fafaf7;
 
-  /* Light mode keeps the accent near-black so links and highlights stay
-     neutral. Chrome surfaces are re-declared here because the dark values above
-     are unlayered and would otherwise win in light mode too. */
-  --sl-color-accent-low: #e9e9e4;
-  --sl-color-accent: #1c1c1a;
-  --sl-color-accent-high: #1c1c1a;
+  /* Chrome surfaces are re-declared here because the dark values above are
+     unlayered and would otherwise win in light mode too. */
+  --sl-color-accent-low: #e1f2e6;
+  --sl-color-accent: #17733f;
+  --sl-color-accent-high: #0f4f2c;
 
   --sl-color-bg-nav: #f4f4f0;
   --sl-color-bg-sidebar: #f4f4f0;
@@ -147,19 +146,18 @@ h1#_top,
    wordmark and the two stop reading as one lockup, so the title takes its size
    directly and the mark is sized to match it. */
 .site-title {
-  gap: 0.5rem;
+  gap: 0.625rem;
+  color: var(--sl-color-white);
   font-size: 1.3125rem;
   letter-spacing: -0.025em;
 }
 
 .site-title img {
-  height: 1.75rem;
+  height: 2rem;
 }
 
-/* The current page was a filled off-white block, the highest-contrast object on
-   the page for what is only a "you are here" marker, and the same treatment the
-   app gives its primary button. This is the app's own active-nav pattern: a
-   quiet fill with an accent rail. */
+/* The current page is a quiet fill with an accent rail, the app's own
+   active-nav pattern. */
 .sidebar-content a[aria-current="page"],
 .sidebar-content a[aria-current="page"]:hover,
 .sidebar-content a[aria-current="page"]:focus {
@@ -176,12 +174,10 @@ h1#_top,
   left: 0;
   width: 2px;
   border-radius: 0 2px 2px 0;
-  background: var(--sl-color-accent);
+  background: var(--sl-color-text-accent);
 }
 
-/* The note aside is the neutral variant here: Starlight's default blue would
-   read as a brand accent in a monochrome site. tip, caution, and danger keep
-   their status hues. */
+/* The note aside stays neutral so the green accent keeps one meaning. */
 .starlight-aside--note {
   --sl-color-asides-text-accent: var(--sl-color-white);
   --sl-color-asides-border: var(--sl-color-gray-4);
@@ -189,12 +185,14 @@ h1#_top,
 }
 
 .sl-markdown-content a:not(:where(.not-content *)):not(.sl-link-button):not(.sl-link-card) {
-  text-decoration-color: var(--sl-color-gray-4);
+  color: var(--sl-color-white);
+  text-decoration-color: color-mix(in srgb, var(--sl-color-text-accent) 55%, transparent);
   text-underline-offset: 0.18em;
   text-decoration-thickness: 0.08em;
 }
 
 .sl-markdown-content a:hover:not(:where(.not-content *)):not(.sl-link-button):not(.sl-link-card) {
+  color: var(--sl-color-text-accent);
   text-decoration-color: currentcolor;
 }
 
@@ -253,17 +251,42 @@ h1#_top,
 }
 
 .docs-home-actions .sl-link-button {
-  border-radius: 4px;
+  border-radius: 6px;
   box-shadow: none;
   font-weight: 650;
+}
+
+.docs-home-platforms {
+  margin: 1.25rem 0 0;
+  color: var(--sl-color-gray-3);
+  font-size: var(--sl-text-sm);
 }
 
 .docs-screenshot {
   margin: 2rem 0 2.5rem;
   overflow: hidden;
   border: 1px solid var(--sl-color-gray-5);
-  border-radius: 4px;
+  border-radius: 8px;
   background: var(--sl-color-gray-6);
+}
+
+.docs-screenshot.docs-demo {
+  overflow: visible;
+  border: 0;
+  background: none;
+}
+
+.docs-screenshot.docs-demo video {
+  border-radius: 8px;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 7%),
+    0 22px 48px -18px rgb(0 0 0 / 70%);
+}
+
+:root[data-theme="light"] .docs-screenshot.docs-demo video {
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 10%),
+    0 22px 44px -20px rgb(0 0 0 / 45%);
 }
 
 .docs-screenshot a {
@@ -271,15 +294,13 @@ h1#_top,
   text-decoration: none;
 }
 
-.docs-screenshot img {
+.docs-screenshot img,
+.docs-screenshot video {
   display: block;
   width: 100%;
   height: auto;
 }
 
-/* These are 1440x900 captures of a dense interface. In a prose column their
-   labels render under 6px, so the figure links to the file at full size and
-   says so on hover. */
 .docs-screenshot a:hover img,
 .docs-screenshot a:focus-visible img {
   opacity: 0.88;
@@ -288,19 +309,6 @@ h1#_top,
 .docs-screenshot a:focus-visible {
   outline: 2px solid var(--sl-color-accent);
   outline-offset: -2px;
-}
-
-.docs-screenshot figcaption::after {
-  content: " Select the image to open it at full size.";
-  color: var(--sl-color-gray-3);
-}
-
-.docs-screenshot figcaption {
-  padding: 0.65rem 0.8rem;
-  border-top: 1px solid var(--sl-color-gray-5);
-  color: var(--sl-color-gray-2);
-  font-size: 0.8rem;
-  line-height: 1.45;
 }
 
 .docs-home .sl-steps {

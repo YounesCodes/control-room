@@ -115,8 +115,8 @@ describe("read-only Linux SSH journeys with independent native processes", () =>
     await browser.waitUntil(async () =>
       browser.execute(() => document.querySelector<HTMLElement>(".dense-list")!.scrollTop > 0),
     );
-    await browser.execute((element: HTMLElement) => element.focus(), await list);
-    await browser.keys("End");
+    await expect($("input[placeholder='Search units']")).toBeDisplayed();
+    await browser.action("wheel").scroll({ origin: list, deltaY: 100_000 }).perform();
     await browser.waitUntil(async () =>
       browser.execute(() => {
         const list = document.querySelector<HTMLElement>(".dense-list")!;

@@ -72,12 +72,12 @@ describe("Native PTY and Workspace lifecycle", () => {
         .dispatchEvent(new WheelEvent("wheel", { deltaY: 400, bubbles: true })),
     );
     await openAllTerminals();
-    await pressBoundaryKey("Home");
+    await pressBoundaryKey("ArrowDown");
+    await pressBoundaryKey("ArrowUp");
     await activateFocusedButton();
     await expectNativeText(await $(".session-tab-wrap.active .session-tab-label"), "Shell 1");
     await openAllTerminals();
-    await pressBoundaryKey("End");
-    await pressBoundaryKey("ArrowUp");
+    for (let step = 1; step < 8; step++) await pressBoundaryKey("ArrowDown");
     await activateFocusedButton();
     await expectNativeText(await $(".session-tab-wrap.active .session-tab-label"), "Shell 8");
     await terminalCommand("echo OVERFLOW_LAST", "OVERFLOW_LAST");

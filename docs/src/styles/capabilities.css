@@ -1,0 +1,98 @@
+[data-capability="home"] {
+  --capability-icon: url("../assets/capabilities/home.svg");
+}
+
+[data-capability="quick-start"] {
+  --capability-icon: url("../assets/capabilities/quick-start.svg");
+}
+
+[data-capability="install"] {
+  --capability-icon: url("../assets/capabilities/install.svg");
+}
+
+[data-capability="connections"] {
+  --capability-icon: url("../assets/capabilities/connections.svg");
+}
+
+[data-capability="terminal"] {
+  --capability-icon: url("../assets/capabilities/terminal.svg");
+}
+
+[data-capability="local-terminals"] {
+  --capability-icon: url("../assets/capabilities/local-terminals.svg");
+}
+
+[data-capability="history"] {
+  --capability-icon: url("../assets/capabilities/history.svg");
+}
+
+[data-capability="scratchpad"] {
+  --capability-icon: url("../assets/capabilities/scratchpad.svg");
+}
+
+[data-capability="metrics"] {
+  --capability-icon: url("../assets/capabilities/metrics.svg");
+}
+
+[data-capability="files"] {
+  --capability-icon: url("../assets/capabilities/files.svg");
+}
+
+[data-capability="systemd"] {
+  --capability-icon: url("../assets/capabilities/systemd.svg");
+}
+
+[data-capability="ports"] {
+  --capability-icon: url("../assets/capabilities/ports.svg");
+}
+
+[data-capability="docker"] {
+  --capability-icon: url("../assets/capabilities/docker.svg");
+}
+
+[data-capability="logs"] {
+  --capability-icon: url("../assets/capabilities/logs.svg");
+}
+
+[data-capability="settings"] {
+  --capability-icon: url("../assets/capabilities/settings.svg");
+}
+
+[data-capability="security"] {
+  --capability-icon: url("../assets/capabilities/security.svg");
+}
+
+[data-capability="shortcuts"] {
+  --capability-icon: url("../assets/capabilities/shortcuts.svg");
+}
+
+[data-capability="troubleshooting"] {
+  --capability-icon: url("../assets/capabilities/troubleshooting.svg");
+}
+
+.sidebar-content a[data-capability] > span,
+h1[data-capability] {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sidebar-content a[data-capability] > span::before,
+h1[data-capability]::before {
+  content: "";
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+  background: currentcolor;
+  mask: var(--capability-icon) center / contain no-repeat;
+  forced-color-adjust: none;
+}
+
+h1[data-capability] {
+  gap: 0.3em;
+}
+
+h1[data-capability]::before {
+  width: 0.85em;
+  height: 0.85em;
+}

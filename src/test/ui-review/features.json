@@ -6,7 +6,7 @@
   "features": [
     {
       "name": "File transfers",
-      "docs": "connections.mdx#transfer-files",
+      "docs": "files.mdx",
       "capture": [
         {
           "scenario": "files",
@@ -69,7 +69,7 @@
     },
     {
       "name": "Settings > General & Monitoring",
-      "docs": "reference/settings.mdx#host-metrics",
+      "docs": "tools/metrics.mdx",
       "capture": [
         {
           "scenario": "settings",
@@ -184,7 +184,7 @@
     },
     {
       "name": "Settings > Terminal > Local shells",
-      "docs": "reference/settings.mdx#local-terminal",
+      "docs": "reference/settings.mdx#local-terminals",
       "capture": [
         {
           "scenario": "tabs",
@@ -242,7 +242,7 @@
     },
     {
       "name": "Settings > Connections & Permissions",
-      "docs": "reference/settings.mdx#elevated-reads",
+      "docs": "reference/settings.mdx#connections--permissions",
       "capture": null,
       "entryPoints": [
         {
@@ -264,7 +264,7 @@
     },
     {
       "name": "Settings > App & Diagnostics",
-      "docs": "reference/settings.mdx#ssh-environment",
+      "docs": "reference/settings.mdx#app--diagnostics",
       "capture": [
         {
           "scenario": "settings",
@@ -322,7 +322,7 @@
     },
     {
       "name": "Host metrics",
-      "docs": "reference/settings.mdx#host-metrics",
+      "docs": "tools/metrics.mdx",
       "capture": [
         {
           "scenario": "dialogs",
@@ -398,7 +398,7 @@
     },
     {
       "name": "Compact navigation",
-      "docs": "workspaces.mdx",
+      "docs": "terminal.mdx",
       "capture": [
         {
           "scenario": "pages",
@@ -416,7 +416,7 @@
     },
     {
       "name": "Focus Mode",
-      "docs": "terminal.mdx#splits-and-focus-mode",
+      "docs": "terminal.mdx#split-panes",
       "capture": [
         {
           "scenario": "splits",
@@ -452,7 +452,7 @@
     },
     {
       "name": "Workspace tabs",
-      "docs": "workspaces.mdx",
+      "docs": "terminal.mdx",
       "capture": [
         {
           "scenario": "terminal",
@@ -477,7 +477,7 @@
     },
     {
       "name": "Rename workspace",
-      "docs": "workspaces.mdx",
+      "docs": "terminal.mdx",
       "capture": [
         {
           "scenario": "dialogs",
@@ -498,7 +498,7 @@
     },
     {
       "name": "New terminal",
-      "docs": "local-terminals.md",
+      "docs": "terminal.mdx",
       "capture": [
         {
           "scenario": "tabs",
@@ -519,7 +519,7 @@
     },
     {
       "name": "Local terminals",
-      "docs": "local-terminals.md",
+      "docs": "local-terminals.mdx",
       "capture": [
         {
           "scenario": "tabs",
@@ -546,7 +546,7 @@
     },
     {
       "name": "Terminal splits",
-      "docs": "terminal.mdx#splits-and-focus-mode",
+      "docs": "terminal.mdx#split-panes",
       "capture": [
         {
           "scenario": "splits",
@@ -596,7 +596,7 @@
     },
     {
       "name": "Terminal groups",
-      "docs": "terminal.mdx#splits-and-focus-mode",
+      "docs": "terminal.mdx#split-panes",
       "capture": [
         {
           "scenario": "splits",
@@ -675,7 +675,7 @@
     },
     {
       "name": "Copy and paste",
-      "docs": "terminal.mdx#reconnect-and-copy",
+      "docs": "reference/keyboard-shortcuts.md",
       "capture": [
         {
           "scenario": "terminal",
@@ -713,7 +713,7 @@
     },
     {
       "name": "Reconnect",
-      "docs": "terminal.mdx#reconnect-and-copy",
+      "docs": "terminal.mdx",
       "capture": [
         {
           "scenario": "terminal",
@@ -820,7 +820,7 @@
           "open": [
             {
               "role": "button",
-              "name": "worker example-worker running \u00b7 example"
+              "name": "worker example-worker running · example"
             }
           ]
         }
@@ -853,7 +853,7 @@
     },
     {
       "name": "Windows services",
-      "docs": "inspection/services.mdx#windows-services",
+      "docs": "inspection/services.mdx#windows-and-mac-hosts",
       "capture": [
         {
           "scenario": "loading",
@@ -927,7 +927,7 @@
       "capture": [
         {
           "scenario": "ports",
-          "states": ["warnings"]
+          "states": ["populated", "warnings"]
         },
         {
           "scenario": "loading",
@@ -1085,7 +1085,7 @@
     },
     {
       "name": "Remote shell picker",
-      "docs": "connections.mdx#windows-10-and-11-hosts",
+      "docs": "connections.mdx#windows-and-mac-hosts",
       "capture": [
         {
           "scenario": "loading",
@@ -1161,7 +1161,7 @@
     },
     {
       "name": "Delete connection",
-      "docs": "connections.mdx#organize-and-remove-hosts",
+      "docs": "connections.mdx#groups-tags-and-deleting",
       "capture": null,
       "entryPoints": [
         {
@@ -1180,7 +1180,7 @@
     },
     {
       "name": "Groups and tags",
-      "docs": "connections.mdx#organize-and-remove-hosts",
+      "docs": "connections.mdx#groups-tags-and-deleting",
       "capture": [
         {
           "scenario": "dialogs",
@@ -1197,7 +1197,7 @@
     },
     {
       "name": "Panel layout",
-      "docs": "workspaces.mdx",
+      "docs": "terminal.mdx",
       "capture": null,
       "entryPoints": [
         {
@@ -1214,7 +1214,7 @@
     },
     {
       "name": "Right-click menus",
-      "docs": "terminal.mdx#right-click-menus",
+      "docs": "reference/keyboard-shortcuts.md",
       "capture": [
         {
           "scenario": "terminal",

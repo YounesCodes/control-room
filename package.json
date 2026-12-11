@@ -14,6 +14,7 @@
     "test:coverage": "vitest run --coverage",
     "test:rust-coverage": "cargo llvm-cov --locked --manifest-path src-tauri/Cargo.toml --html",
     "test:browser": "vitest run --config vitest.browser.config.ts",
+    "docs:media": "node scripts/docs-media/index.mjs",
     "ui:capture": "node scripts/ui-review.mjs capture",
     "ui:motion": "node scripts/ui-review.mjs motion",
     "test:desktop:build": "node scripts/build-desktop-e2e.mjs",

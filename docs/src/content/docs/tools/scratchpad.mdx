@@ -1,28 +1,23 @@
 ---
 title: Scratchpad
-description: Write a note for a host or the whole app.
+description: Keep plain-text notes beside your terminals and paste them in.
 ---
 
-import scratchpadScreenshot from "../../../assets/screenshots/scratchpad.png";
+import DemoVideo from "../../../components/DemoVideo.astro";
+import scratchpad from "../../../assets/videos/scratchpad.mp4";
+import scratchpadPoster from "../../../assets/videos/scratchpad-poster.png";
 
-Scratchpad lets you keep one plain-text note per SSH host, one note per local terminal tab, and one note shared across the app. Notes save automatically after you stop typing and remain when you close a tab. You can edit, undo, redo, or delete them.
+**Scratchpad** is a plain-text note next to the terminal. Open it with the notebook button in the tab bar, or right-click the terminal and choose **Scratchpad**.
 
-Open **Scratchpad** before Copy and Paste in the terminal toolbar. It opens beside its button in normal mode and Focus Mode. In a split group, the popup follows the selected pane.
+<DemoVideo
+  src={scratchpad}
+  poster={scratchpadPoster}
+  label="Writing a command in the host's note, looking at the Global note, then pasting the command into the terminal."
+/>
 
-Choose **Connection** for an SSH host's note, **Terminal** for a local tab's note, or **Global** for the shared note. **Copy** copies the note; **Paste into terminal** inserts it without running it. Select part of the note and the buttons change to **Copy selection** and **Paste selection**. If the text has several lines and the shell would run each one as it arrives, the app asks first. The compact controls provide Undo, Redo, Clear text, and Delete note. Deleting a note asks for confirmation.
+- Each host has its own note, and so does each local terminal tab.
+- One **Global** note is shared by the whole app.
 
-To copy one item from a note, right-click it or press Ctrl+C. With text selected, either copies the selection; without a selection, they copy the whole line. The note reopens with the cursor and scroll position where you left them until the app closes.
+Notes save as you type, on your computer only and without encryption.
 
-Scratchpad no longer has a separate sidebar page. Previously saved Scratchpad views reopen as terminals, with their notes preserved.
-
-<figure class="docs-screenshot">
-  <a href={scratchpadScreenshot.src} target="_blank" rel="noreferrer">
-    <img
-      src={scratchpadScreenshot.src}
-      alt="Scratchpad popup beside the terminal toolbar, with Connection and Global selectors, note editing controls, Copy, and Paste into terminal."
-    />
-  </a>
-  <figcaption>Switch between the host's note and the shared note. Example data shown.</figcaption>
-</figure>
-
-Control Room never fills notes from terminal output or logs. Notes are stored locally and are not encrypted secret storage.
+Pasting puts the text in the terminal without running it. If a note has several lines and the shell would run each one, Control Room asks first.
