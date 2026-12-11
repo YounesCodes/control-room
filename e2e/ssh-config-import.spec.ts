@@ -62,8 +62,8 @@ describe("Import from SSH config", () => {
     await $("button=Import hosts").click();
     await browser.waitUntil(async () => (await dialogTitle()) === "Import hosts");
     await expect($(".ssh-import-all")).toHaveText("1 of 2 selected");
-    await expect($(".ssh-import-host[data-saved]")).toHaveText(
-      expect.stringContaining("e2e-bastion"),
+    expect(await $(".ssh-import-host[data-saved]").getProperty("textContent")).toContain(
+      "e2e-bastion",
     );
     await expect($(".ssh-import-skipped")).toHaveText("Patterns skipped: *.internal");
     await $(".ssh-import-host*=e2e-nas").$("input[type=checkbox]").click();
