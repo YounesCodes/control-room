@@ -1,0 +1,26 @@
+name: Feature request
+description: Suggest an improvement or a new capability for Control Room.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem are you trying to solve?
+      description: Describe the workflow that feels slow, missing, or awkward today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: How would you like Control Room to handle this?
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Relevant platform
+      options:
+        - All platforms
+        - Windows
+        - Linux
+        - macOS

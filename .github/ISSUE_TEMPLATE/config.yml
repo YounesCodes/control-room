@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://younescodes.github.io/control-room/
+    about: Guides for installation, SSH setup, host views, and troubleshooting.
+  - name: Questions and ideas
+    url: https://github.com/YounesCodes/control-room/discussions
+    about: Ask usage questions or discuss ideas before opening an issue.
+  - name: Report a security vulnerability
+    url: https://github.com/YounesCodes/control-room/security/advisories/new
+    about: Report security issues privately instead of opening a public issue.

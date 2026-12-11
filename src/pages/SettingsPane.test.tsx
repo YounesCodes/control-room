@@ -6,7 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({
   saveSettings: vi.fn(),
+  openBugReport: vi.fn(),
   openReleases: vi.fn(),
+  writeClipboard: vi.fn(),
   listCatalogFonts: vi.fn(),
   previewCatalogFont: vi.fn(),
   installCatalogFont: vi.fn(),
@@ -127,6 +129,7 @@ describe("Settings actions", () => {
 
     await user.click(screen.getByRole("button", { name: "App & Diagnostics" }));
     expect(screen.queryByRole("button", { name: "Check for updates" })).toBeNull();
+    expect(screen.getByText("Install the latest package to update Control Room.")).toBeTruthy();
     api.openReleases.mockRejectedValueOnce(new Error("Could not start xdg-open"));
     await user.click(screen.getByRole("button", { name: "Open releases" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Could not start xdg-open");
@@ -140,6 +143,8 @@ describe("Settings actions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     api.saveSettings.mockResolvedValue(undefined);
+    api.openBugReport.mockResolvedValue(undefined);
+    api.writeClipboard.mockResolvedValue(undefined);
     api.listCatalogFonts.mockResolvedValue({
       fonts: [{ id: "jetbrains-mono", family: "JetBrains Mono", license: "OFL-1.1" }],
       stale: false,
@@ -752,5 +757,57 @@ describe("Settings SSH environment", () => {
     const row = screen.getByText("SSH executable").parentElement!;
     expect(row.querySelector("dd")?.textContent).toBe("Not detected");
     expect(row.querySelector(".technical")).toBeNull();
+  });
+
+  it("copies a safe diagnostics summary and opens the bug report page", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
+    renderPane({ appVersion: "1.0.0" });
+    await user.click(screen.getByRole("button", { name: "App & Diagnostics" }));
+
+    await user.click(screen.getByRole("button", { name: "Copy diagnostics" }));
+    expect(writeText).toHaveBeenCalledWith(
+      [
+        "Control Room: v1.0.0",
+        "Platform: Windows",
+        "Updates: In-app",
+        "SSH executable: C:/Windows/System32/OpenSSH/ssh.exe",
+        "SSH agent: Identity loaded",
+      ].join("\n"),
+    );
+    expect((await screen.findByRole("status")).textContent).toBe("Diagnostics copied.");
+
+    api.openBugReport.mockResolvedValueOnce(undefined);
+    await user.click(screen.getByRole("button", { name: "Report a bug" }));
+    expect(api.openBugReport).toHaveBeenCalledTimes(1);
+
+    api.openBugReport.mockRejectedValueOnce(new Error("Could not launch browser"));
+    await user.click(screen.getByRole("button", { name: "Report a bug" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Could not launch browser");
+  });
+
+  it("uses native clipboard on Linux when copying diagnostics", async () => {
+    const user = userEvent.setup();
+    renderPane({
+      appVersion: "1.0.0",
+      environment: {
+        ...environment,
+        platform: "linux",
+        desktopOs: "linux",
+        inAppUpdates: false,
+        sshPath: "/usr/bin/ssh",
+      },
+    });
+    await user.click(screen.getByRole("button", { name: "App & Diagnostics" }));
+    await user.click(screen.getByRole("button", { name: "Copy diagnostics" }));
+    expect(api.writeClipboard).toHaveBeenCalledWith(
+      [
+        "Control Room: v1.0.0",
+        "Platform: Linux",
+        "Updates: System package",
+        "SSH executable: /usr/bin/ssh",
+        "SSH agent: Identity loaded",
+      ].join("\n"),
+    );
   });
 });

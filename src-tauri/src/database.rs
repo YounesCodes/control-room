@@ -51,10 +51,15 @@ pub struct Database {
 
 impl Database {
     pub fn open(path: &Path) -> Result<Self, String> {
-        if let Some(parent) = path.parent() {
+        if let Some(parent) = path
+            .parent()
+            .filter(|parent| !parent.as_os_str().is_empty())
+        {
             fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+            restrict_directory_permissions(parent)?;
         }
         let mut connection = Connection::open(path).map_err(|error| error.to_string())?;
+        restrict_database_files(path)?;
         connection
             .execute_batch(
                 r#"
@@ -64,6 +69,7 @@ impl Database {
             )
             .map_err(|error| error.to_string())?;
         migrations::migrate(&mut connection)?;
+        restrict_database_files(path)?;
         Ok(Self {
             connection: Mutex::new(connection),
         })
@@ -1494,6 +1500,42 @@ fn validate_history_input(input: &HistoryInput) -> Result<(), String> {
     if !matches!(input.shell.as_str(), "bash" | "zsh") {
         return Err("Only Bash and zsh Enhanced History are supported".into());
     }
+    Ok(())
+}
+
+#[cfg(unix)]
+fn restrict_directory_permissions(directory: &Path) -> Result<(), String> {
+    use std::os::unix::fs::PermissionsExt;
+
+    fs::set_permissions(directory, fs::Permissions::from_mode(0o700))
+        .map_err(|error| error.to_string())
+}
+
+#[cfg(not(unix))]
+fn restrict_directory_permissions(_directory: &Path) -> Result<(), String> {
+    Ok(())
+}
+
+#[cfg(unix)]
+fn restrict_database_files(path: &Path) -> Result<(), String> {
+    use std::os::unix::fs::PermissionsExt;
+
+    let permissions = fs::Permissions::from_mode(0o600);
+    fs::set_permissions(path, permissions.clone()).map_err(|error| error.to_string())?;
+    for suffix in ["-wal", "-shm"] {
+        let mut sidecar = path.as_os_str().to_os_string();
+        sidecar.push(suffix);
+        match fs::set_permissions(Path::new(&sidecar), permissions.clone()) {
+            Ok(()) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error.to_string()),
+        }
+    }
+    Ok(())
+}
+
+#[cfg(not(unix))]
+fn restrict_database_files(_path: &Path) -> Result<(), String> {
     Ok(())
 }
 

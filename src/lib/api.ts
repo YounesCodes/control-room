@@ -132,6 +132,7 @@ export const api = {
     });
   },
   openDocumentation: () => invoke<void>("open_documentation"),
+  openBugReport: () => invoke<void>("open_bug_report"),
   openReleases: () => invoke<void>("open_releases"),
   openTerminalLink: (url: string) => invoke<void>("open_terminal_link", { url }),
   readClipboard: () => invoke<string | null>("read_clipboard"),
