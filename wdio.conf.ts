@@ -21,6 +21,8 @@ const installLifecycle = process.argv.some((argument) =>
     "e2e/install-lifecycle-cleanup.spec.ts",
     "e2e/updater-lifecycle.spec.ts",
     "e2e/updater-lifecycle-cleanup.spec.ts",
+    "e2e/published-update.spec.ts",
+    "e2e/published-update-cleanup.spec.ts",
   ].some((spec) => argument.replaceAll("\\", "/").endsWith(spec)),
 );
 const startupTiming = process.argv.some((argument) =>
@@ -56,6 +58,8 @@ export const config: WebdriverIO.Config = {
           "./e2e/install-lifecycle-cleanup.spec.ts",
           "./e2e/updater-lifecycle.spec.ts",
           "./e2e/updater-lifecycle-cleanup.spec.ts",
+          "./e2e/published-update.spec.ts",
+          "./e2e/published-update-cleanup.spec.ts",
         ]),
     ...(startupTiming ? [] : ["./e2e/startup-timing.spec.ts"]),
   ],
