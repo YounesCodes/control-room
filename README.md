@@ -4,7 +4,7 @@
 
 [![Latest release](https://img.shields.io/github/v/release/YounesCodes/control-room?display_name=tag)](https://github.com/YounesCodes/control-room/releases/latest) [![CI](https://github.com/YounesCodes/control-room/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/YounesCodes/control-room/actions/workflows/ci.yml)
 
-![Control Room connecting to a host, then showing its services, logs, containers, file uploads, and command history, connecting to cloud, home lab, Linux, Windows, and macOS hosts, a coding agent next to server terminals, and the app on Windows, Linux, and macOS.](docs/src/assets/control-room-demo.gif)
+https://github.com/user-attachments/assets/30fb9ca5-c808-4520-ae60-7bb126bd1f0a
 
 Save your Linux, Windows, and macOS hosts once. Open a terminal on any of them, and see what is running without typing commands.
 

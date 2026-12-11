@@ -2412,3 +2412,42 @@ fn every_frontend_workspace_view_is_accepted() {
         );
     }
 }
+
+#[cfg(unix)]
+#[test]
+fn database_directory_and_files_are_owner_only_on_unix() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let root = tempfile::tempdir().unwrap();
+    let app_dir = root.path().join("app.controlroom.desktop");
+    fs::create_dir_all(&app_dir).unwrap();
+    fs::set_permissions(&app_dir, fs::Permissions::from_mode(0o755)).unwrap();
+
+    let db_path = app_dir.join("control-room.db");
+    let database = Database::open(&db_path).unwrap();
+    database.create_connection(input("prod-box")).unwrap();
+
+    assert_eq!(
+        fs::metadata(&app_dir).unwrap().permissions().mode() & 0o777,
+        0o700
+    );
+    assert_eq!(
+        fs::metadata(&db_path).unwrap().permissions().mode() & 0o777,
+        0o600
+    );
+    for suffix in ["-wal", "-shm"] {
+        let mut sidecar = db_path.as_os_str().to_os_string();
+        sidecar.push(suffix);
+        if let Ok(metadata) = fs::metadata(Path::new(&sidecar)) {
+            assert_eq!(metadata.permissions().mode() & 0o777, 0o600);
+        }
+    }
+
+    drop(database);
+    fs::set_permissions(&db_path, fs::Permissions::from_mode(0o644)).unwrap();
+    let _reopened = Database::open(&db_path).unwrap();
+    assert_eq!(
+        fs::metadata(&db_path).unwrap().permissions().mode() & 0o777,
+        0o600
+    );
+}

@@ -265,7 +265,7 @@ describe("Opening Settings", () => {
     });
     api.environment.mockResolvedValue({
       sshPath: "C:\\Windows\\System32\\OpenSSH\\ssh.exe",
-      sshConfigPath: "C:\\Users\\X13\\.ssh\\config",
+      sshConfigPath: "C:\\Users\\test\\.ssh\\config",
       sshAgentAvailable: false,
       platformSupported: true,
       platform: "windows",

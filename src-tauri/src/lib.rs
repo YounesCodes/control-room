@@ -154,6 +154,7 @@ pub fn run() {
             #[cfg(target_os = "linux")]
             window_corners::window_corners_rounded,
             documentation::open_documentation,
+            documentation::open_bug_report,
             documentation::open_releases,
             documentation::open_terminal_link,
             fonts::list_catalog_fonts,

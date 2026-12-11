@@ -1,0 +1,66 @@
+name: Bug report
+description: Report something that broke or behaved unexpectedly in Control Room.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do not paste SSH passwords, private keys, or internal hostnames you want to keep private.
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe what you saw and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Control Room
+        2. Connect to ...
+        3. Click ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Control Room version
+      description: Found in Settings > App & Diagnostics.
+      placeholder: v1.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Your computer and package
+      options:
+        - Windows 11 (x64 installer)
+        - Windows 10 (x64 installer)
+        - Linux (.deb package)
+        - Linux (.rpm package)
+        - Linux (AppImage)
+        - macOS Apple Silicon (.dmg)
+        - macOS Intel (.dmg)
+        - Built from source
+    validations:
+      required: true
+  - type: input
+    id: remote-host
+    attributes:
+      label: Remote host OS
+      description: Leave blank if the problem happens in a local shell or before connecting.
+      placeholder: Ubuntu 24.04, Debian 12, Windows 11, macOS 15...
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: Open Settings > App & Diagnostics and select Copy diagnostics, then paste here.
+      placeholder: |
+        Control Room: v1.0.0
+        Platform: Windows
+        Updates: In-app
+        SSH executable: C:\Windows\System32\OpenSSH\ssh.exe
+        SSH agent: Identity loaded

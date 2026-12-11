@@ -988,6 +988,10 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
       );
       break;
     }
+    case "open_bug_report":
+    case "write_clipboard":
+      result = undefined;
+      break;
     default: {
       const error = new Error(`Missing UI review native fixture for ${command}`);
       queueMicrotask(() => {

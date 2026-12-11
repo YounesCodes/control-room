@@ -6,12 +6,21 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import { ArrowDownToLine, ArrowLeft, RefreshCw, RotateCcw, Save } from "lucide-react";
+import {
+  ArrowDownToLine,
+  ArrowLeft,
+  Copy,
+  ExternalLink,
+  RefreshCw,
+  RotateCcw,
+  Save,
+} from "lucide-react";
 import { FontCatalogPicker } from "../components/FontCatalogPicker";
 import { Skeleton, SkeletonFields } from "../components/PanelState";
 import { LocalShellIcon } from "../components/LocalShellIcon";
 import { StepSlider } from "../components/StepSlider";
 import { api, errorMessage } from "../lib/api";
+import { formatDiagnosticsSummary, platformDisplayName } from "../lib/diagnostics";
 import {
   DEFAULT_HEADER_METRICS,
   HEADER_METRIC_LABELS,
@@ -68,7 +77,7 @@ const sections = {
   ssh: [
     "app",
     "SSH environment",
-    "ssh.exe openssh executable config agent paths platform diagnostics",
+    "ssh.exe openssh executable config agent paths platform diagnostics copy report bug issue",
   ],
 } satisfies Record<string, [Category, string, string]>;
 
@@ -224,14 +233,10 @@ export function SettingsPane({
   const [saveFailed, setSaveFailed] = useState(false);
   const [checking, setChecking] = useState(false);
   const [checkResult, setCheckResult] = useState<ManualCheckResult | null>(null);
-  const platformLabel =
-    environment?.platform === "windows"
-      ? "Windows"
-      : environment?.platform === "macos"
-        ? "macOS"
-        : environment?.platform === "linux"
-          ? "Linux"
-          : "Unsupported platform";
+  const [diagnosticsCopied, setDiagnosticsCopied] = useState(false);
+  const [diagnosticsError, setDiagnosticsError] = useState<string | null>(null);
+  const diagnosticsTimer = useRef<number | undefined>(undefined);
+  const platformLabel = platformDisplayName(environment?.platform);
   const [category, setCategory] = useState<Category>("general");
   const [terminalSection, setTerminalSection] = useState<TerminalSection>("appearance");
   const [search, setSearch] = useState("");
@@ -243,9 +248,34 @@ export function SettingsPane({
   useEffect(
     () => () => {
       if (categoryScrollFrame.current !== null) cancelAnimationFrame(categoryScrollFrame.current);
+      window.clearTimeout(diagnosticsTimer.current);
     },
     [],
   );
+
+  async function copyDiagnostics() {
+    if (!environment) return;
+    window.clearTimeout(diagnosticsTimer.current);
+    setDiagnosticsError(null);
+    const summary = formatDiagnosticsSummary(appVersion, environment);
+    try {
+      if (environment.desktopOs === "windows" || environment.platform === "windows") {
+        await navigator.clipboard.writeText(summary);
+      } else {
+        await api.writeClipboard(summary);
+      }
+      setDiagnosticsCopied(true);
+      diagnosticsTimer.current = window.setTimeout(() => setDiagnosticsCopied(false), 2000);
+    } catch (error) {
+      setDiagnosticsCopied(false);
+      setDiagnosticsError(errorMessage(error));
+    }
+  }
+
+  function reportBug() {
+    setDiagnosticsError(null);
+    void api.openBugReport().catch((error: unknown) => setDiagnosticsError(errorMessage(error)));
+  }
 
   function selectTerminalSection(next: TerminalSection) {
     if (categoryScrollFrame.current !== null) {
@@ -908,7 +938,7 @@ export function SettingsPane({
                 </dl>
                 {manualUpdates ? (
                   <>
-                    <small>Install the latest Debian package to update Control Room.</small>
+                    <small>Install the latest package to update Control Room.</small>
                     <div className="settings-update-actions">
                       <button
                         type="button"
@@ -1025,47 +1055,74 @@ export function SettingsPane({
                     <SkeletonFields count={4} className="detail-list settings-ssh" />
                   </Skeleton>
                 ) : (
-                  <dl className="detail-list settings-ssh">
-                    <div>
-                      <dt>Platform</dt>
-                      <dd>{platformLabel}</dd>
-                    </div>
-                    <div>
-                      <dt>SSH executable</dt>
-                      {environment.sshPath ? (
-                        <dd className="technical">{environment.sshPath}</dd>
-                      ) : (
+                  <>
+                    <dl className="detail-list settings-ssh">
+                      <div>
+                        <dt>Platform</dt>
+                        <dd>{platformLabel}</dd>
+                      </div>
+                      <div>
+                        <dt>SSH executable</dt>
+                        {environment.sshPath ? (
+                          <dd className="technical">{environment.sshPath}</dd>
+                        ) : (
+                          <dd>
+                            <span className="settings-ssh-state">
+                              <span className="status-dot status-error" aria-hidden="true" />
+                              Not detected
+                            </span>
+                          </dd>
+                        )}
+                      </div>
+                      <div>
+                        <dt>SSH config</dt>
+                        <dd className="technical">{environment.sshConfigPath}</dd>
+                      </div>
+                      <div>
+                        <dt>SSH agent</dt>
                         <dd>
                           <span className="settings-ssh-state">
-                            <span className="status-dot status-error" aria-hidden="true" />
-                            Not detected
+                            <span
+                              className={`status-dot${environment.sshAgentAvailable ? " status-connected" : ""}`}
+                              aria-hidden="true"
+                            />
+                            {environment.sshAgentAvailable
+                              ? "Identity loaded"
+                              : "No identity loaded"}
                           </span>
+                          {!environment.sshAgentAvailable && (
+                            <span className="settings-ssh-hint">
+                              The agent may be stopped or holding no keys. Check with{" "}
+                              <code>ssh-add -l</code> in a terminal.
+                            </span>
+                          )}
                         </dd>
+                      </div>
+                    </dl>
+                    <div className="settings-update-actions">
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        onClick={() => void copyDiagnostics()}
+                      >
+                        <Copy size={14} /> Copy diagnostics
+                      </button>
+                      <button type="button" className="secondary-button" onClick={reportBug}>
+                        <ExternalLink size={14} /> Report a bug
+                      </button>
+                      {diagnosticsError ? (
+                        <p className="inline-error settings-update-error" role="alert">
+                          <span>{diagnosticsError}</span>
+                        </p>
+                      ) : (
+                        diagnosticsCopied && (
+                          <p className="settings-update-status" role="status">
+                            Diagnostics copied.
+                          </p>
+                        )
                       )}
                     </div>
-                    <div>
-                      <dt>SSH config</dt>
-                      <dd className="technical">{environment.sshConfigPath}</dd>
-                    </div>
-                    <div>
-                      <dt>SSH agent</dt>
-                      <dd>
-                        <span className="settings-ssh-state">
-                          <span
-                            className={`status-dot${environment.sshAgentAvailable ? " status-connected" : ""}`}
-                            aria-hidden="true"
-                          />
-                          {environment.sshAgentAvailable ? "Identity loaded" : "No identity loaded"}
-                        </span>
-                        {!environment.sshAgentAvailable && (
-                          <span className="settings-ssh-hint">
-                            The agent may be stopped or holding no keys. Check with{" "}
-                            <code>ssh-add -l</code> in a terminal.
-                          </span>
-                        )}
-                      </dd>
-                    </div>
-                  </dl>
+                  </>
                 )}
               </SettingsSection>
             </form>

@@ -4,11 +4,19 @@ mod linux;
 
 #[cfg(any(windows, target_os = "linux", target_os = "macos", test))]
 const DOCUMENTATION_URL: &str = "https://younescodes.github.io/control-room/";
+#[cfg(any(windows, target_os = "linux", target_os = "macos", test))]
+const BUG_REPORT_URL: &str = "https://github.com/YounesCodes/control-room/issues/new/choose";
 
 /// Open only the published documentation. Callers cannot supply URLs or paths.
 #[tauri::command(async)]
 pub fn open_documentation() -> Result<(), String> {
     open_in_browser(DOCUMENTATION_URL)
+}
+
+/// Opens the issue chooser for reporting bugs. The URL is owned by the app.
+#[tauri::command(async)]
+pub fn open_bug_report() -> Result<(), String> {
+    open_in_browser(BUG_REPORT_URL)
 }
 
 const MAX_TERMINAL_LINK_LENGTH: usize = 2048;
@@ -127,6 +135,16 @@ mod tests {
         let command = macos_browser_command(DOCUMENTATION_URL);
         assert_eq!(command.get_program(), "/usr/bin/open");
         assert_eq!(command.get_args().collect::<Vec<_>>(), [DOCUMENTATION_URL]);
+    }
+
+    #[test]
+    fn bug_report_url_points_to_the_github_issue_chooser() {
+        let command = macos_browser_command(BUG_REPORT_URL);
+        assert_eq!(command.get_program(), "/usr/bin/open");
+        assert_eq!(
+            command.get_args().collect::<Vec<_>>(),
+            ["https://github.com/YounesCodes/control-room/issues/new/choose"]
+        );
     }
 
     #[test]
