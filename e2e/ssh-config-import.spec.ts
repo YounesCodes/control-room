@@ -65,7 +65,9 @@ describe("Import from SSH config", () => {
     expect(await $(".ssh-import-host[data-saved]").getProperty("textContent")).toContain(
       "e2e-bastion",
     );
-    await expect($(".ssh-import-skipped")).toHaveText("Patterns skipped: *.internal");
+    expect(await $(".ssh-import-skipped").getProperty("textContent")).toBe(
+      "Patterns skipped: *.internal",
+    );
     await $(".ssh-import-host*=e2e-nas").$("input[type=checkbox]").click();
     await expect($("button=Add 2 connections")).toBeDisabled();
     await $("input[aria-label='Username for e2e-nas']").setValue("root");
