@@ -33,7 +33,7 @@ jobs:
         shell: pwsh
         run: if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) { choco install unzip --no-progress -y }
       - name: Install cargo-audit from a prebuilt release
-        uses: taiki-e/install-action@v2.90.11
+        uses: taiki-e/install-action@v2.90.16
         with:
           tool: cargo-audit
           fallback: none
