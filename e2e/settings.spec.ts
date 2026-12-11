@@ -92,7 +92,7 @@ describe("Settings and native window", () => {
     for (const narrow of [false, true, false]) {
       await browser.execute((narrow) => {
         document.querySelector<HTMLElement>(".host-metrics")!.style.maxWidth = narrow
-          ? "340px"
+          ? "270px"
           : "";
       }, narrow);
       await browser.waitUntil(() =>
