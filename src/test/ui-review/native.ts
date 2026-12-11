@@ -295,6 +295,26 @@ const metricsSettings =
     ? { ...settings, hostMetricsEnabled: true }
     : settings;
 const metricsStart = Date.parse("2026-11-01T10:00:00Z");
+
+const EXAMPLE_RELEASE_NOTES = [
+  "## Download",
+  "",
+  "- **Windows:** [Installer](https://example.invalid/Control.Room_0.0.1_x64-setup.exe)",
+  "- **Linux:** [Debian package](https://example.invalid/Control.Room_0.0.1_amd64.deb)",
+  "",
+  "Checksums: [SHA256SUMS.txt](https://example.invalid/SHA256SUMS.txt)",
+  "",
+  "## What’s new",
+  "",
+  "- **Import hosts.** Add connections from the hosts in your SSH config.",
+  "- **Right-click menus** for tabs, split groups and saved connections.",
+  "- **Launch at sign-in.** A new option in **Settings → General & Monitoring**.",
+  "",
+  "## Fixes",
+  "",
+  "- Pasted text can no longer break out of paste mode.",
+].join("\n");
+
 function trendSample() {
   const now = Date.now();
   const seconds = (now - metricsStart) / 1000;
@@ -817,17 +837,18 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
       result = args.enabled;
       break;
     case "pending_update_notice":
-      result = null;
+      result =
+        state === "whats-new" ? { version: "0.0.1-example", notes: EXAMPLE_RELEASE_NOTES } : null;
       break;
     case "check_for_update":
       if (state === "update-failed")
         throw new Error("Could not reach the update server: connection timed out");
       result =
-        state === "update-available"
+        state === "update-available" || state === "update-notes"
           ? {
               currentVersion: "0.0.0-example",
               version: "0.0.1-example",
-              notes: null,
+              notes: state === "update-notes" ? EXAMPLE_RELEASE_NOTES : null,
               publishedAt: null,
             }
           : null;

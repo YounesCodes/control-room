@@ -349,10 +349,41 @@
         "security-no-keys",
         "connection-suggestions",
         "import-hosts",
-        "import-hosts-many"
+        "import-hosts-many",
+        "update-notes",
+        "whats-new"
       ],
       "ready": ".app-shell",
       "prepare": {
+        "update-notes": [
+          {
+            "role": "button",
+            "name": "Open Settings"
+          },
+          {
+            "role": "button",
+            "name": "App & Diagnostics",
+            "optional": true
+          },
+          {
+            "role": "combobox",
+            "name": "Settings category",
+            "option": "app",
+            "optional": true
+          },
+          {
+            "role": "button",
+            "name": "Check for updates"
+          },
+          {
+            "role": "button",
+            "name": "Close Settings"
+          },
+          {
+            "role": "button",
+            "name": "Update available: Control Room 0.0.1-example"
+          }
+        ],
         "connection-suggestions": [
           { "selector": ".compact-navigation-toggle", "optional": true },
           { "role": "button", "name": "Add connection" },
@@ -776,7 +807,9 @@
         "security-stale": ".ssh-security-dialog .inline-error",
         "security-fallback": ".ssh-security-dialog .security-footer",
         "security-key-sign-in": ".ssh-security-dialog .key-sign-in-actions",
-        "security-no-keys": ".ssh-security-dialog .security-finding-action"
+        "security-no-keys": ".ssh-security-dialog .security-finding-action",
+        "update-notes": ".update-panel",
+        "whats-new": ".whats-new"
       }
     },
     "terminal": {
