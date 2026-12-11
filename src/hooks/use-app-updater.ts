@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Channel } from "@tauri-apps/api/core";
 import { api } from "../lib/api";
 import {
+  FAILED_CHECK_RETRY_MS,
   FIRST_CHECK_DELAY_MS,
   FOREGROUND_REFRESH_AFTER_MS,
   PERIODIC_CHECK_INTERVAL_MS,
@@ -49,6 +50,7 @@ export function useAppUpdater(automaticChecks: boolean) {
     [],
   );
   const lastCheckedAt = useRef<number | null>(null);
+  const lastCheckFailed = useRef(false);
   const automaticRef = useRef(automaticChecks);
   automaticRef.current = automaticChecks;
   const checkInFlight = useRef(false);
@@ -67,9 +69,11 @@ export function useAppUpdater(automaticChecks: boolean) {
       try {
         const info = await api.checkForUpdate();
         lastCheckedAt.current = Date.now();
+        lastCheckFailed.current = false;
         setState(info ? { status: "available", info } : idleUpdateState);
       } catch {
         lastCheckedAt.current = Date.now();
+        lastCheckFailed.current = true;
         setState(idleUpdateState);
       } finally {
         checkInFlight.current = false;
@@ -94,10 +98,12 @@ export function useAppUpdater(automaticChecks: boolean) {
     try {
       const info = await api.checkForUpdate();
       lastCheckedAt.current = Date.now();
+      lastCheckFailed.current = false;
       setState(info ? { status: "available", info } : idleUpdateState);
       return info ? { outcome: "available", version: info.version } : { outcome: "current" };
     } catch (error) {
       lastCheckedAt.current = Date.now();
+      lastCheckFailed.current = true;
       setState(idleUpdateState);
       return { outcome: "failed", failure: asFailure(error, "check") };
     } finally {
@@ -197,7 +203,7 @@ export function useAppUpdater(automaticChecks: boolean) {
           state: stateRef.current,
           lastCheckedAt: lastCheckedAt.current,
           now: Date.now(),
-          intervalMs: PERIODIC_CHECK_INTERVAL_MS,
+          intervalMs: lastCheckFailed.current ? FAILED_CHECK_RETRY_MS : PERIODIC_CHECK_INTERVAL_MS,
         }),
       );
     };
@@ -210,7 +216,9 @@ export function useAppUpdater(automaticChecks: boolean) {
           state: stateRef.current,
           lastCheckedAt: lastCheckedAt.current,
           now: Date.now(),
-          thresholdMs: FOREGROUND_REFRESH_AFTER_MS,
+          thresholdMs: lastCheckFailed.current
+            ? FAILED_CHECK_RETRY_MS
+            : FOREGROUND_REFRESH_AFTER_MS,
         }),
       );
     };
