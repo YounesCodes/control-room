@@ -1747,7 +1747,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
         (cell) => cell.dataset.metric,
       );
     await expect.poll(visibleMetrics).toEqual(["cpu", "ram", "gpu", "diskIo"]);
-    strip.style.maxWidth = "300px";
+    strip.style.maxWidth = "270px";
     await expect.poll(visibleMetrics).toEqual(["cpu", "ram"]);
     expect(row).not.toHaveAttribute("tabindex");
     expect(row).toHaveAttribute("data-tauri-drag-region");
