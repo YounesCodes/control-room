@@ -346,10 +346,30 @@
         "security-stale",
         "security-fallback",
         "security-key-sign-in",
-        "security-no-keys"
+        "security-no-keys",
+        "connection-suggestions",
+        "import-hosts",
+        "import-hosts-many"
       ],
       "ready": ".app-shell",
       "prepare": {
+        "connection-suggestions": [
+          { "selector": ".compact-navigation-toggle", "optional": true },
+          { "role": "button", "name": "Add connection" },
+          { "role": "combobox", "name": "SSH destination", "fill": "pr" },
+          { "role": "combobox", "name": "SSH destination", "press": "ArrowDown" }
+        ],
+        "import-hosts": [
+          { "selector": ".compact-navigation-toggle", "optional": true },
+          { "role": "button", "name": "Add connection" },
+          { "role": "button", "name": "Import hosts" }
+        ],
+        "import-hosts-many": [
+          { "selector": ".compact-navigation-toggle", "optional": true },
+          { "role": "button", "name": "Add connection" },
+          { "role": "button", "name": "Import hosts" },
+          { "role": "textbox", "name": "Filter hosts", "fill": "lab-node-1" }
+        ],
         "connection": [
           {
             "selector": ".compact-navigation-toggle",

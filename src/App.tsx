@@ -1916,6 +1916,11 @@ export function App() {
   }
 
   function saveConnection(saved: SavedConnection) {
+    rememberSavedConnection(saved);
+    setDialogConnection(null);
+  }
+
+  function rememberSavedConnection(saved: SavedConnection) {
     const previous = connectionsRef.current.find((connection) => connection.id === saved.id);
     const targetChanged = previous && connectionTargetKey(previous) !== connectionTargetKey(saved);
     if (targetChanged) {
@@ -1942,7 +1947,6 @@ export function App() {
     });
     setWorkspaces((current) => updateWorkspaceConnectionSnapshots(current, saved));
     if (targetChanged) detectConnectionCapabilities(saved.id);
-    setDialogConnection(null);
   }
 
   function handleTagUpdated(updatedTag: ConnectionTag) {
@@ -3715,8 +3719,10 @@ export function App() {
           groups={connectionGroups}
           knownTags={knownTags}
           globalSudoEnabled={settings.globalSudoEnabled}
+          savedDestinations={connections.map((connection) => connection.destination)}
           onClose={() => setDialogConnection(null)}
           onSaved={saveConnection}
+          onImported={(imported) => imported.forEach(rememberSavedConnection)}
         />
       )}
       {remoteShellRequest && (

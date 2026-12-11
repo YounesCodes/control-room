@@ -21,6 +21,7 @@ mod platform;
 mod remote;
 mod session;
 mod ssh;
+mod ssh_config;
 mod ssh_mux;
 mod ssh_security;
 mod systemd;
@@ -161,6 +162,7 @@ pub fn run() {
             fonts::preview_catalog_font,
             fonts::install_catalog_font,
             commands::list_connections,
+            commands::list_ssh_config_hosts,
             transfers::list_transfer_folder,
             transfers::choose_transfer_paths,
             transfers::transfer_file,

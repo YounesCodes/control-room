@@ -12,7 +12,7 @@ use crate::{
         HistoryEntry, HistoryInput, HostCapabilities, HostResources, LOG_TAIL_OPTIONS,
         ListeningSocket, LocalSessionStarted, LocalShellCatalog, PersistedWorkspaceState,
         SavedConnection, SavedConnectionInput, ScratchpadNote, ScratchpadNoteInput, SessionStarted,
-        SettingsContract, StreamStarted, SystemdUnit,
+        SettingsContract, SshConfigHosts, StreamStarted, SystemdUnit,
     },
     platform,
     remote::{
@@ -42,6 +42,11 @@ pub fn get_environment_info() -> EnvironmentInfo {
 #[tauri::command]
 pub fn list_connections(database: State<'_, Database>) -> Result<Vec<SavedConnection>, String> {
     database.list_connections()
+}
+
+#[tauri::command(async)]
+pub fn list_ssh_config_hosts() -> SshConfigHosts {
+    crate::ssh_config::list_hosts()
 }
 
 #[tauri::command]
