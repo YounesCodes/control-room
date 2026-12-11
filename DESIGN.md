@@ -170,8 +170,7 @@ green. Offer sudo only for a permission error.
 Menus, panels, and popovers open as anchored overlays with one shared entrance
 and exit motion. They flip above the trigger when the window lacks room, keep
 their edges inside the window gutters, and dismiss after a resize instead of
-floating away from their anchor. Menus support arrow keys, Home, End, Enter,
-and Escape.
+floating away from their anchor. Menus support arrow keys, Enter, and Escape.
 
 Use app dialogs for confirmation and editing. Give them an accessible title,
 move keyboard focus in, keep it there, and return it on close. Keep the title
@@ -217,7 +216,8 @@ Text fields keep the system editing menu, and empty areas show no menu.
 Record a decision here only when it applies across the app: the palette,
 surfaces, type, motion, or a pattern several screens share. A rule that belongs
 to one feature goes in that feature's code, tests, and `docs/`, not here. Leave
-exact values to `src/styles/tokens.css`. `src/color-palette.test.ts` and
-`src/ui-hierarchy.test.ts` protect selected palette, contrast, and structural
-rules. If a design decision changes, update the relevant guardrail and explain
+exact values to `src/styles/tokens.css`. `src/color-palette.test.ts`,
+`src/stylesheets.test.ts`, `src/typography.test.ts`, and `src/motion.test.ts`
+protect selected palette, contrast, stylesheet, typography, and motion rules.
+If a design decision changes, update the relevant guardrail and explain
 the reason in the change.

@@ -113,6 +113,9 @@ export const config: WebdriverIO.Config = {
       browser,
     );
   },
+  afterSession: async () => {
+    if (!isMac) await waitForRecordedApplications(dataDirectory);
+  },
   onComplete: async () => {
     try {
       await stopOwnedDrivers(dataDirectory);
