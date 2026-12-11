@@ -434,6 +434,15 @@ If a failed updater run leaves its marked installation, explicitly select
 `e2e/updater-lifecycle-cleanup.spec.ts` before retrying. Cleanup verifies the marker
 and temporary-directory boundary and never removes the ordinary app's data.
 
+To check a real release, explicitly select `e2e/published-update.spec.ts` on the
+Windows or Linux lab. It installs a published release (v0.9.9 unless
+`CONTROL_ROOM_PUBLISHED_UPDATE_FROM` names another tag), seeds data, and updates
+through the app's own updater from the live GitHub feed. It passes when the
+installed binary matches the latest published release byte for byte and every
+seeded field survives. Linux keeps its data in the fixture folder; Windows refuses
+to run over existing app data. After a failed run, select
+`e2e/published-update-cleanup.spec.ts` before retrying.
+
 For the Windows lab helper, explicitly select `e2e/install-upgrade.spec.ts`. Ordinary
 desktop runs exclude that spec. It closes the debug app before installing packages
 and reuses the matching native WebView2 driver. A standalone Windows invocation can
