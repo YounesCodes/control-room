@@ -117,6 +117,7 @@ export function TerminalPane({
   const sessionGenerationRef = useRef(0);
   const pendingInputRef = useRef(new BoundedByteQueue());
   const acceptingInputRef = useRef(false);
+  const sessionOutputOpenRef = useRef(false);
   const pendingHistoryRef = useRef<PendingHistory | null>(null);
   const earlySessionEventsRef = useRef(new Map<string, SessionStateEvent>());
   const historyPausedRef = useRef(remote?.historyPaused ?? false);
@@ -217,6 +218,7 @@ export function TerminalPane({
     processingRef.current?.reset();
     titleRef.current?.reset();
     acceptingInputRef.current = false;
+    sessionOutputOpenRef.current = false;
     pendingInputRef.current.clear();
     sessionIdRef.current = null;
     pendingHistoryRef.current = null;
@@ -411,26 +413,27 @@ export function TerminalPane({
     };
     container.addEventListener("paste", handlePaste, { capture: true });
 
+    const hasLiveSession = () => Boolean(sessionIdRef.current || sessionOutputOpenRef.current);
     const promptDisposable = terminal.parser.registerOscHandler(133, (data) => {
       startupTimingRef.current?.shellMarker(data);
-      if (!sessionIdRef.current) return false;
+      if (!hasLiveSession()) return false;
       titleRef.current?.marker(data);
       processingRef.current?.shellMarker(data);
       return false;
     });
     const progressDisposable = terminal.parser.registerOscHandler(9, (data) => {
-      if (!sessionIdRef.current) return false;
+      if (!hasLiveSession()) return false;
       return processingRef.current?.progress(data) ?? false;
     });
     const oscDisposable = terminal.parser.registerOscHandler(633, (data) => {
       if (!data.startsWith("ControlRoom;")) {
         startupTimingRef.current?.shellMarker(data);
-        if (sessionIdRef.current) titleRef.current?.marker(data);
-        if (sessionIdRef.current) processingRef.current?.shellMarker(data);
+        if (hasLiveSession()) titleRef.current?.marker(data);
+        if (hasLiveSession()) processingRef.current?.shellMarker(data);
         return false;
       }
       if (isControlRoomConnectedOsc(data)) return true;
-      if (!sessionIdRef.current) return true;
+      if (!hasLiveSession()) return true;
       try {
         const event = parseHistoryOsc(data);
         if (!event) {
@@ -566,6 +569,7 @@ export function TerminalPane({
       processingRef.current?.reset();
       titleRef.current?.reset();
       acceptingInputRef.current = false;
+      sessionOutputOpenRef.current = false;
       pendingInputRef.current.clear();
       sessionIdRef.current = null;
       onSessionRef.current(null);
@@ -592,6 +596,7 @@ export function TerminalPane({
     startupTimingRef.current = startupTiming;
 
     acceptingInputRef.current = true;
+    sessionOutputOpenRef.current = false;
     processingRef.current?.reset();
     titleRef.current?.reset();
     pendingInputRef.current.clear();
@@ -656,6 +661,7 @@ export function TerminalPane({
     const startupPhase = (phase: string) =>
       startupContainer?.setAttribute("data-terminal-startup-phase", phase);
     const startBackend = () => {
+      sessionOutputOpenRef.current = true;
       startupPhase("native");
       startupTiming.mark("layout");
       initialCols = terminal.cols;
@@ -743,6 +749,7 @@ export function TerminalPane({
         startupTiming.mark("started");
         ownedSessionId = sessionId;
         sessionIdRef.current = sessionId;
+        sessionOutputOpenRef.current = false;
         if (terminal.cols !== initialCols || terminal.rows !== initialRows) {
           await api.resizeSession(sessionId, terminal.cols, terminal.rows);
           if (disposed || generation !== sessionGenerationRef.current) return;
@@ -769,6 +776,7 @@ export function TerminalPane({
         startupPhase("error");
         startupTiming.cancel();
         acceptingInputRef.current = false;
+        sessionOutputOpenRef.current = false;
         pendingInputRef.current.clear();
         const message = errorMessage(error);
         setLocalError(message);
@@ -783,6 +791,7 @@ export function TerminalPane({
       if (startupTimingRef.current === startupTiming) startupTimingRef.current = null;
       sessionGenerationRef.current += 1;
       acceptingInputRef.current = false;
+      sessionOutputOpenRef.current = false;
       pendingInputRef.current.clear();
       pendingHistoryRef.current = null;
       processingRef.current?.reset();
