@@ -51,7 +51,7 @@ describe("Import from SSH config", () => {
     await expect(destination).toHaveValue("e2e-bastion");
     await expect($("input[aria-label='Display name']")).toHaveValue("e2e-bastion");
     await expect($("input[aria-label='Username']")).toHaveValue("admin");
-    await expect($("*=From your SSH config: admin@192.0.2.10")).toBeDisplayed();
+    await expect($("small*=From your SSH config: admin@192.0.2.10")).toBeDisplayed();
     await $(".modal-actions button[type=submit]").click();
     await expect($(".host-main*=e2e-bastion")).toBeDisplayed();
 
