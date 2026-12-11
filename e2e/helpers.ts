@@ -92,6 +92,18 @@ export function managedLinuxWindow(pid: number) {
   }
   throw new Error(`No managed "Control Room" window belongs to process ${pid}`);
 }
+async function appDocumentRendered() {
+  return browser
+    .waitUntil(
+      () => browser.execute(() => (document.getElementById("root")?.childElementCount ?? 0) > 0),
+      { timeout: 20_000, interval: 250 },
+    )
+    .then(
+      () => true,
+      () => false,
+    );
+}
+
 export async function restartApp(preserve = true) {
   const previous = await runtime();
   if (isMac) recordMacApplication(process.env.CONTROL_ROOM_E2E_DATA_DIR!, previous.appPid);
@@ -135,13 +147,20 @@ export async function restartApp(preserve = true) {
       { timeout: 30_000 },
     );
   }
-  await browser.reloadSession({
-    ...browser.requestedCapabilities,
-    "tauri:options": {
-      application,
-      args: [`--e2e-data-dir=${directory}`],
-    },
-  } as unknown as WebdriverIO.Capabilities);
+  const launch = () =>
+    browser.reloadSession({
+      ...browser.requestedCapabilities,
+      "tauri:options": {
+        application,
+        args: [`--e2e-data-dir=${directory}`],
+      },
+    } as unknown as WebdriverIO.Capabilities);
+  await launch();
+  if (!isMac && !(await appDocumentRendered())) {
+    await launch();
+    if (!(await appDocumentRendered()))
+      throw new Error("The relaunched WebView stayed on an empty document");
+  }
   if (isMac) await ipc("plugin:window|set_focus", { label: "main" });
   await browser.waitUntil(
     async () => {

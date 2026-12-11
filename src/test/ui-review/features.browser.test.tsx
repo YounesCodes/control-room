@@ -52,19 +52,13 @@ afterEach(() => {
 });
 
 async function mount({ scenario, state }: FixtureReference) {
-  const location = window.location.href;
   const query = new URLSearchParams({ scenario, state });
-  history.replaceState(history.state, "", `?${query}`);
-  try {
-    fixture.native = await import(/* @vite-ignore */ `./native.ts?${query}&mount=${++mounts}`);
-    const element = document.createElement("div");
-    document.body.append(element);
-    const root = createRoot(element);
-    root.render(createElement(App));
-    mounted = { root, element };
-  } finally {
-    history.replaceState(history.state, "", location);
-  }
+  fixture.native = await import(/* @vite-ignore */ `./native.ts?${query}&mount=${++mounts}`);
+  const element = document.createElement("div");
+  document.body.append(element);
+  const root = createRoot(element);
+  root.render(createElement(App));
+  mounted = { root, element };
   const { ready } = registry.scenarios[scenario as keyof typeof registry.scenarios];
   await expect.poll(() => document.querySelector(ready)).toBeTruthy();
 }

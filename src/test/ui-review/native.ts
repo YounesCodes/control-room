@@ -19,7 +19,8 @@ import type {
 } from "../../types";
 import registry from "./scenarios.json";
 
-const params = new URLSearchParams(location.search);
+const moduleParams = new URL(import.meta.url).searchParams;
+const params = moduleParams.has("scenario") ? moduleParams : new URLSearchParams(location.search);
 const scenario = params.get("scenario") ?? "settings";
 const state = params.get("state") ?? "populated";
 const linux = scenario === "settings" && state.startsWith("linux-");
