@@ -153,3 +153,14 @@
 .settings-ssh dd.technical {
   font-size: 12px;
 }
+
+@media (max-width: 680px) {
+  .update-panel {
+    position: fixed;
+    top: 48px;
+    right: 13px;
+    left: 13px;
+    width: auto;
+    max-width: none;
+  }
+}
