@@ -4,6 +4,7 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAppUpdater } from "./use-app-updater";
 import {
+  FAILED_CHECK_RETRY_MS,
   FIRST_CHECK_DELAY_MS,
   FOREGROUND_REFRESH_AFTER_MS,
   PERIODIC_CHECK_INTERVAL_MS,
@@ -114,6 +115,22 @@ describe("automatic update scheduler", () => {
       await vi.advanceTimersByTimeAsync(2 * SCHEDULER_TICK_INTERVAL_MS);
     });
     expect(checkForUpdate).toHaveBeenCalledTimes(2);
+  });
+
+  it("retries a failed check within minutes instead of waiting an hour", async () => {
+    checkForUpdate.mockRejectedValueOnce(new Error("offline"));
+    const { result } = renderHook(() => useAppUpdater(true));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(FIRST_CHECK_DELAY_MS);
+    });
+    expect(checkForUpdate).toHaveBeenCalledTimes(1);
+
+    checkForUpdate.mockImplementation(async () => info);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(FAILED_CHECK_RETRY_MS + SCHEDULER_TICK_INTERVAL_MS);
+    });
+    expect(checkForUpdate).toHaveBeenCalledTimes(2);
+    expect(result.current.state.status).toBe("available");
   });
 
   it("does not recheck while an update is already available", async () => {
