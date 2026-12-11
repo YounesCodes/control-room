@@ -116,6 +116,33 @@ describe("release notes parsing", () => {
     ]);
   });
 
+  it("leaves out the download links and the What's new heading of a release body", () => {
+    const body = [
+      "## Download",
+      "",
+      "- **Windows:** [Installer](https://github.com/a/b/releases/download/v1.0.0/setup.exe)",
+      "",
+      "Checksums: [SHA256SUMS.txt](https://github.com/a/b/releases/download/v1.0.0/SHA256SUMS.txt)",
+      "",
+      "## What’s new",
+      "",
+      "- **Import hosts.** Add connections from your SSH config.",
+      "",
+      "## Fixes",
+      "",
+      "- A fix.",
+    ].join("\n");
+
+    expect(parseReleaseNotes(body)).toEqual([
+      { kind: "bullets", items: ["Import hosts. Add connections from your SSH config."] },
+      { kind: "heading", text: "Fixes" },
+      { kind: "bullets", items: ["A fix."] },
+    ]);
+    expect(releaseNotesAreEmpty("## Download\n\n- [Installer](https://example.invalid)")).toBe(
+      true,
+    );
+  });
+
   it("treats missing or blank notes as nothing to show", () => {
     expect(parseReleaseNotes(null)).toEqual([]);
     expect(parseReleaseNotes("")).toEqual([]);

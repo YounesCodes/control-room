@@ -95,3 +95,4 @@ export const FIRST_CHECK_DELAY_MS = 10_000;
 export const PERIODIC_CHECK_INTERVAL_MS = 60 * 60 * 1000;
 export const SCHEDULER_TICK_INTERVAL_MS = 5 * 60 * 1000;
 export const FOREGROUND_REFRESH_AFTER_MS = 15 * 60 * 1000;
+export const FAILED_CHECK_RETRY_MS = 5 * 60 * 1000;

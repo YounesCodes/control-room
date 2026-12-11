@@ -300,6 +300,10 @@
         {
           "scenario": "settings",
           "states": ["update-failed", "update-available", "linux-package"]
+        },
+        {
+          "scenario": "dialogs",
+          "states": ["update-notes", "whats-new"]
         }
       ],
       "entryPoints": [
