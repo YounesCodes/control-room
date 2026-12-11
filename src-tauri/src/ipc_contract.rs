@@ -61,6 +61,8 @@ fn declarations(config: &Config) -> Vec<String> {
         UpdateFailure::decl(config),
         UpdateProgress::decl(config),
         EnvironmentInfo::decl(config),
+        SshConfigHost::decl(config),
+        SshConfigHosts::decl(config),
         LocalShellKind::decl(config),
         LocalShellProfile::decl(config),
         AdministratorTerminalStatus::decl(config),

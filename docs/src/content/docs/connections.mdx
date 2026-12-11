@@ -11,6 +11,12 @@ A connection is a saved host. Control Room uses the OpenSSH client on your compu
 
 On Linux and macOS, the host views share one SSH connection, which closes after a minute of no use. For those views, this replaces any `ControlMaster` setting in your SSH config. Terminals always open their own connection.
 
+## Import from SSH config
+
+If `~/.ssh/config` has hosts you haven't saved, **Add connection** says how many and offers **Import hosts**. Check the hosts you want, then add them. A host with no `User` line asks for a username first. To put a host in a group or give it tags, use **Edit connection** after importing it.
+
+Control Room saves each host under its name from the config, so OpenSSH keeps applying that host's address, port, key, and jump host. It reads `Include` files, skips wildcard entries such as `Host *`, and ignores `Match` blocks. It reads the file directly and never runs `ssh` to do it, so nothing in the config is run.
+
 ## Password or SSH key
 
 The terminal can ask for your password like any SSH client. The host views and the shell list can't, because they run commands in the background. For **Files**, **Systemd**, **Ports**, **Docker**, **Logs**, and **History**, the host needs to accept an SSH key, or a key in ssh-agent.

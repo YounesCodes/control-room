@@ -9,6 +9,7 @@ const api = vi.hoisted(() => ({
   updateConnection: vi.fn(),
   createConnection: vi.fn(),
   testConnection: vi.fn(),
+  listSshConfigHosts: vi.fn(() => Promise.resolve({ hosts: [], skippedPatterns: [] })),
 }));
 
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn() }));

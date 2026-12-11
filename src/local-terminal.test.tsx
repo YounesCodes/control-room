@@ -12,6 +12,7 @@ const terminalInput = vi.hoisted(() => ({
 
 const api = vi.hoisted(() => ({
   listConnections: vi.fn(),
+  listSshConfigHosts: vi.fn().mockResolvedValue({ hosts: [], skippedPatterns: [] }),
   settingsContract: vi.fn(),
   environment: vi.fn(),
   workspaceState: vi.fn(),

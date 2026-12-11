@@ -1,9 +1,9 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
-import { Check, CircleCheck, FileKey, FolderCog, Minus, Stethoscope } from "lucide-react";
+import { Check, CircleCheck, FileKey, FileText, Minus, Stethoscope } from "lucide-react";
 import { api, errorMessage } from "../lib/api";
-import { tagBadgeStyle } from "../lib/connection-tag-color";
-import { MAX_TAGS_PER_CONNECTION, validateConnectionDraft } from "../lib/connection-validation";
+import { validateConnectionDraft } from "../lib/connection-validation";
+import { unsavedHosts } from "../lib/ssh-config-hosts";
 import { elevationCapabilityNote, elevationSource, elevationSummary } from "../lib/sudo-elevation";
 import type {
   ConnectionGroup,
@@ -11,25 +11,36 @@ import type {
   HostCapabilities,
   SavedConnection,
   SavedConnectionInput,
+  SshConfigHost,
+  SshConfigHosts,
 } from "../types";
+import { ConnectionTagSelector, toggledTagIds } from "./ConnectionTagSelector";
 import { Modal } from "./Modal";
+import { importDisplayName, SshConfigImport } from "./SshConfigImport";
+import { SshDestinationField } from "./SshDestinationField";
 
 interface ConnectionDialogProps {
   connection?: SavedConnection;
   groups: ConnectionGroup[];
   knownTags: ConnectionTag[];
   globalSudoEnabled: boolean;
+  savedDestinations?: string[];
   onClose: () => void;
   onSaved: (connection: SavedConnection) => void;
+  onImported?: (connections: SavedConnection[]) => void;
 }
+
+const NO_DESTINATIONS: string[] = [];
 
 export function ConnectionDialog({
   connection,
   groups,
   knownTags,
   globalSudoEnabled,
+  savedDestinations = NO_DESTINATIONS,
   onClose,
   onSaved,
+  onImported,
 }: ConnectionDialogProps) {
   const [displayName, setDisplayName] = useState(connection?.displayName ?? "");
   const [destination, setDestination] = useState(connection?.destination ?? "");
@@ -44,6 +55,37 @@ export function ConnectionDialog({
   const [error, setError] = useState<string | null>(null);
   const [testResult, setTestResult] = useState<HostCapabilities | null>(null);
   const [testError, setTestError] = useState<string | null>(null);
+  const [configHosts, setConfigHosts] = useState<SshConfigHosts | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [returnedFromImport, setReturnedFromImport] = useState(false);
+  const importButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (connection) return;
+    let current = true;
+    api.listSshConfigHosts().then(
+      (result) => {
+        if (current) setConfigHosts(result);
+      },
+      () => {},
+    );
+    return () => {
+      current = false;
+    };
+  }, [connection]);
+
+  useEffect(() => {
+    if (returnedFromImport) importButton.current?.focus();
+  }, [returnedFromImport]);
+
+  const hosts = configHosts?.hosts ?? [];
+  const importable = unsavedHosts(hosts, savedDestinations).length;
+
+  function pickHost(host: SshConfigHost) {
+    setDestination(host.alias);
+    if (!displayName.trim()) setDisplayName(importDisplayName(host.alias));
+    if (host.user && !username.trim()) setUsername(host.user);
+  }
 
   function input(): SavedConnectionInput {
     return {
@@ -60,13 +102,7 @@ export function ConnectionDialog({
   }
 
   function toggleTag(id: string) {
-    setSelectedTagIds((current) =>
-      current.includes(id)
-        ? current.filter((tagId) => tagId !== id)
-        : current.length < MAX_TAGS_PER_CONNECTION
-          ? [...current, id]
-          : current,
-    );
+    setSelectedTagIds((current) => toggledTagIds(current, id));
   }
 
   async function chooseIdentity() {
@@ -128,6 +164,23 @@ export function ConnectionDialog({
 
   const capabilityNote = elevationCapabilityNote(testResult?.passwordlessSudo ?? null);
 
+  if (importing && configHosts)
+    return (
+      <Modal title="Import hosts" onClose={onClose} className="connection-dialog">
+        <SshConfigImport
+          hosts={configHosts.hosts}
+          skippedPatterns={configHosts.skippedPatterns}
+          savedDestinations={savedDestinations}
+          onBack={() => {
+            setImporting(false);
+            setReturnedFromImport(true);
+          }}
+          onImported={(connections) => onImported?.(connections)}
+          onDone={onClose}
+        />
+      </Modal>
+    );
+
   return (
     <Modal
       title={connection ? "Edit connection" : "Add connection"}
@@ -135,10 +188,28 @@ export function ConnectionDialog({
       className="connection-dialog"
     >
       <form className="form-stack connection-form" onSubmit={submit} noValidate>
+        {!connection && importable > 0 && onImported && (
+          <div className="ssh-import-notice">
+            <FileText size={14} aria-hidden="true" />
+            <span>
+              {importable === 1
+                ? "1 host in your SSH config isn't saved yet."
+                : `${importable} hosts in your SSH config aren't saved yet.`}
+            </span>
+            <button
+              ref={importButton}
+              className="secondary-button"
+              type="button"
+              onClick={() => setImporting(true)}
+            >
+              Import hosts
+            </button>
+          </div>
+        )}
         <label>
           <span>Display name</span>
           <input
-            autoFocus
+            autoFocus={!returnedFromImport}
             aria-label="Display name"
             value={displayName}
             onChange={(event) => setDisplayName(event.target.value)}
@@ -147,19 +218,13 @@ export function ConnectionDialog({
             required
           />
         </label>
-        <label>
-          <span>SSH destination</span>
-          <input
-            aria-label="SSH destination"
-            value={destination}
-            onChange={(event) => setDestination(event.target.value)}
-            placeholder="e.g. 192.0.2.10 or my-server"
-            maxLength={255}
-            required
-            spellCheck={false}
-          />
-          <small>Uses your OpenSSH configuration.</small>
-        </label>
+        <SshDestinationField
+          value={destination}
+          onChange={setDestination}
+          hosts={connection ? [] : hosts}
+          savedDestinations={savedDestinations}
+          onPick={pickHost}
+        />
         <label>
           <span>Username</span>
           <input
@@ -209,45 +274,11 @@ export function ConnectionDialog({
               ))}
             </select>
           </label>
-          <div className="connection-tag-selector">
-            <span>Tags</span>
-            {knownTags.length ? (
-              <div className="known-tag-list" aria-label="Available tags">
-                {knownTags.map((tag) => (
-                  <button
-                    className="connection-tag-badge"
-                    style={tagBadgeStyle(tag.color)}
-                    type="button"
-                    aria-pressed={selectedTagIds.includes(tag.id)}
-                    disabled={
-                      !selectedTagIds.includes(tag.id) &&
-                      selectedTagIds.length >= MAX_TAGS_PER_CONNECTION
-                    }
-                    key={tag.id}
-                    onClick={() => toggleTag(tag.id)}
-                  >
-                    {tag.name}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <small>
-                Create tags from{" "}
-                <span className="control-reference">
-                  <FolderCog size={13} aria-hidden="true" />
-                  Manage groups and tags
-                </span>
-                , then assign them here.
-              </small>
-            )}
-            {!!knownTags.length && (
-              <small>
-                {selectedTagIds.length > MAX_TAGS_PER_CONNECTION
-                  ? `Remove ${selectedTagIds.length - MAX_TAGS_PER_CONNECTION} ${selectedTagIds.length - MAX_TAGS_PER_CONNECTION === 1 ? "tag" : "tags"} to continue.`
-                  : `Select up to ${MAX_TAGS_PER_CONNECTION} local tags.`}
-              </small>
-            )}
-          </div>
+          <ConnectionTagSelector
+            knownTags={knownTags}
+            selectedTagIds={selectedTagIds}
+            onToggle={toggleTag}
+          />
         </div>
         <div className="elevation-field">
           <label className="checkbox-label">
