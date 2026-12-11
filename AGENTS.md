@@ -1,6 +1,6 @@
 # Control Room
 
-Control Room is a Windows desktop app for opening local shells and inspecting Linux systems over SSH.
+Control Room is a desktop app for Windows, Linux, and macOS that opens local shells and inspects Linux, Windows, and macOS hosts over SSH.
 
 The React frontend owns presentation and frontend state; the Rust/Tauri backend owns native processes, persistence, and remote operations.
 
@@ -40,7 +40,7 @@ Find nearby tests and existing implementation before changing a feature contract
 - For user-visible React UI changes, run a relevant focused headless scenario, such as `npm run ui:capture -- --scenario settings` or `npm run ui:capture -- --scenario systemd --state populated`. Use `--list` for scenarios/states. Presets are `normal` 1440×900, `narrow` 960×640, and `compact` 520×480; all run by default, or select one with `--viewport <preset>`. Find PNGs through `test-results/ui-review/<scenario>/<state>/<viewport>/capture/manifest.json`, then inspect readability, hierarchy, alignment, clipping, and consistency. See `docs/testing.md` for usage and limitations.
 - For substantial UI changes without a relevant scenario, create or extend a focused visual fixture in the feature PR whenever headless reproduction is technically practical; reporting a limitation is the fallback when it is impractical. Keep trivial changes proportionate. Compare redesigned layouts before/after at normal, narrow, and compact sizes, preserving before images outside the overwritten output folder. Exercise relevant loading, empty, populated, error, stale/unavailable, overflow, and reduced-motion states; fix and recapture as needed.
 - For motion/timing changes, use `npm run ui:motion -- --scenario settings` when applicable and inspect the before/start/during/after PNG sequence listed in the `motion/manifest.json` at the same scenario/state/viewport path. Confirm the intended transition occurs with normal motion enabled. Sampled poses do not prove frame pacing or native behavior.
-- Check impacted entry points and ways out, including toolbar/menu, command palette, shortcuts, Settings, navigation, split panes, and Focus Mode where applicable.
+- Check impacted entry points and ways out, including toolbar/menu, shortcuts, Settings, navigation, split panes, and Focus Mode where applicable.
 - Animate only to clarify an action or state. Avoid constant repaints, dropped frames, layout shifts, and motion that impedes work. Reserve stable space for live values, percentages, progress, and update indicators.
 - Use small focused unit tests for behavior defects and visual evidence for cosmetic/layout defects; avoid brittle tests for styling trivia. Passing tests or E2E checks do not replace visual review. Suitable existing hosted CI artifacts or user-provided captures may replace local capture; download an existing `ui-review` artifact rather than repeating a heavy run. Never claim visual verification without inspecting rendered results. Report unavailable capture or vision review, native-only gaps, and remaining verification limits, and include available evidence in the PR description.
 
