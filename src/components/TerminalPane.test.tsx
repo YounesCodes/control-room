@@ -540,6 +540,54 @@ describe("TerminalPane sessions", () => {
     expect(api.startSession).toHaveBeenCalledTimes(1);
   });
 
+  it("processes early OSC title and processing markers while an early remote start settles", async () => {
+    let finishStart!: (value: { sessionId: string }) => void;
+    api.startSession.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishStart = resolve;
+      }),
+    );
+    const onTitle = vi.fn();
+    const onProcessing = vi.fn();
+    renderPane(createRemoteWorkspace(connection), vi.fn(), { onTitle, onProcessing });
+    await vi.waitFor(() => expect(api.startSession).toHaveBeenCalledTimes(1));
+
+    act(() => {
+      xterm.osc.get(633)?.("E;htop -d 5");
+      xterm.osc.get(133)?.("C");
+    });
+
+    expect(onProcessing).toHaveBeenLastCalledWith(true);
+    await vi.waitFor(() => expect(onTitle).toHaveBeenLastCalledWith("htop"));
+
+    await act(async () => finishStart({ sessionId: "ssh-session" }));
+    act(() => xterm.osc.get(133)?.("D;0"));
+    expect(onProcessing).toHaveBeenLastCalledWith(false);
+    expect(onTitle).toHaveBeenLastCalledWith(null);
+  });
+
+  it("ignores OSC markers drained before the new backend session starts", async () => {
+    xterm.deferWrites = true;
+    const onTitle = vi.fn();
+    const onProcessing = vi.fn();
+    renderPane(createRemoteWorkspace(connection), vi.fn(), { onTitle, onProcessing });
+    await vi.waitFor(() => expect(xterm.pendingWrites).toHaveLength(1));
+
+    act(() => {
+      xterm.osc.get(633)?.("E;stale-command");
+      xterm.osc.get(133)?.("C");
+      xterm.osc.get(9)?.("4;1;50");
+    });
+
+    expect(onProcessing).not.toHaveBeenCalledWith(true);
+    await act(() => new Promise((resolve) => setTimeout(resolve, TERMINAL_TITLE_DELAY_MS + 50)));
+    expect(onTitle).not.toHaveBeenCalledWith("stale-command");
+
+    xterm.deferWrites = false;
+    await act(async () => xterm.pendingWrites.shift()?.());
+    await vi.waitFor(() => expect(api.startSession).toHaveBeenCalledTimes(1));
+  });
+
   it.each(["macos", "windows"] as const)(
     "starts a local %s shell at the settled grid so it never resizes after its first prompt",
     async (platform) => {
