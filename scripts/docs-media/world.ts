@@ -455,6 +455,7 @@ const replies: Record<string, (args: Record<string, any>) => unknown> = {
   }),
   list_connections: () => connections,
   list_connection_groups: () => groups,
+  list_ssh_config_hosts: () => ({ hosts: [], skippedPatterns: [] }),
   list_connection_tags: () => tags,
   test_connection: async () => {
     await wait(450);

@@ -1414,6 +1414,23 @@ fn escape_like(value: &str) -> String {
         .replace('_', "\\_")
 }
 
+pub(crate) fn storable_destination(destination: &str) -> bool {
+    !destination.is_empty()
+        && destination.chars().count() <= MAX_DESTINATION_CHARS
+        && !destination.starts_with('-')
+        && !destination
+            .chars()
+            .any(|character| character.is_whitespace() || character.is_control())
+}
+
+pub(crate) fn storable_username(username: &str) -> bool {
+    !username.is_empty()
+        && username.chars().count() <= MAX_USERNAME_CHARS
+        && username
+            .chars()
+            .all(|character| character.is_ascii_alphanumeric() || "._-".contains(character))
+}
+
 pub(crate) fn validate_connection_input(input: &SavedConnectionInput) -> Result<(), String> {
     let display_name = input.display_name.trim();
     if display_name.is_empty() {
@@ -1427,25 +1444,14 @@ pub(crate) fn validate_connection_input(input: &SavedConnectionInput) -> Result<
     if display_name.chars().any(char::is_control) {
         return Err("Display name cannot contain control characters".into());
     }
-    let destination = input.destination.trim();
-    if destination.is_empty()
-        || destination.chars().count() > MAX_DESTINATION_CHARS
-        || destination.starts_with('-')
-        || destination
-            .chars()
-            .any(|character| character.is_whitespace() || character.is_control())
-    {
+    if !storable_destination(input.destination.trim()) {
         return Err("SSH destination must be one host, address, or OpenSSH alias".into());
     }
     let username = input.username.as_deref().map(str::trim).unwrap_or_default();
     if username.is_empty() {
         return Err("Username is required".into());
     }
-    if username.chars().count() > MAX_USERNAME_CHARS
-        || !username
-            .chars()
-            .all(|character| character.is_ascii_alphanumeric() || "._-".contains(character))
-    {
+    if !storable_username(username) {
         return Err("Username contains unsupported characters".into());
     }
     if input.port == Some(0) {

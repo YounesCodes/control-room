@@ -79,6 +79,8 @@ async function respond(command: string, args: any = {}) {
     case "list_connection_groups":
     case "list_connection_tags":
       return [];
+    case "list_ssh_config_hosts":
+      return { hosts: [], skippedPatterns: [] };
     case "list_local_shells":
       return {
         profiles: [

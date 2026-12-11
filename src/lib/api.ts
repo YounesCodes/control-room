@@ -32,6 +32,7 @@ import type {
   PersistedWorkspaceState,
   SavedConnection,
   SavedConnectionInput,
+  SshConfigHosts,
   ScratchpadNote,
   ScratchpadNoteInput,
   ScratchpadScope,
@@ -140,6 +141,7 @@ export const api = {
   windowCornersRounded: () => invoke<boolean>("window_corners_rounded"),
   environment: () => invoke<EnvironmentInfo>("get_environment_info"),
   listConnections: () => invoke<SavedConnection[]>("list_connections"),
+  listSshConfigHosts: () => invoke<SshConfigHosts>("list_ssh_config_hosts"),
   createConnection: (input: SavedConnectionInput) =>
     invoke<SavedConnection>("create_connection", { input }),
   updateConnection: (id: string, input: SavedConnectionInput) =>

@@ -427,6 +427,30 @@ const splitOutputs = [
   ],
   ["example$ psql -c 'select count(*) from jobs'", " count", "-------", "  4812", "example$ "],
 ];
+const sshConfigHost = (
+  alias: string,
+  hostName: string | null,
+  user: string | null,
+  extra: { port?: number; proxyJump?: string } = {},
+) => ({ alias, hostName, user, port: extra.port ?? null, proxyJump: extra.proxyJump ?? null });
+const sshConfigHosts = {
+  hosts: [
+    sshConfigHost("bastion", "bastion.example.com", "admin"),
+    sshConfigHost("prod-db", "10.0.4.12", "deploy", { proxyJump: "bastion" }),
+    sshConfigHost("prod-web-1", "10.0.4.21", "deploy", { proxyJump: "bastion" }),
+    sshConfigHost("staging", "staging.example.com", "deploy", { port: 2222 }),
+    sshConfigHost("nas", "192.168.1.20", null),
+    sshConfigHost("github.com", null, "git"),
+    ...Array.from({ length: state === "import-hosts-many" ? 18 : 0 }, (_, index) =>
+      sshConfigHost(
+        `lab-node-${String(index + 1).padStart(2, "0")}`,
+        `10.20.0.${index + 10}`,
+        "ops",
+      ),
+    ),
+  ],
+  skippedPatterns: ["*", "*.internal"],
+};
 const stagingHost = { ...connection("host-b"), displayName: "Staging host" };
 const tabShells = [
   { id: "git-bash", kind: "git-bash" as const, label: "Git Bash", elevated: false },
@@ -587,6 +611,9 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
       break;
     case "list_connection_groups":
       result = groups;
+      break;
+    case "list_ssh_config_hosts":
+      result = sshConfigHosts;
       break;
     case "test_connection":
       if (state === "connection-test-error")

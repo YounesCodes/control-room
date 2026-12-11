@@ -229,6 +229,10 @@ export async function captureFailure(title: string) {
   );
 }
 
+export function caseDirectory() {
+  return directory;
+}
+
 export async function openConnectionDialog() {
   await $(".sidebar-primary").click();
   await browser.waitUntil(

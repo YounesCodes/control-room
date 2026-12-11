@@ -355,6 +355,19 @@ export type EnvironmentInfo = {
   inAppUpdates: boolean;
 };
 
+export type SshConfigHost = {
+  alias: string;
+  hostName: string | null;
+  user: string | null;
+  port: number | null;
+  proxyJump: string | null;
+};
+
+export type SshConfigHosts = {
+  hosts: Array<SshConfigHost>;
+  skippedPatterns: Array<string>;
+};
+
 export type LocalShellKind = "powershell-7" | "windows-powershell" | "command-prompt" | "git-bash" | "zsh" | "bash" | "fish" | "sh" | "login-shell" | "wsl";
 
 export type LocalShellProfile = {

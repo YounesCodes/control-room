@@ -754,6 +754,29 @@ pub enum StreamNotice {
     JournalRestricted,
 }
 
+/// A concrete `Host` alias read from the user's OpenSSH configuration. The
+/// other fields are what that configuration sets for it, for display and to
+/// prefill the username; the saved connection keeps only the alias, so OpenSSH
+/// goes on applying the configuration itself.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct SshConfigHost {
+    pub alias: String,
+    pub host_name: Option<String>,
+    pub user: Option<String>,
+    pub port: Option<u16>,
+    pub proxy_jump: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct SshConfigHosts {
+    pub hosts: Vec<SshConfigHost>,
+    pub skipped_patterns: Vec<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
