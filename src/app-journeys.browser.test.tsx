@@ -3311,7 +3311,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
     );
     await page.getByRole("button", { name: "Open actions for Fixture Alpha" }).click();
     await page.getByRole("menuitem", { name: /Edit connection/ }).click();
-    await page.getByRole("textbox", { name: "SSH destination" }).fill("changed.example.invalid");
+    await page.getByRole("combobox", { name: "SSH destination" }).fill("changed.example.invalid");
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect
       .element(page.getByRole("dialog", { name: "Edit connection" }))

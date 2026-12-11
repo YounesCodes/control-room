@@ -1124,7 +1124,13 @@
       "capture": [
         {
           "scenario": "dialogs",
-          "states": ["connection", "connection-error"]
+          "states": [
+            "connection",
+            "connection-error",
+            "connection-suggestions",
+            "import-hosts",
+            "import-hosts-many"
+          ]
         }
       ],
       "entryPoints": [
