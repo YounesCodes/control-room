@@ -165,6 +165,7 @@ pub fn run() {
             commands::list_ssh_config_hosts,
             transfers::list_transfer_folder,
             transfers::choose_transfer_paths,
+            transfers::estimate_transfer,
             transfers::transfer_file,
             transfers::cancel_transfer,
             commands::create_connection,

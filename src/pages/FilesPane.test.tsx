@@ -387,3 +387,170 @@ it("hit-tests a scaled split pane and ignores drops over dialogs", () => {
   expect(fileDropTarget({ x: 540, y: 100 })).toBeNull();
   pane.remove();
 });
+
+it("uploads a local folder with progress, partial failure details, and existing-folder review", async () => {
+  let progressChannel: { onmessage: ((value: unknown) => void) | null } | null = null;
+  let resolveUpload: ((value: unknown) => void) | null = null;
+  invoke.mockImplementation(async (command, args) => {
+    if (command === "list_transfer_folder") return { path: "/home/fixture", entries: [] };
+    if (command === "choose_transfer_paths") return ["/local/web-app"];
+    if (command === "estimate_transfer")
+      return {
+        kind: "folder",
+        name: "web-app",
+        sourcePath: "/local/web-app",
+        destinationPath: "/home/fixture",
+        totalBytes: 4096,
+        fileCount: 5,
+        folderCount: 2,
+        incomplete: false,
+        entries: [{ localPath: "/local/web-app", name: "web-app", folder: true }],
+      };
+    if (command === "transfer_file") {
+      if (!args.spec.replace) return report("exists");
+      progressChannel = args.progress;
+      return new Promise((resolve) => {
+        resolveUpload = resolve;
+      });
+    }
+    throw new Error(command);
+  });
+  const user = userEvent.setup();
+  render(<FilesPane connection={host} workspaceId="tab" />);
+  await user.click(await screen.findByRole("button", { name: "Upload folder" }));
+  expect(invoke).toHaveBeenCalledWith("choose_transfer_paths", {
+    direction: "upload",
+    folder: true,
+  });
+  await screen.findByText("Folder already exists");
+  await user.click(screen.getByRole("button", { name: "Review" }));
+  await screen.findByRole("dialog", { name: "Merge into existing folder?" });
+  await user.click(screen.getByRole("button", { name: "Replace matching files" }));
+
+  await waitFor(() => expect(progressChannel).not.toBeNull());
+  act(() => {
+    progressChannel?.onmessage?.({
+      bytes: 2048,
+      total: 4096,
+      bytesPerSecond: 1024,
+      currentFile: "src/index.ts",
+      filesCompleted: 3,
+      filesTotal: 5,
+    });
+  });
+  await screen.findByText("3 / 5 files · src/index.ts");
+
+  await act(async () => {
+    resolveUpload?.({
+      outcome: "complete",
+      skipped: [],
+      failed: [{ path: "restricted/secret.key", error: "Permission denied" }],
+      completedFiles: 4,
+      totalFiles: 5,
+    });
+  });
+  await screen.findByText("Completed with errors");
+  expect(screen.getByRole("alert").textContent).toBe(
+    "Uploaded 4 of 5 files; 1 file failed: restricted/secret.key (Permission denied).",
+  );
+  expect(invoke).toHaveBeenCalledWith(
+    "transfer_file",
+    expect.objectContaining({
+      spec: expect.objectContaining({
+        direction: "upload",
+        folder: true,
+        replace: true,
+        localPath: "/local/web-app",
+        remotePath: "/home/fixture",
+      }),
+    }),
+  );
+});
+
+it("confirms large folder uploads before starting and cancels without transferring", async () => {
+  invoke.mockImplementation(async (command) => {
+    if (command === "list_transfer_folder") return { path: "/home/fixture", entries: [] };
+    if (command === "choose_transfer_paths") return ["/local/big-project"];
+    if (command === "estimate_transfer")
+      return {
+        kind: "folder",
+        name: "big-project",
+        sourcePath: "/local/big-project",
+        destinationPath: "/home/fixture",
+        totalBytes: 250 * 1024 * 1024,
+        fileCount: 340,
+        folderCount: 24,
+        incomplete: false,
+        entries: [{ localPath: "/local/big-project", name: "big-project", folder: true }],
+      };
+    if (command === "transfer_file") return report("complete");
+    throw new Error(command);
+  });
+  const user = userEvent.setup();
+  render(<FilesPane connection={host} workspaceId="tab" />);
+  await user.click(await screen.findByRole("button", { name: "Upload folder" }));
+
+  const dialog = await screen.findByRole("dialog", { name: "Confirm large upload?" });
+  expect(dialog.textContent).toContain("big-project");
+  expect(dialog.textContent).toContain("250 MiB");
+  expect(dialog.textContent).toContain("340");
+  expect(dialog.textContent).toContain("24");
+  expect(dialog.textContent).toContain("/local/big-project");
+  expect(dialog.textContent).toContain("/home/fixture");
+
+  await user.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(invoke.mock.calls.filter(([cmd]) => cmd === "transfer_file")).toHaveLength(0);
+
+  await user.click(screen.getByRole("button", { name: "Upload folder" }));
+  await screen.findByRole("dialog", { name: "Confirm large upload?" });
+  await user.click(screen.getByRole("button", { name: "Start upload" }));
+  await screen.findByText("Uploaded");
+  expect(invoke.mock.calls.filter(([cmd]) => cmd === "transfer_file")).toHaveLength(1);
+});
+
+it("confirms large single-file and incomplete-folder downloads before starting", async () => {
+  invoke.mockImplementation(async (command, args) => {
+    if (command === "list_transfer_folder")
+      return {
+        path: "/home/fixture",
+        entries: [
+          { name: "archive.tar.gz", kind: "file", size: 150 * 1024 * 1024 },
+          { name: "datasets", kind: "folder", size: null },
+        ],
+      };
+    if (command === "choose_transfer_paths") return ["/local/Downloads"];
+    if (command === "estimate_transfer")
+      return {
+        kind: "folder",
+        name: "datasets",
+        sourcePath: args.remotePath,
+        destinationPath: "/local/Downloads",
+        totalBytes: 64 * 1024 * 1024,
+        fileCount: 5000,
+        folderCount: 80,
+        incomplete: true,
+        incompleteReason: "This remote folder is very large, so counting stopped early.",
+        entries: [],
+      };
+    if (command === "transfer_file") return report("complete");
+    throw new Error(command);
+  });
+  const user = userEvent.setup();
+  render(<FilesPane connection={host} workspaceId="tab" />);
+
+  await user.click(await screen.findByRole("button", { name: "Download archive.tar.gz" }));
+  const fileDialog = await screen.findByRole("dialog", { name: "Confirm large download?" });
+  expect(fileDialog.textContent).toContain("archive.tar.gz");
+  expect(fileDialog.textContent).toContain("150 MiB");
+  await user.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(invoke.mock.calls.filter(([cmd]) => cmd === "transfer_file")).toHaveLength(0);
+
+  await user.click(screen.getByRole("button", { name: "Download folder datasets" }));
+  const folderDialog = await screen.findByRole("dialog", { name: "Confirm large download?" });
+  expect(folderDialog.textContent).toContain("At least 64 MiB (incomplete)");
+  expect(folderDialog.textContent).toContain("counting stopped early");
+  await user.click(screen.getByRole("button", { name: "Start download" }));
+  await screen.findByText("Downloaded");
+  expect(invoke.mock.calls.filter(([cmd]) => cmd === "transfer_file")).toHaveLength(1);
+});

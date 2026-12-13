@@ -20,6 +20,8 @@
             "empty",
             "filtered",
             "folder-download",
+            "folder-upload",
+            "large-confirm",
             "skipped-names",
             "overflow",
             "typed-path",
@@ -40,6 +42,12 @@
           "kind": "page",
           "role": "button",
           "name": "Upload files",
+          "fixture": { "scenario": "files", "state": "idle" }
+        },
+        {
+          "kind": "page",
+          "role": "button",
+          "name": "Upload folder",
           "fixture": { "scenario": "files", "state": "idle" }
         },
         {

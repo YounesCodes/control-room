@@ -25,6 +25,8 @@
         "empty",
         "filtered",
         "folder-download",
+        "folder-upload",
+        "large-confirm",
         "skipped-names",
         "overflow",
         "typed-path",
@@ -36,6 +38,8 @@
         "transfer-error": [{ "role": "button", "name": "Upload files" }],
         "filtered": [{ "role": "searchbox", "name": "Filter this folder", "fill": "re" }],
         "folder-download": [{ "role": "button", "name": "Download folder reports" }],
+        "folder-upload": [{ "role": "button", "name": "Upload folder" }],
+        "large-confirm": [{ "role": "button", "name": "Upload folder" }],
         "skipped-names": [{ "role": "button", "name": "Download folder reports" }],
         "overflow": [{ "role": "button", "name": "Upload files" }],
         "typed-path": [
@@ -57,6 +61,8 @@
       "settled": {
         "filtered": ".file-entry:first-child mark",
         "folder-download": ".file-job progress",
+        "folder-upload": ".file-job-current",
+        "large-confirm": ".transfer-confirm-summary",
         "skipped-names": ".file-activity .inline-warning",
         "overflow": ".file-job progress",
         "typed-path": "[data-upload-folder='/srv/shared reports']",
