@@ -440,9 +440,13 @@ export function TerminalPane({
           pendingHistoryRef.current = null;
           return true;
         }
-        processingRef.current?.command(event.kind === "start");
-        if (event.kind === "start") titleRef.current?.command(event.command);
-        else titleRef.current?.idle();
+        if (event.kind === "start") {
+          processingRef.current?.command(true, event.command);
+          titleRef.current?.command(event.command);
+        } else {
+          processingRef.current?.command(false);
+          titleRef.current?.idle();
+        }
         if (!connectionIdRef.current) return true;
         if (event.kind === "start") {
           pendingHistoryRef.current = {
