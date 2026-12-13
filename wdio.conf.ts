@@ -10,6 +10,7 @@ import { application, driverProvider, isMac, isWindows } from "./e2e/platform";
 import { stopOwnedMacApplications } from "./e2e/macos-processes";
 import { waitForRecordedApplications } from "./e2e/app-processes";
 import { sanitize } from "./scripts/sanitize-e2e-results.mjs";
+import { reportSpecRetries, SpecRetryTracker } from "./scripts/spec-retry-report.mjs";
 
 if (!["win32", "darwin", "linux"].includes(process.platform)) {
   throw new Error("Control Room desktop E2E tests require Windows, macOS, or Linux.");
@@ -33,6 +34,7 @@ const dataDirectory =
 process.env.CONTROL_ROOM_E2E_DATA_DIR = dataDirectory;
 process.env.CONTROL_ROOM_E2E_RUNNER_PID ||= String(process.pid);
 const shard = process.env.CONTROL_ROOM_E2E_SHARD?.match(/^(\d+)\/(\d+)$/);
+const retryTracker = new SpecRetryTracker();
 const tauriCapabilities: TauriCapabilities = {
   browserName: "tauri",
   "tauri:options": { application },
@@ -102,6 +104,7 @@ export const config: WebdriverIO.Config = {
     }
   },
   onWorkerStart: () => recordDrivers(dataDirectory, process.pid),
+  onWorkerEnd: (_cid, exitCode, specs) => retryTracker.recordWorkerEnd(exitCode, specs),
   before: () => recordDrivers(dataDirectory, Number(process.env.CONTROL_ROOM_E2E_RUNNER_PID)),
   onReload: async () => {
     const { browser } = await import("@wdio/globals");
@@ -117,6 +120,7 @@ export const config: WebdriverIO.Config = {
     if (!isMac) await waitForRecordedApplications(dataDirectory);
   },
   onComplete: async () => {
+    reportSpecRetries(retryTracker.passedOnRetry());
     try {
       await stopOwnedDrivers(dataDirectory);
       if (isMac) await stopOwnedMacApplications(dataDirectory);
