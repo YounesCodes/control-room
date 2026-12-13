@@ -763,6 +763,29 @@ describe("TerminalPane sessions", () => {
     }
   });
 
+  it("does not treat sudo su as a running command or activity title", async () => {
+    const onTitle = vi.fn();
+    const onProcessing = vi.fn();
+    renderPane({ ...createRemoteWorkspace(connection), state: "connected" }, vi.fn(), {
+      onTitle,
+      onProcessing,
+    });
+    await vi.waitFor(() => expect(api.startSession).toHaveBeenCalled());
+    await act(async () => undefined);
+
+    const sudoSuBase64 = btoa("sudo su");
+    act(() => xterm.osc.get(633)?.(`ControlRoom;start;0;L3RtcA==;${sudoSuBase64}`));
+    await act(() => new Promise((resolve) => setTimeout(resolve, TERMINAL_TITLE_DELAY_MS + 50)));
+    expect(onProcessing).not.toHaveBeenCalledWith(true);
+    expect(onTitle).not.toHaveBeenCalledWith("su");
+    expect(onTitle).not.toHaveBeenCalledWith("sudo");
+
+    const htopBase64 = btoa("htop");
+    act(() => xterm.osc.get(633)?.(`ControlRoom;start;0;L3RtcA==;${htopBase64}`));
+    await vi.waitFor(() => expect(onTitle).toHaveBeenLastCalledWith("htop"));
+    expect(onProcessing).toHaveBeenLastCalledWith(true);
+  });
+
   it("reports command processing until the rendered prompt returns and clears on unmount", async () => {
     const onProcessing = vi.fn();
     renderPane({ ...createLocalWorkspace(shell), state: "connected" }, vi.fn(), { onProcessing });

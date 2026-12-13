@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  isInteractiveShellSwitch,
   safeTerminalActivity,
   TERMINAL_TITLE_DELAY_MS,
   TerminalTitle,
@@ -28,6 +29,24 @@ it.each([
   ["time nohup make all", "make"],
   ["exec vim", "vim"],
   ["sudo", "sudo"],
+  ["sudo su", null],
+  ["sudo su -", null],
+  ["sudo su - root", null],
+  ["su", null],
+  ["su -", null],
+  ["su root", null],
+  ["su -c 'sleep 60'", "su"],
+  ["sudo su -c 'sleep 60'", "su"],
+  ["sudo -i", null],
+  ["sudo --login", null],
+  ["sudo -s", null],
+  ["sudo --shell", null],
+  ["sudo -u root -i", null],
+  ["sudo -Hi", null],
+  ["sudo -i apt update", "sudo"],
+  ["sudo -s echo hi", "sudo"],
+  ["doas su", null],
+  ["doas -s", null],
   ["pwsh -NoLogo", null],
   ["bash", null],
   ["cmd /c dir", null],
@@ -41,6 +60,44 @@ it.each([
   ["x".repeat(5000), null],
 ])("reduces the command line %j to a safe program name", (raw, safe) => {
   expect(safeTerminalActivity(raw!)).toBe(safe);
+});
+
+it.each([
+  ["sudo su", true],
+  ["sudo su -", true],
+  ["sudo su - root", true],
+  ["sudo -E su -l alice", true],
+  ["su", true],
+  ["su -", true],
+  ["su root", true],
+  ["su -s /bin/zsh root", true],
+  ["sudo -i", true],
+  ["sudo --login", true],
+  ["sudo -s", true],
+  ["sudo --shell", true],
+  ["sudo -u root -i", true],
+  ["sudo -Hi", true],
+  ["sudo -Es", true],
+  ["doas su", true],
+  ["doas -s", true],
+  ["doas -u root -s", true],
+  ["sudo bash", true],
+  ["sudo zsh -l", true],
+  ["TERM=xterm /usr/bin/sudo /bin/su -", true],
+  ["su -c 'sleep 60'", false],
+  ["sudo su -lc 'sleep 60'", false],
+  ["sudo su --command='apt update'", false],
+  ["sudo -i apt update", false],
+  ["sudo -s echo hi", false],
+  ["sudo -u root htop", false],
+  ["sudo htop", false],
+  ["sudo", false],
+  ["doas -s ls", false],
+  ["bash -c 'sleep 60'", false],
+  ["bash deploy.sh", false],
+  ["sleep 60", false],
+])("classifies %j as interactive shell switch: %s", (raw, expected) => {
+  expect(isInteractiveShellSwitch(raw)).toBe(expected);
 });
 
 describe("TerminalTitle", () => {

@@ -481,3 +481,90 @@ describe("commands submitted at the shell prompt", () => {
     expect(submitted.mock.calls).toEqual([["make"]]);
   });
 });
+
+describe("interactive shell switches", () => {
+  const rootPrompt = "root@host:/home/dev# ";
+
+  it.each(["sudo su", "sudo su -", "su", "su -", "sudo -i", "sudo -s", "sudo -u root -i"])(
+    "does not keep %s spinning when reported by Control Room shell markers and still tracks commands inside the switched shell",
+    (command) => {
+      const changed = vi.fn();
+      const tracker = new TerminalProcessing(changed);
+      tracker.command(false);
+      tracker.input(bytes(`${command}\r`), `${prompt}${command}`);
+      tracker.command(true, command);
+      expect(changed).not.toHaveBeenCalled();
+
+      tracker.input(bytes("secret-password"), "[sudo] password for dev: ");
+      tracker.input(bytes("\r"), "[sudo] password for dev: ");
+      expect(changed).not.toHaveBeenCalled();
+
+      tracker.output(rootPrompt);
+      expect(changed).not.toHaveBeenCalled();
+
+      tracker.input(bytes("sleep 60\r"), rootPrompt);
+      expect(changed.mock.calls).toEqual([[true]]);
+      tracker.output(busyLine);
+      expect(changed.mock.calls).toEqual([[true]]);
+      tracker.output(rootPrompt);
+      expect(changed.mock.calls).toEqual([[true], [false]]);
+
+      tracker.input(bytes("exit\r"), rootPrompt);
+      tracker.command(false);
+      expect(changed).toHaveBeenLastCalledWith(false);
+    },
+  );
+
+  it("ignores OSC 133;C after OSC 633;E reports sudo su", () => {
+    const changed = vi.fn();
+    const tracker = new TerminalProcessing(changed);
+    tracker.shellMarker("A");
+    tracker.shellMarker("E;sudo su");
+    tracker.shellMarker("C");
+    expect(changed).not.toHaveBeenCalled();
+
+    tracker.output(rootPrompt);
+    tracker.input(bytes("apt update\r"), rootPrompt);
+    expect(changed.mock.calls).toEqual([[true]]);
+    tracker.output(rootPrompt);
+    expect(changed.mock.calls).toEqual([[true], [false]]);
+  });
+
+  it("ignores OSC 133;C without OSC 633;E when sudo su was typed at the prompt", () => {
+    const changed = vi.fn();
+    const tracker = new TerminalProcessing(changed);
+    tracker.shellMarker("A");
+    tracker.input(bytes("sudo su\r"), `${prompt}sudo su`);
+    tracker.shellMarker("C");
+    expect(changed).not.toHaveBeenCalled();
+  });
+
+  it("handles sudo su and exit in an unmarked shell without getting stuck", () => {
+    const changed = vi.fn();
+    const tracker = new TerminalProcessing(changed);
+    tracker.input(bytes("sudo su\r"), prompt);
+    tracker.output(rootPrompt);
+    expect(changed).not.toHaveBeenCalled();
+
+    tracker.input(bytes("sleep 10\r"), rootPrompt);
+    tracker.output(busyLine);
+    tracker.output(rootPrompt);
+    expect(changed.mock.calls).toEqual([[true], [false]]);
+
+    tracker.input(bytes("exit\r"), rootPrompt);
+    tracker.output(prompt);
+    expect(changed.mock.calls).toEqual([[true], [false], [true], [false]]);
+  });
+
+  it.each(["su -c 'sleep 60'", "sudo su -c 'make'", "sudo -i apt update"])(
+    "still tracks non-interactive command %s as running",
+    (command) => {
+      const changed = vi.fn();
+      const tracker = new TerminalProcessing(changed);
+      tracker.command(true, command);
+      expect(changed.mock.calls).toEqual([[true]]);
+      tracker.command(false);
+      expect(changed.mock.calls).toEqual([[true], [false]]);
+    },
+  );
+});
