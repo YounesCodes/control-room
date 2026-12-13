@@ -28,8 +28,41 @@ const macBundleInputs = [
   /^scripts\/[^/]*(?:release|sign|bundle|updater|macos-installer|extract-png-icon)/,
 ];
 
+const macCodePaths = [
+  /^e2e\/(?:macos|live-macos)/i,
+  /^scripts\/[^/]*macos/i,
+  /^src-tauri\/src\/.*(?:macos|darwin|apple)/i,
+];
+
+const macRustSignal =
+  /^[+-](?!\+\+|--).*(?:target_os\s*=\s*"macos"|macos|darwin|cocoa|objc|appkit|core_foundation|NSWindow|NSApplication)/im;
+
 export function affectsMacBundle(paths) {
   return paths.some((path) => macBundleInputs.some((pattern) => pattern.test(path)));
+}
+
+export function affectsMacFull(paths, { labels = [], rustDiff = "" } = {}) {
+  if (labels.some((label) => label.toLowerCase() === "macos")) return true;
+  if (affectsMacBundle(paths)) return true;
+  if (paths.some((path) => macCodePaths.some((pattern) => pattern.test(path)))) return true;
+  if (paths.some((path) => path.startsWith("src-tauri/src/")) && macRustSignal.test(rustDiff)) {
+    return true;
+  }
+  return false;
+}
+
+function parseLabels(raw) {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) return parsed.map(String);
+  } catch {
+    return raw
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean);
+  }
+  return [];
 }
 
 // React sources, styles, assets, and their tests live under src/. Nothing else
@@ -44,11 +77,13 @@ export function frontendOnly(paths, eventName) {
 }
 
 if (process.argv.includes("--check")) {
-  const { BASE_SHA, HEAD_SHA, EVENT_NAME, GITHUB_OUTPUT } = process.env;
+  const { BASE_SHA, HEAD_SHA, EVENT_NAME, GITHUB_OUTPUT, PR_LABELS } = process.env;
   const valid = (value) => /^[a-f0-9]{40}$/.test(value ?? "") && !/^0+$/.test(value);
+  const labels = parseLabels(PR_LABELS);
   let software = true;
   let frontend = false;
   let macBundle = true;
+  let macFull = true;
   if (valid(BASE_SHA) && valid(HEAD_SHA)) {
     const revisions =
       EVENT_NAME === "pull_request" ? [BASE_SHA + "..." + HEAD_SHA] : [BASE_SHA, HEAD_SHA];
@@ -61,8 +96,24 @@ if (process.argv.includes("--check")) {
     software = affectsSoftware(paths);
     macBundle = EVENT_NAME !== "pull_request" || affectsMacBundle(paths);
     frontend = frontendOnly(paths, EVENT_NAME);
+    if (EVENT_NAME !== "pull_request") {
+      macFull = true;
+    } else if (affectsMacFull(paths, { labels })) {
+      macFull = true;
+    } else {
+      const rustPaths = paths.filter((path) => path.startsWith("src-tauri/src/"));
+      let rustDiff = "";
+      if (rustPaths.length > 0) {
+        rustDiff = execFileSync(
+          "git",
+          ["diff", "--no-renames", "--unified=0", ...revisions, "--", ...rustPaths],
+          { encoding: "utf8" },
+        );
+      }
+      macFull = affectsMacFull(paths, { labels, rustDiff });
+    }
   }
-  const outputs = `software=${software}\nfrontend_only=${frontend}\nmacos_bundle=${macBundle}\n`;
+  const outputs = `software=${software}\nfrontend_only=${frontend}\nmacos_bundle=${macBundle}\nmacos_full=${macFull}\n`;
   process.stdout.write(outputs);
   appendFileSync(GITHUB_OUTPUT, outputs);
 }
