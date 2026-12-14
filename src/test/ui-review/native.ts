@@ -570,9 +570,54 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
       result =
         state === "overflow" && args.direction === "upload"
           ? Array.from({ length: 8 }, (_, index) => `/example/archive-${index + 1}.zip`)
-          : args.direction === "upload"
-            ? ["/example/release.tar.gz"]
-            : ["/example/downloads"];
+          : args.direction === "upload" && args.folder
+            ? ["/example/web-app"]
+            : args.direction === "upload"
+              ? ["/example/release.tar.gz"]
+              : ["/example/downloads"];
+      break;
+    case "estimate_transfer":
+      if (state === "large-confirm") {
+        result = {
+          kind: "folder",
+          name: "web-app",
+          sourcePath: "/example/web-app",
+          destinationPath: args.remotePath,
+          totalBytes: 245_366_784,
+          fileCount: 342,
+          folderCount: 28,
+          incomplete: false,
+          entries: [{ localPath: "/example/web-app", name: "web-app", folder: true }],
+        };
+      } else if (args.direction === "upload") {
+        result = {
+          kind: args.folder ? "folder" : args.localPaths.length > 1 ? "batch" : "file",
+          name: args.folder ? "web-app" : "release.tar.gz",
+          sourcePath: args.localPaths[0],
+          destinationPath: args.remotePath,
+          totalBytes: 12_582_912,
+          fileCount: args.folder ? 14 : args.localPaths.length,
+          folderCount: args.folder ? 3 : null,
+          incomplete: false,
+          entries: args.localPaths.map((localPath: string) => ({
+            localPath,
+            name: localPath.split(/[\\/]/).pop()!,
+            folder: Boolean(args.folder),
+          })),
+        };
+      } else {
+        result = {
+          kind: args.folder ? "folder" : "file",
+          name: args.remotePath.split("/").pop()!,
+          sourcePath: args.remotePath,
+          destinationPath: args.localPaths[0],
+          totalBytes: 8_388_608,
+          fileCount: 12,
+          folderCount: args.folder ? 2 : null,
+          incomplete: false,
+          entries: [],
+        };
+      }
       break;
     case "list_transfer_folder":
       if (state === "loading") return pending();
@@ -603,6 +648,17 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
       if (state === "transfer-error") throw "Permission denied on the host";
       if (state === "folder-download") {
         args.progress.onmessage({ bytes: 28311552, total: null, bytesPerSecond: 5242880 });
+        return pending();
+      }
+      if (state === "folder-upload") {
+        args.progress.onmessage({
+          bytes: 7340032,
+          total: 12582912,
+          bytesPerSecond: 4194304,
+          currentFile: "src/components/App.tsx",
+          filesCompleted: 8,
+          filesTotal: 14,
+        });
         return pending();
       }
       if (state === "in-progress" || state === "overflow") {

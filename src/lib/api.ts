@@ -1,7 +1,13 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { beginHostOperation } from "./host-processing";
 import { observeKeySignIn } from "./key-sign-in";
-import type { FileJob, RemoteFolder, TransferProgress, TransferReport } from "./file-transfers";
+import type {
+  FileJob,
+  RemoteFolder,
+  TransferEstimate,
+  TransferProgress,
+  TransferReport,
+} from "./file-transfers";
 import type { LogTimeBounds } from "./log-time-range";
 import type {
   AppSettings,
@@ -113,8 +119,22 @@ function invokeHostOperation<T>(
 export const api = {
   listTransferFolder: (connectionId: string, folder: string | null) =>
     invoke<RemoteFolder>("list_transfer_folder", { connectionId, folder }),
-  chooseTransferPaths: (direction: FileJob["direction"]) =>
-    invoke<string[]>("choose_transfer_paths", { direction }),
+  chooseTransferPaths: (direction: FileJob["direction"], folder = false) =>
+    invoke<string[]>("choose_transfer_paths", folder ? { direction, folder } : { direction }),
+  estimateTransfer: (
+    connectionId: string,
+    direction: FileJob["direction"],
+    localPaths: string[],
+    remotePath: string,
+    folder: boolean,
+  ) =>
+    invoke<TransferEstimate>("estimate_transfer", {
+      connectionId,
+      direction,
+      localPaths,
+      remotePath,
+      folder,
+    }),
   cancelTransfer: (id: string) => invoke<void>("cancel_transfer", { id }),
   transferFile: (job: FileJob, progress: Channel<TransferProgress>) => {
     const { destination, username, port, identityFile } = job.connection;

@@ -284,6 +284,52 @@ button.file-crumb:hover:not(:disabled) {
   height: 4px;
   accent-color: var(--text);
 }
+.files-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.file-job-current {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+}
+.transfer-confirm {
+  display: grid;
+  gap: 12px;
+}
+.transfer-confirm-summary {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+}
+.transfer-confirm-summary > div {
+  display: grid;
+  grid-template-columns: minmax(92px, auto) minmax(0, 1fr);
+  gap: 4px 12px;
+  align-items: baseline;
+}
+.transfer-confirm-summary dt {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.transfer-confirm-summary dd {
+  margin: 0;
+  color: var(--text-strong);
+  font-size: 12.5px;
+  min-width: 0;
+}
+.transfer-confirm-path {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
 [data-file-hover] {
   outline: 2px dashed var(--text-muted);
   outline-offset: -5px;

@@ -1,4 +1,5 @@
 mod folder_download;
+mod folder_upload;
 mod sftp;
 #[cfg(test)]
 mod tests;
@@ -55,16 +56,22 @@ pub fn choose_transfer_paths(
     window: WebviewWindow,
     transfers: State<'_, Transfers>,
     direction: Direction,
+    folder: Option<bool>,
 ) -> Result<Vec<PathBuf>, String> {
     let picker = window.dialog().file();
     #[cfg(any(windows, target_os = "macos"))]
     let picker = picker.set_parent(&window);
-    let picked = match direction {
-        Direction::Upload => picker
+    let picked = match (direction, folder.unwrap_or(false)) {
+        (Direction::Upload, true) => picker
+            .set_title("Choose folder to upload")
+            .blocking_pick_folder()
+            .into_iter()
+            .collect(),
+        (Direction::Upload, false) => picker
             .set_title("Choose files to upload")
             .blocking_pick_files()
             .unwrap_or_default(),
-        Direction::Download => picker
+        (Direction::Download, _) => picker
             .set_title("Choose download folder")
             .blocking_pick_folder()
             .into_iter()
@@ -271,7 +278,7 @@ pub fn list_transfer_folder(
     })
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Copy, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Direction {
     Upload,
@@ -296,6 +303,12 @@ pub struct Progress {
     bytes: u64,
     total: Option<u64>,
     bytes_per_second: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    current_file: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    files_completed: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    files_total: Option<u64>,
 }
 
 struct Meter<'a> {
@@ -317,8 +330,18 @@ fn check_cancel(cancel: &AtomicBool) -> io::Result<()> {
 
 impl Meter<'_> {
     fn update(&mut self, bytes: u64, total: impl Into<Option<u64>>) -> io::Result<()> {
+        self.update_detail(bytes, total.into(), None, None, None)
+    }
+
+    fn update_detail(
+        &mut self,
+        bytes: u64,
+        total: Option<u64>,
+        current_file: Option<&str>,
+        files_completed: Option<u64>,
+        files_total: Option<u64>,
+    ) -> io::Result<()> {
         check_cancel(self.cancel)?;
-        let total = total.into();
         if total == Some(bytes)
             || self
                 .last
@@ -329,6 +352,9 @@ impl Meter<'_> {
                 total,
                 bytes_per_second: (bytes as f64 / self.start.elapsed().as_secs_f64().max(0.001))
                     as u64,
+                current_file: current_file.map(str::to_owned),
+                files_completed,
+                files_total,
             });
             self.last = Some(Instant::now());
         }
@@ -345,9 +371,22 @@ pub enum Outcome {
 
 #[derive(Serialize, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
+pub struct TransferFailure {
+    pub path: String,
+    pub error: String,
+}
+
+#[derive(Serialize, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
 pub struct TransferReport {
     outcome: Outcome,
     skipped: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    failed: Vec<TransferFailure>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    completed_files: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    total_files: Option<u64>,
 }
 
 impl From<Outcome> for TransferReport {
@@ -355,16 +394,37 @@ impl From<Outcome> for TransferReport {
         Self {
             outcome,
             skipped: Vec::new(),
+            failed: Vec::new(),
+            completed_files: None,
+            total_files: None,
         }
     }
 }
 
+#[derive(Serialize, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct EstimatedEntry {
+    pub local_path: String,
+    pub name: String,
+    pub folder: bool,
+}
+
+#[derive(Serialize, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct TransferEstimate {
+    pub kind: &'static str,
+    pub name: String,
+    pub source_path: String,
+    pub destination_path: String,
+    pub total_bytes: Option<u64>,
+    pub file_count: Option<u64>,
+    pub folder_count: Option<u64>,
+    pub incomplete: bool,
+    pub incomplete_reason: Option<String>,
+    pub entries: Vec<EstimatedEntry>,
+}
+
 fn upload(client: &mut Sftp, spec: &Transfer, meter: &mut Meter<'_>) -> io::Result<Outcome> {
-    let mut source = File::open(&spec.local_path)?;
-    let metadata = source.metadata()?;
-    if !metadata.is_file() {
-        return Err(io::Error::other("Choose individual files to upload."));
-    }
     let name = spec
         .local_path
         .file_name()
@@ -375,14 +435,37 @@ fn upload(client: &mut Sftp, spec: &Transfer, meter: &mut Meter<'_>) -> io::Resu
     } else {
         remote_path(&spec.remote_path)?
     };
-    let destination = string(remote_child(&folder, name)?.as_bytes());
+    upload_file_into(
+        client,
+        &spec.local_path,
+        &folder,
+        name,
+        spec.replace,
+        |bytes, total| meter.update(bytes, total),
+    )
+}
+
+fn upload_file_into(
+    client: &mut Sftp,
+    local_path: &Path,
+    folder: &str,
+    name: &str,
+    replace: bool,
+    mut report: impl FnMut(u64, u64) -> io::Result<()>,
+) -> io::Result<Outcome> {
+    let mut source = File::open(local_path)?;
+    let metadata = source.metadata()?;
+    if !metadata.is_file() {
+        return Err(io::Error::other("Choose individual files to upload."));
+    }
+    let destination = string(remote_child(folder, name)?.as_bytes());
     let replaced_permissions = match client.request(sftp::LSTAT, &destination, ATTRS) {
         Ok(mut attrs) => {
             let mode = attrs.attributes()?.1;
             if mode & TYPE_MASK != REGULAR {
                 return Err(io::Error::other("The destination is not a regular file."));
             }
-            if !spec.replace {
+            if !replace {
                 return Ok(Outcome::Exists);
             }
             if !client.posix_rename {
@@ -395,9 +478,8 @@ fn upload(client: &mut Sftp, spec: &Transfer, meter: &mut Meter<'_>) -> io::Resu
         Err(e) if e.kind() == io::ErrorKind::NotFound => None,
         Err(e) => return Err(e),
     };
-    let temporary = string(
-        remote_child(&folder, &format!(".control-room-{}.part", Uuid::new_v4()))?.as_bytes(),
-    );
+    let temporary =
+        string(remote_child(folder, &format!(".control-room-{}.part", Uuid::new_v4()))?.as_bytes());
     let mut open = temporary.clone();
     open.extend((2u32 | 8 | 32).to_be_bytes());
     open.extend(4u32.to_be_bytes());
@@ -405,7 +487,7 @@ fn upload(client: &mut Sftp, spec: &Transfer, meter: &mut Meter<'_>) -> io::Resu
     let handle = client.handle(sftp::OPEN, &open)?;
     let result = (|| {
         let mut bytes = 0;
-        meter.update(0, metadata.len())?;
+        report(0, metadata.len())?;
         let chunk_size = client.chunk_size(metadata.len(), Direction::Upload, &handle)?;
         let mut chunk = vec![0; chunk_size];
         loop {
@@ -417,7 +499,7 @@ fn upload(client: &mut Sftp, spec: &Transfer, meter: &mut Meter<'_>) -> io::Resu
             body.extend(u64::to_be_bytes(bytes));
             body.extend(string(&chunk[..size]));
             if let Err(error) = client.status(sftp::WRITE, &body) {
-                if error.kind() == io::ErrorKind::Other && client.disk_full(&folder) {
+                if error.kind() == io::ErrorKind::Other && client.disk_full(folder) {
                     return Err(io::Error::new(
                         io::ErrorKind::StorageFull,
                         "The host disk is full.",
@@ -426,7 +508,7 @@ fn upload(client: &mut Sftp, spec: &Transfer, meter: &mut Meter<'_>) -> io::Resu
                 return Err(error);
             }
             bytes += size as u64;
-            meter.update(bytes, metadata.len())?;
+            report(bytes, metadata.len())?;
         }
         if bytes != metadata.len() {
             return Err(io::Error::other("The source file changed during upload."));
@@ -438,16 +520,16 @@ fn upload(client: &mut Sftp, spec: &Transfer, meter: &mut Meter<'_>) -> io::Resu
             setstat.extend(permissions.to_be_bytes());
             client.status(sftp::SETSTAT, &setstat)?;
         }
-        let (kind, mut rename) = if spec.replace && client.posix_rename {
+        let (kind, mut rename) = if replace && client.posix_rename {
             (sftp::EXTENDED, string(POSIX_RENAME))
         } else {
             (sftp::RENAME, Vec::new())
         };
         rename.extend(&temporary);
         rename.extend(&destination);
-        meter.update(bytes, bytes)?;
+        report(bytes, bytes)?;
         match client.status(kind, &rename) {
-            Err(_) if !spec.replace && client.request(sftp::LSTAT, &destination, ATTRS).is_ok() => {
+            Err(_) if !replace && client.request(sftp::LSTAT, &destination, ATTRS).is_ok() => {
                 Ok(Outcome::Exists)
             }
             result => result.map(|()| Outcome::Complete),
@@ -553,11 +635,153 @@ fn transfer(
         last: None,
     };
     match spec.direction {
+        Direction::Upload if spec.folder => {
+            folder_upload::upload_folder(&mut client, spec, &mut meter)
+        }
         Direction::Upload => upload(&mut client, spec, &mut meter).map(Into::into),
         Direction::Download if spec.folder => {
             folder_download::download_folder(&mut client, spec, &mut meter)
         }
         Direction::Download => download(&mut client, spec, &mut meter).map(Into::into),
+    }
+}
+
+const REMOTE_ESTIMATE_ENTRY_LIMIT: usize = 5_000;
+const REMOTE_ESTIMATE_TIME_LIMIT: Duration = Duration::from_secs(5);
+
+fn estimate_remote_download(
+    connection: &SavedConnection,
+    remote_source: &str,
+    local_destination: &Path,
+    folder: bool,
+) -> io::Result<TransferEstimate> {
+    let source = remote_path(remote_source)?;
+    let name = source.rsplit('/').next().ok_or_else(bad_path)?.to_owned();
+    let destination_path = local_destination.to_string_lossy().into_owned();
+    let mut client = Sftp::connect(connection)?;
+    if !folder {
+        let (size, _) = client
+            .request(sftp::LSTAT, &string(source.as_bytes()), ATTRS)?
+            .attributes()?;
+        return Ok(TransferEstimate {
+            kind: "file",
+            name,
+            source_path: source,
+            destination_path,
+            total_bytes: size,
+            file_count: Some(1),
+            folder_count: None,
+            incomplete: size.is_none(),
+            incomplete_reason: size
+                .is_none()
+                .then(|| "Remote file size is unavailable.".into()),
+            entries: Vec::new(),
+        });
+    }
+
+    let start = Instant::now();
+    let mut total_bytes = 0_u64;
+    let mut file_count = 0_u64;
+    let mut folder_count = 0_u64;
+    let mut seen_entries = 0_usize;
+    let mut incomplete = false;
+    let mut incomplete_reason: Option<String> = None;
+    let mut stack = vec![source.clone()];
+
+    while let Some(current) = stack.pop() {
+        if start.elapsed() >= REMOTE_ESTIMATE_TIME_LIMIT
+            || seen_entries >= REMOTE_ESTIMATE_ENTRY_LIMIT
+        {
+            incomplete = true;
+            incomplete_reason.get_or_insert_with(|| {
+                "This remote folder is very large, so counting stopped early.".into()
+            });
+            break;
+        }
+        let entries = match read_entries(&mut client, &current, None) {
+            Ok(list) => list,
+            Err(error) => {
+                incomplete = true;
+                incomplete_reason.get_or_insert_with(|| error.to_string());
+                continue;
+            }
+        };
+        for entry in entries {
+            if entry.kind == "other" {
+                continue;
+            }
+            seen_entries += 1;
+            if entry.kind == "folder" {
+                folder_count += 1;
+                if let Ok(child) = remote_child(&current, &entry.name) {
+                    stack.push(child);
+                }
+            } else if entry.kind == "file" {
+                file_count += 1;
+                match entry.size {
+                    Some(bytes) => total_bytes = total_bytes.saturating_add(bytes),
+                    None => {
+                        incomplete = true;
+                        incomplete_reason.get_or_insert_with(|| {
+                            "Some remote file sizes were unavailable.".into()
+                        });
+                    }
+                }
+            }
+            if start.elapsed() >= REMOTE_ESTIMATE_TIME_LIMIT
+                || seen_entries >= REMOTE_ESTIMATE_ENTRY_LIMIT
+            {
+                incomplete = true;
+                incomplete_reason.get_or_insert_with(|| {
+                    "This remote folder is very large, so counting stopped early.".into()
+                });
+                break;
+            }
+        }
+    }
+
+    Ok(TransferEstimate {
+        kind: "folder",
+        name,
+        source_path: source,
+        destination_path,
+        total_bytes: Some(total_bytes),
+        file_count: Some(file_count),
+        folder_count: Some(folder_count),
+        incomplete,
+        incomplete_reason,
+        entries: Vec::new(),
+    })
+}
+
+#[tauri::command(async)]
+pub fn estimate_transfer(
+    database: State<'_, Database>,
+    transfers: State<'_, Transfers>,
+    connection_id: String,
+    direction: Direction,
+    local_paths: Vec<PathBuf>,
+    remote_path: String,
+    folder: bool,
+) -> Result<TransferEstimate, String> {
+    let allowed = match direction {
+        Direction::Upload => &transfers.uploads,
+        Direction::Download => &transfers.downloads,
+    };
+    {
+        let guard = allowed.lock();
+        if local_paths.is_empty() || local_paths.iter().any(|path| !guard.contains(path)) {
+            return Err("Choose the local file or folder again.".into());
+        }
+    }
+    match direction {
+        Direction::Upload => folder_upload::estimate_local_paths(&local_paths, &remote_path)
+            .map_err(|error| error.to_string()),
+        Direction::Download => {
+            let connection = database.get_connection(&connection_id)?;
+            estimate_remote_download(&connection, &remote_path, &local_paths[0], folder)
+                .map_err(|error| error.to_string())
+        }
     }
 }
 

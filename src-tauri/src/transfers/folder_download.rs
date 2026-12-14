@@ -82,6 +82,9 @@ pub(super) fn download_folder(
     Ok(TransferReport {
         outcome: Outcome::Complete,
         skipped,
+        failed: Vec::new(),
+        completed_files: None,
+        total_files: None,
     })
 }
 

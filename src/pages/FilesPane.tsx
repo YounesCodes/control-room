@@ -8,6 +8,7 @@ import {
   ChevronRight,
   File,
   Folder,
+  FolderUp,
   House,
   Pencil,
   RefreshCw,
@@ -21,14 +22,20 @@ import { FolderBreadcrumbs } from "../components/FolderBreadcrumbs";
 import {
   belongsTo,
   cancelJob,
+  cancelPendingTransfer,
   clearFinished,
-  enqueue,
+  confirmPendingTransfer,
+  failedItemsMessage,
   fileJobs,
+  pendingTransferConfirmations,
+  prepareDownload,
+  prepareUpload,
   replaceJob,
   skippedNamesMessage,
   subscribeFileJobs,
-  uploadFiles,
+  subscribeTransferConfirmations,
   type FileJob,
+  type PendingTransferConfirmation,
   type RemoteFolder,
 } from "../lib/file-transfers";
 import { formatByteRate } from "../lib/header-metrics";
@@ -90,9 +97,14 @@ function Activity({ jobs, connection }: { jobs: FileJob[]; connection: SavedConn
             active: job.direction === "upload" ? "Uploading" : "Downloading",
             canceling: "Canceling…",
             canceled: "Canceled",
-            exists: "File already exists",
+            exists: job.folder ? "Folder already exists" : "File already exists",
             failed: "Failed",
-            complete: job.direction === "upload" ? "Uploaded" : "Downloaded",
+            complete:
+              job.failed && job.failed.length > 0
+                ? "Completed with errors"
+                : job.direction === "upload"
+                  ? "Uploaded"
+                  : "Downloaded",
           }[job.status];
           const Icon =
             job.status === "complete"
@@ -118,9 +130,25 @@ function Activity({ jobs, connection }: { jobs: FileJob[]; connection: SavedConn
                     max={Math.max(progress.total ?? 1, 1)}
                   />
                 )}
+                {active && progress?.currentFile && (
+                  <span className="file-job-current" onMouseEnter={showOverflowTitle}>
+                    {progress.filesCompleted !== undefined &&
+                    progress.filesCompleted !== null &&
+                    progress.filesTotal !== undefined &&
+                    progress.filesTotal !== null
+                      ? `${progress.filesCompleted} / ${progress.filesTotal} files · `
+                      : ""}
+                    {progress.currentFile}
+                  </span>
+                )}
                 {job.error && job.status !== "canceled" && (
                   <div className="inline-error" role="alert">
                     {job.error}
+                  </div>
+                )}
+                {job.failed && job.failed.length > 0 && (
+                  <div className="inline-error" role="alert">
+                    {failedItemsMessage(job.failed, job.completedFiles, job.totalFiles)}
                   </div>
                 )}
                 {job.skipped && (
@@ -150,20 +178,28 @@ function Activity({ jobs, connection }: { jobs: FileJob[]; connection: SavedConn
       </ul>
       {pending && (
         <ConfirmDialog
-          title="Replace existing file?"
+          title={pending.folder ? "Merge into existing folder?" : "Replace existing file?"}
           message={
-            <>
-              <strong>{pending.name}</strong> already exists in{" "}
-              {pending.direction === "upload"
-                ? pending.remotePath === "."
-                  ? "the remote home folder"
-                  : pending.remotePath
-                : pending.localPath}
-              . Replacing it will overwrite its contents.
-            </>
+            pending.folder ? (
+              <>
+                <strong>{pending.name}</strong> already exists in{" "}
+                {pending.remotePath === "." ? "the remote home folder" : pending.remotePath}.
+                Continuing will upload into it and replace any matching files.
+              </>
+            ) : (
+              <>
+                <strong>{pending.name}</strong> already exists in{" "}
+                {pending.direction === "upload"
+                  ? pending.remotePath === "."
+                    ? "the remote home folder"
+                    : pending.remotePath
+                  : pending.localPath}
+                . Replacing it will overwrite its contents.
+              </>
+            )
           }
-          confirmLabel="Replace file"
-          cancelLabel="Keep existing file"
+          confirmLabel={pending.folder ? "Replace matching files" : "Replace file"}
+          cancelLabel={pending.folder ? "Keep existing folder" : "Keep existing file"}
           danger
           onClose={() => {
             cancelJob(pending.id);
@@ -179,6 +215,78 @@ function Activity({ jobs, connection }: { jobs: FileJob[]; connection: SavedConn
   );
 }
 
+function LargeTransferDialog({ confirmation }: { confirmation: PendingTransferConfirmation }) {
+  const { direction, estimate } = confirmation;
+  const isUpload = direction === "upload";
+  const formattedSize =
+    estimate.totalBytes === null
+      ? "Unavailable"
+      : estimate.incomplete
+        ? `At least ${size(estimate.totalBytes)} (incomplete)`
+        : size(estimate.totalBytes);
+  const showCounts = estimate.kind !== "file";
+  const destination =
+    estimate.destinationPath === "." ? "Remote home folder" : estimate.destinationPath;
+
+  return (
+    <ConfirmDialog
+      title={isUpload ? "Confirm large upload?" : "Confirm large download?"}
+      message={
+        <div className="transfer-confirm">
+          <span>Review this {isUpload ? "upload" : "download"} before starting the transfer.</span>
+          <dl className="transfer-confirm-summary">
+            <div>
+              <dt>{estimate.kind === "file" ? "File" : "Item"}</dt>
+              <dd>{estimate.name}</dd>
+            </div>
+            <div>
+              <dt>{estimate.kind === "file" ? "Size" : "Estimated size"}</dt>
+              <dd className="tabular-nums">{formattedSize}</dd>
+            </div>
+            {showCounts && estimate.fileCount !== null && (
+              <div>
+                <dt>Files</dt>
+                <dd className="tabular-nums">
+                  {estimate.incomplete
+                    ? `At least ${estimate.fileCount.toLocaleString()}`
+                    : estimate.fileCount.toLocaleString()}
+                </dd>
+              </div>
+            )}
+            {showCounts && estimate.folderCount !== null && (
+              <div>
+                <dt>Subfolders</dt>
+                <dd className="tabular-nums">
+                  {estimate.incomplete
+                    ? `At least ${estimate.folderCount.toLocaleString()}`
+                    : estimate.folderCount.toLocaleString()}
+                </dd>
+              </div>
+            )}
+            <div>
+              <dt>From</dt>
+              <dd className="transfer-confirm-path">{estimate.sourcePath}</dd>
+            </div>
+            <div>
+              <dt>To</dt>
+              <dd className="transfer-confirm-path">{destination}</dd>
+            </div>
+          </dl>
+          {estimate.incomplete && (
+            <div className="inline-warning" role="status">
+              {estimate.incompleteReason || "The size and item count estimate is incomplete."}
+            </div>
+          )}
+        </div>
+      }
+      confirmLabel={isUpload ? "Start upload" : "Start download"}
+      cancelLabel="Cancel"
+      onClose={() => cancelPendingTransfer(confirmation.id)}
+      onConfirm={() => confirmPendingTransfer(confirmation.id)}
+    />
+  );
+}
+
 export function FilesPane({
   connection,
   workspaceId,
@@ -187,9 +295,17 @@ export function FilesPane({
   workspaceId: string;
 }) {
   const allJobs = useSyncExternalStore(subscribeFileJobs, fileJobs);
+  const allConfirmations = useSyncExternalStore(
+    subscribeTransferConfirmations,
+    pendingTransferConfirmations,
+  );
   const jobs = useMemo(
     () => allJobs.filter((job) => belongsTo(job, connection)),
     [allJobs, connection],
+  );
+  const pendingConfirmation = useMemo(
+    () => allConfirmations.find((item) => belongsTo(item, connection)) ?? null,
+    [allConfirmations, connection],
   );
   const latestUpload = jobs.reduce((latest, job) => Math.max(latest, job.uploadRevision ?? 0), 0);
   const observedUpload = useRef(latestUpload);
@@ -291,21 +407,13 @@ export function FilesPane({
     setRequest({ path, prefetched });
   }
 
-  async function pick(entry?: RemoteFolder["entries"][number]) {
+  async function pick(entry?: RemoteFolder["entries"][number], uploadFolder = false) {
     if (!folder) return;
     try {
-      const picked = await api.chooseTransferPaths(entry ? "download" : "upload");
+      const picked = await api.chooseTransferPaths(entry ? "download" : "upload", uploadFolder);
       if (!picked.length || !alive.current) return;
-      if (entry)
-        enqueue(connection, "download", [
-          {
-            name: entry.name,
-            localPath: picked[0],
-            remotePath: join(folder.path, entry.name),
-            folder: entry.kind === "folder",
-          },
-        ]);
-      else uploadFiles(connection, folder.path, picked);
+      if (entry) await prepareDownload(connection, entry, folder.path, picked[0]);
+      else await prepareUpload(connection, folder.path, picked, uploadFolder);
     } catch (reason) {
       if (alive.current) setError({ message: errorMessage(reason), retry: false });
     }
@@ -334,9 +442,18 @@ export function FilesPane({
     >
       <header className="page-heading compact-heading">
         <h2>Files</h2>
-        <button className="secondary-button" onClick={() => void pick()} disabled={!canUpload}>
-          <ArrowUpFromLine size={15} /> Upload files
-        </button>
+        <div className="files-header-actions">
+          <button className="secondary-button" onClick={() => void pick()} disabled={!canUpload}>
+            <ArrowUpFromLine size={15} /> Upload files
+          </button>
+          <button
+            className="secondary-button"
+            onClick={() => void pick(undefined, true)}
+            disabled={!canUpload}
+          >
+            <FolderUp size={15} /> Upload folder
+          </button>
+        </div>
       </header>
       {error && (
         <div className="inline-error" role="alert">
@@ -507,7 +624,7 @@ export function FilesPane({
           </div>
           {folder && (
             <footer className="file-drop-hint">
-              <ArrowUpFromLine size={14} /> Drop local files here to upload
+              <ArrowUpFromLine size={14} /> Drop local files or folders here to upload
             </footer>
           )}
         </div>
@@ -520,6 +637,7 @@ export function FilesPane({
           </Skeleton>
         </div>
       )}
+      {pendingConfirmation && <LargeTransferDialog confirmation={pendingConfirmation} />}
     </section>
   );
 }

@@ -30,7 +30,7 @@ export function ConfirmDialog({
   return (
     <Modal title={title} onClose={onClose}>
       <div className="form-stack">
-        <p className="modal-copy">{message}</p>
+        <div className="modal-copy">{message}</div>
         <footer className="modal-actions">
           <button className="secondary-button" type="button" onClick={onClose}>
             {cancelLabel}
