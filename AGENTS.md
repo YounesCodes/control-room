@@ -27,6 +27,7 @@ Find nearby tests and existing implementation before changing a feature contract
 - Always work in a dedicated branch unless explicitly asked not to.
 - After completing and validating the task, commit and push all task-related changes to that branch, then open a PR against main.
 - When opening a PR, correctly link all corresponding issues using GitHub issue links. Use closing references when merging the PR completes the issue; otherwise, link the issue without automatic closure.
+- When creating a GitHub issue, keep it simple: describe the problem, feature, or fix in plain words, as the user described it, without step-by-step instructions; capable agents will work out the details.
 - For releases, create a GitHub draft release for the next `vX.Y.Z` tag and write its release notes in the draft body before pushing the tag. Keep the release as a draft. The tag workflow builds the app, copies the GitHub body into `latest.json`, verifies that the notes match, and publishes the release. Release notes do not need a file or commit in this repository.
 - Prefer self-explanatory layouts over instructional text; remove redundant labels and captions, but preserve concise explanations when they improve clarity or prevent mistakes.
 - Optimize for task clarity, predictable behavior, maintainability, and reliable agent workflows; prefer simpler solutions unless added complexity provides measurable value.
