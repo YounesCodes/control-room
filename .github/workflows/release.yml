@@ -33,7 +33,7 @@ jobs:
         shell: pwsh
         run: if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) { choco install unzip --no-progress -y }
       - name: Install cargo-audit from a prebuilt release
-        uses: taiki-e/install-action@v2.90.16
+        uses: taiki-e/install-action@v2.91.6
         with:
           tool: cargo-audit
           fallback: none
@@ -102,7 +102,7 @@ jobs:
       # than the main config, so an ordinary `npm run tauri build` on a
       # developer machine never needs the signing key.
       - name: Build and sign a draft release
-        uses: tauri-apps/tauri-action@v1.0.0
+        uses: tauri-apps/tauri-action@v1.0.1
         id: tauri
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -163,7 +163,7 @@ jobs:
 
       # Run after Windows so the action merges Linux into the existing feed.
       - name: Attach Linux packages and the signed AppImage update
-        uses: tauri-apps/tauri-action@v1.0.0
+        uses: tauri-apps/tauri-action@v1.0.1
         env:
           GITHUB_TOKEN: ${{ github.token }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -241,7 +241,7 @@ jobs:
           cache-bin: false
       - run: npm ci
       - name: Build signed app, DMG, and updater archive
-        uses: tauri-apps/tauri-action@v1.0.0
+        uses: tauri-apps/tauri-action@v1.0.1
         env:
           GITHUB_TOKEN: ${{ github.token }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
