@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
 import { spawn } from "node:child_process";
@@ -10,6 +10,7 @@ import { application, driverProvider, isMac, isWindows } from "./e2e/platform";
 import { stopOwnedMacApplications } from "./e2e/macos-processes";
 import { waitForRecordedApplications } from "./e2e/app-processes";
 import { sanitize } from "./scripts/sanitize-e2e-results.mjs";
+import { parseShard, shardSpecs } from "./scripts/e2e-shards.mjs";
 import { reportSpecRetries, SpecRetryTracker } from "./scripts/spec-retry-report.mjs";
 
 if (!["win32", "darwin", "linux"].includes(process.platform)) {
@@ -33,12 +34,45 @@ const dataDirectory =
   process.env.CONTROL_ROOM_E2E_DATA_DIR || mkdtempSync(join(tmpdir(), "control-room-e2e-"));
 process.env.CONTROL_ROOM_E2E_DATA_DIR = dataDirectory;
 process.env.CONTROL_ROOM_E2E_RUNNER_PID ||= String(process.pid);
-const shard = process.env.CONTROL_ROOM_E2E_SHARD?.match(/^(\d+)\/(\d+)$/);
+const shard = parseShard(process.env.CONTROL_ROOM_E2E_SHARD);
 const retryTracker = new SpecRetryTracker();
 const tauriCapabilities: TauriCapabilities = {
   browserName: "tauri",
   "tauri:options": { application },
 };
+
+const exclude = [
+  ...(process.env.CONTROL_ROOM_LIVE_MACOS_DESKTOP === "1" ||
+  process.env.CONTROL_ROOM_LIVE_DESKTOP === "1"
+    ? []
+    : ["./e2e/live-ssh.spec.ts", "./e2e/live-macos-host.spec.ts"]),
+  ...(installLifecycle
+    ? []
+    : [
+        "./e2e/install-upgrade.spec.ts",
+        "./e2e/install-lifecycle-cleanup.spec.ts",
+        "./e2e/updater-lifecycle.spec.ts",
+        "./e2e/updater-lifecycle-cleanup.spec.ts",
+        "./e2e/published-update.spec.ts",
+        "./e2e/published-update-cleanup.spec.ts",
+      ]),
+  ...(startupTiming ? [] : ["./e2e/startup-timing.spec.ts"]),
+];
+
+// Weighted shards finish together; WebdriverIO's own split is alphabetical.
+const suiteSpecs = shard
+  ? shardSpecs(
+      readdirSync("e2e").filter(
+        (name) => name.endsWith(".spec.ts") && !exclude.includes(`./e2e/${name}`),
+      ),
+      shard,
+      {
+        // Linux shard 1 also runs scripts/test-linux-key-sign-in.sh.
+        firstShardLoad: isWindows || isMac ? 0 : 100,
+        skipped: isWindows ? [] : ["windows-scaling.spec.ts", "windows-ssh.spec.ts"],
+      },
+    ).map((name) => `./e2e/${name}`)
+  : ["./e2e/**/*.spec.ts"];
 
 export const config: WebdriverIO.Config = {
   runner: "local",
@@ -47,25 +81,8 @@ export const config: WebdriverIO.Config = {
       ? ["./e2e/live-macos-host.spec.ts"]
       : process.env.CONTROL_ROOM_LIVE_DESKTOP === "1"
         ? ["./e2e/live-ssh.spec.ts"]
-        : ["./e2e/**/*.spec.ts"],
-  exclude: [
-    ...(process.env.CONTROL_ROOM_LIVE_MACOS_DESKTOP === "1" ||
-    process.env.CONTROL_ROOM_LIVE_DESKTOP === "1"
-      ? []
-      : ["./e2e/live-ssh.spec.ts", "./e2e/live-macos-host.spec.ts"]),
-    ...(installLifecycle
-      ? []
-      : [
-          "./e2e/install-upgrade.spec.ts",
-          "./e2e/install-lifecycle-cleanup.spec.ts",
-          "./e2e/updater-lifecycle.spec.ts",
-          "./e2e/updater-lifecycle-cleanup.spec.ts",
-          "./e2e/published-update.spec.ts",
-          "./e2e/published-update-cleanup.spec.ts",
-        ]),
-    ...(startupTiming ? [] : ["./e2e/startup-timing.spec.ts"]),
-  ],
-  ...(shard ? { shard: { current: Number(shard[1]), total: Number(shard[2]) } } : {}),
+        : suiteSpecs,
+  exclude,
   maxInstances: 1,
   outputDir: resolve("test-results/desktop/driver"),
   services: [

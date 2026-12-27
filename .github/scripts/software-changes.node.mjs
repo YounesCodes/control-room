@@ -112,6 +112,9 @@ test("full macOS suite triggers on macos label, bundle inputs, and macOS Rust ch
   assert.equal(affectsMacFull(["src/App.tsx"], { labels: ["macos"] }), true);
   assert.equal(affectsMacFull(["src-tauri/tauri.macos.conf.json"]), true);
   assert.equal(affectsMacFull(["e2e/macos-processes.ts"]), true);
+  assert.equal(affectsMacFull(["package.json", "package-lock.json"]), false);
+  assert.equal(affectsMacFull(["package-lock.json", "src-tauri/Cargo.lock"]), true);
+  assert.equal(affectsMacFull(["package-lock.json"], { labels: ["macos"] }), true);
   assert.equal(
     affectsMacFull(["src-tauri/src/window.rs"], {
       rustDiff: '+ #[cfg(target_os = "macos")]\n+ fn setup_mac() {}\n',
@@ -208,7 +211,7 @@ test("the CLI classifies PR and push diffs", () => {
     git("commit", "-qm", "retire manifest");
     assert.equal(
       run("pull_request", packagingHead, git("rev-parse", "HEAD")),
-      "software=true\nfrontend_only=false\nmacos_bundle=true\nmacos_full=true\n",
+      "software=true\nfrontend_only=false\nmacos_bundle=true\nmacos_full=false\n",
     );
 
     mkdirSync(join(dir, "src-tauri", "src"), { recursive: true });

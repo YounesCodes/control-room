@@ -37,13 +37,17 @@ const macCodePaths = [
 const macRustSignal =
   /^[+-](?!\+\+|--).*(?:target_os\s*=\s*"macos"|macos|darwin|cocoa|objc|appkit|core_foundation|NSWindow|NSApplication)/im;
 
+// JavaScript dependency updates reach macOS through the WebKit suite, which every
+// software PR runs. The full Mac suite still covers them on main.
+const npmManifests = new Set(["package.json", "package-lock.json"]);
+
 export function affectsMacBundle(paths) {
   return paths.some((path) => macBundleInputs.some((pattern) => pattern.test(path)));
 }
 
 export function affectsMacFull(paths, { labels = [], rustDiff = "" } = {}) {
   if (labels.some((label) => label.toLowerCase() === "macos")) return true;
-  if (affectsMacBundle(paths)) return true;
+  if (affectsMacBundle(paths.filter((path) => !npmManifests.has(path)))) return true;
   if (paths.some((path) => macCodePaths.some((pattern) => pattern.test(path)))) return true;
   if (paths.some((path) => path.startsWith("src-tauri/src/")) && macRustSignal.test(rustDiff)) {
     return true;
