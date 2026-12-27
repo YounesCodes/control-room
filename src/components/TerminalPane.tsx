@@ -6,6 +6,7 @@ import { FitAddon } from "@xterm/addon-fit";
 import { SearchAddon } from "@xterm/addon-search";
 import { Terminal } from "@xterm/xterm";
 import { ChevronDown, ChevronUp, LoaderCircle, Play, RotateCw, X } from "lucide-react";
+import { FIT_TERMINALS_EVENT } from "../lib/focus-mode-transition";
 import { api, errorMessage } from "../lib/api";
 import { isControlRoomConnectedOsc, parseHistoryOsc } from "../lib/history-osc";
 import { notifyHistoryChanged } from "../lib/history-events";
@@ -521,9 +522,15 @@ export function TerminalPane({
       }, 60);
     });
     observer.observe(container);
+    const fitNow = () => {
+      window.clearTimeout(resizeTimer);
+      if (visibleRef.current) fit.fit();
+    };
+    window.addEventListener(FIT_TERMINALS_EVENT, fitNow);
 
     return () => {
       listenerDisposed = true;
+      window.removeEventListener(FIT_TERMINALS_EVENT, fitNow);
       unlisten?.();
       observer.disconnect();
       codexMouse.dispose();

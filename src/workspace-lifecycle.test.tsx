@@ -391,6 +391,37 @@ describe("App Workspace behavior", () => {
     expect(api.closeSession).toHaveBeenCalledWith("session-workspace-0");
   });
 
+  it("reloads a connected terminal in place after asking, and a stopped one at once", async () => {
+    const user = userEvent.setup();
+    const host = connection("11111111-1111-4111-8111-111111111111", "Host A");
+    api.listConnections.mockResolvedValue([host]);
+    api.workspaceState.mockResolvedValue(restoredState([host.id]));
+    render(<App />);
+    const terminal = await screen.findByTestId("terminal-workspace-0", undefined, {
+      timeout: 5_000,
+    });
+    const token = () => Number(terminal.dataset.reconnectToken);
+    const reload = async () => {
+      fireEvent.contextMenu(tabMainButton("Host A"), { button: 2 });
+      await user.click(screen.getByRole("menuitem", { name: "Reload" }));
+    };
+    const before = token();
+    await reload();
+    expect(screen.queryByRole("dialog", { name: "Reload terminal" })).toBeNull();
+    expect(token()).toBe(before + 1);
+
+    fireEvent.click(ptyButton("workspace-0", "start"));
+    await reload();
+    expect(token()).toBe(before + 1);
+    await user.click(
+      within(screen.getByRole("dialog", { name: "Reload terminal" })).getByRole("button", {
+        name: "Reload",
+      }),
+    );
+    expect(token()).toBe(before + 2);
+    expect(stripOrder()).toEqual(["Host A"]);
+  });
+
   it("leaves the selected tab alone when macOS Ctrl+click also sends a click", async () => {
     const platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
     const hosts = [

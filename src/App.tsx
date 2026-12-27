@@ -1027,33 +1027,37 @@ export function App() {
     }
   }, [activeWorkspaceId, terminalGroups]);
 
-  useEffect(() => {
+  const rememberTerminalSpace = useCallback((...sizes: [number, number, number, number]) => {
+    // Display scaling yields fractional boxes; rounding up overflows the clipped edge.
+    const [width, height, outerWidth, outerHeight] = sizes.map(Math.floor);
+    setTerminalLayoutViewport((current) =>
+      current.visible.width === width &&
+      current.visible.height === height &&
+      current.available.width === outerWidth &&
+      current.available.height === outerHeight
+        ? current
+        : { visible: { width, height }, available: { width: outerWidth, height: outerHeight } },
+    );
+  }, []);
+  // Focus Mode changes the space at once. Split panes must take their new size in the same
+  // update, before the transition starts, or their lines wrap again partway through it.
+  useLayoutEffect(() => {
     const element = terminalLayoutViewportRef.current;
-    if (!element || typeof ResizeObserver === "undefined") return;
-
-    function rememberSize(...sizes: [number, number, number, number]) {
-      // Display scaling yields fractional boxes; rounding up overflows the clipped edge.
-      const [width, height, outerWidth, outerHeight] = sizes.map(Math.floor);
-      setTerminalLayoutViewport((current) =>
-        current.visible.width === width &&
-        current.visible.height === height &&
-        current.available.width === outerWidth &&
-        current.available.height === outerHeight
-          ? current
-          : { visible: { width, height }, available: { width: outerWidth, height: outerHeight } },
-      );
-    }
-
-    rememberSize(
+    if (!element) return;
+    rememberTerminalSpace(
       element.clientWidth,
       element.clientHeight,
       element.offsetWidth,
       element.offsetHeight,
     );
+  }, [loading, hasActiveWorkspace, terminalFocusMode, rememberTerminalSpace]);
+  useEffect(() => {
+    const element = terminalLayoutViewportRef.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(([entry]) => {
       if (!entry) return;
       const outer = entry.borderBoxSize?.[0];
-      rememberSize(
+      rememberTerminalSpace(
         entry.contentRect.width,
         entry.contentRect.height,
         outer?.inlineSize ?? element.offsetWidth,
@@ -1062,7 +1066,7 @@ export function App() {
     });
     observer.observe(element);
     return () => observer.disconnect();
-  }, [loading, hasActiveWorkspace]);
+  }, [loading, hasActiveWorkspace, rememberTerminalSpace]);
 
   useEffect(() => {
     function replaceNativeMenu(event: MouseEvent) {
@@ -1805,6 +1809,25 @@ export function App() {
     void performCloseWorkspaces([id]);
   }
 
+  function reloadWorkspace(workspace: Workspace) {
+    if (!workspace.sessionId) {
+      terminalHandlers.reconnect(workspace);
+      return;
+    }
+    const name = duplicateLabel(workspace);
+    setConfirmState({
+      title: "Reload terminal",
+      message: isLocalWorkspace(workspace)
+        ? `Stop the local shell in “${name}” and start a new one?`
+        : isContainerWorkspace(workspace)
+          ? `End the shell in container “${name}” and start a new one? The container keeps running.`
+          : `Disconnect “${name}” and start a new SSH session?`,
+      confirmLabel: "Reload",
+      danger: true,
+      onConfirm: () => terminalHandlers.reconnect(workspace),
+    });
+  }
+
   function closeOtherTerminals(id: string) {
     const others = workspaces.filter((workspace) => workspace.id !== id);
     const close = () => void performCloseWorkspaces(others.map((workspace) => workspace.id));
@@ -2211,7 +2234,13 @@ export function App() {
             onSelect: () => renameWorkspace(workspace),
           },
           ...(isContainerWorkspace(workspace) ? [] : [duplicate]),
-          ...reconnectItems(workspace),
+          awaitsAdministratorStart(workspace)
+            ? reconnectItems(workspace)[0]
+            : {
+                label: "Reload",
+                icon: <RotateCw size={14} />,
+                onSelect: () => reloadWorkspace(workspace),
+              },
         ],
         splittable ? splits : [],
         [
