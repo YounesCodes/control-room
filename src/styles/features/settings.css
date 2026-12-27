@@ -57,7 +57,7 @@
   inset: 0;
   display: grid;
   place-items: center;
-  padding: 50px 28px 28px;
+  padding: 54px 28px 28px;
   background: rgb(0 0 0 / 46%);
   animation: overlay-in var(--motion-med) var(--ease);
   backdrop-filter: blur(10px);
@@ -68,7 +68,7 @@
   top: 0;
   right: 0;
   left: 0;
-  height: 42px;
+  height: var(--titlebar-height);
 }
 
 .settings-page {
@@ -909,6 +909,6 @@
 
 @media (max-width: 760px) {
   .settings-overlay {
-    padding: 48px 10px 10px;
+    padding: 52px 10px 10px;
   }
 }

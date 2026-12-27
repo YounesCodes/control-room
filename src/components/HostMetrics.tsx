@@ -205,6 +205,7 @@ function MetricCell({
 }) {
   const value = sample ? headerMetricValue(metric, sample) : failed ? "Unavailable" : "Reading";
   const compact = value === "Unavailable" ? "—" : value === "Reading" ? "…" : value;
+  const percent = PERCENT_METRICS.has(metric) ? headerMetricNumber(metric, sample) : null;
   return (
     <span
       className="host-metric"
@@ -229,6 +230,12 @@ function MetricCell({
           />
         </span>
       </strong>
+      <span
+        className="host-metric-meter"
+        aria-hidden="true"
+        data-tauri-drag-region
+        style={{ "--reading": Math.min(100, percent ?? 0) / 100 } as CSSProperties}
+      />
     </span>
   );
 }
