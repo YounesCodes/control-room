@@ -242,15 +242,17 @@ export function HostMetrics({
   name,
   metrics,
   seconds,
+  paused = false,
   onSettings,
 }: {
   target: string;
   name: string;
   metrics: HeaderMetric[];
   seconds: number;
+  paused?: boolean;
   onSettings: () => void;
 }) {
-  const reading = useHeaderMetrics(target, [...metrics, "uptime"], seconds);
+  const reading = useHeaderMetrics(target, [...metrics, "uptime"], seconds, paused);
   const [open, setOpen] = useState(false);
   const [range, setRange] = useState<MetricRangeSeconds>(DEFAULT_METRIC_RANGE);
   const { present, closing } = usePopoverExit(open);

@@ -1,4 +1,4 @@
-import { FolderCog } from "lucide-react";
+import { Settings } from "lucide-react";
 import { tagBadgeStyle } from "../lib/connection-tag-color";
 import { MAX_TAGS_PER_CONNECTION } from "../lib/connection-validation";
 import type { ConnectionTag } from "../types";
@@ -36,12 +36,12 @@ export function ConnectionTagSelector({
         </div>
       ) : (
         <small>
-          Create tags from{" "}
+          Create tags in{" "}
           <span className="control-reference">
-            <FolderCog size={13} aria-hidden="true" />
-            Manage groups and tags
+            <Settings size={13} aria-hidden="true" />
+            Settings
           </span>
-          , then assign them here.
+          , under Connections &amp; Permissions, then assign them here.
         </small>
       )}
       {!!knownTags.length && (

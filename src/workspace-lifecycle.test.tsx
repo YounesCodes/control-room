@@ -787,8 +787,11 @@ describe("App Workspace behavior", () => {
       screen.getByRole("textbox", { name: "Filter connections by name, group, or tag" }),
       "host",
     );
-    await user.click(screen.getByRole("button", { name: "Manage groups and tags" }));
+    await user.click(screen.getByRole("button", { name: "Add connection" }));
     expect(await screen.findByRole("dialog")).toBeTruthy();
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Open Settings" }));
+    expect(await screen.findByRole("dialog", { name: "Settings" })).toBeTruthy();
 
     expect(new Map(paneRenders)).toEqual(rendered);
 

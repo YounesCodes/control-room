@@ -18,7 +18,7 @@ function Fixture({ initial = 5, disabled = false }: { initial?: number; disabled
   const [value, setValue] = useState(initial);
   return (
     <form className="settings-form">
-      <fieldset disabled={disabled}>
+      <fieldset id="settings-monitoring" disabled={disabled}>
         <StepSlider
           label="Refresh host metrics"
           options={[2, 5, 10, 30]}

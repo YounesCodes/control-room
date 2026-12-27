@@ -8,6 +8,7 @@ import {
   restartApp,
   setRestoreTerminals,
   terminalCommand,
+  resetPanelSizes,
 } from "./helpers";
 import { isLinux, isMac, localShellId } from "./platform";
 import type { EnvironmentInfo, LocalShellCatalog, PersistedWorkspaceState } from "../src/types";
@@ -163,22 +164,20 @@ describe("Native client platform", () => {
           if (workspace.getBoundingClientRect().top !== bounds.bottom) return false;
           if (layout === "settings") {
             return (
-              sidebar.getBoundingClientRect().height === 0 &&
-              !bar.querySelector(".sidebar-top-heading")
+              sidebar.getBoundingClientRect().top === bounds.bottom &&
+              shell.querySelector(".settings-page")!.getBoundingClientRect().top >= bounds.bottom
             );
           }
           const heading = bar.querySelector<HTMLElement>(".sidebar-top-heading")!;
           const label = heading.querySelector<HTMLElement>("span")!;
           const count = heading.querySelectorAll("span")[1];
-          const reset = heading.querySelector<HTMLElement>(".layout-reset")!;
           return (
             sidebar.getBoundingClientRect().top === bounds.bottom &&
             sidebar.querySelector(".connections-divider")!.getBoundingClientRect().top ===
               bounds.bottom &&
             label.getBoundingClientRect().left >= 104 &&
             label.scrollWidth <= label.clientWidth &&
-            getComputedStyle(count).display !== "none" &&
-            reset.getBoundingClientRect().left >= label.getBoundingClientRect().right
+            getComputedStyle(count).display !== "none"
           );
         }, mode);
       };
@@ -193,7 +192,7 @@ describe("Native client platform", () => {
       await expect($("aria/Resize Connections panel")).toHaveAttribute("aria-valuenow", "480");
       await browser.waitUntil(() => headerFits("normal"));
       await browser.setWindowRect(original.x, original.y, original.width, original.height);
-      await $("aria/Reset layout").click();
+      await resetPanelSizes();
       await browser.waitUntil(() => headerFits("normal"));
 
       await openLocal();

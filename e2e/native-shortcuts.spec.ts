@@ -25,7 +25,14 @@ describe("Native keyboard navigation", () => {
       "page",
     );
     await nativeKey("down");
-    await nativeKey("tab");
+    // Documentation, the heading buttons, and the category tabs follow in Tab order.
+    await browser.waitUntil(
+      async () => {
+        await nativeKey("tab");
+        return browser.execute(() => document.activeElement?.getAttribute("role") === "tab");
+      },
+      { timeoutMsg: "Tab did not reach the Settings category tabs" },
+    );
     await nativeKey("right");
     await expect($('[role="tab"]=Tabs & naming')).toHaveAttribute("aria-selected", "true");
     await nativeKey("right");

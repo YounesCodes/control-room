@@ -3,18 +3,26 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type ComponentProps,
   type FormEvent,
   type ReactNode,
 } from "react";
 import {
   ArrowDownToLine,
-  ArrowLeft,
+  BookOpen,
   Copy,
   ExternalLink,
+  Info,
   RefreshCw,
   RotateCcw,
   Save,
+  ScrollText,
+  Server,
+  SlidersHorizontal,
+  SquareTerminal,
+  X,
 } from "lucide-react";
+import { ConnectionOrganization } from "../components/ConnectionOrganization";
 import { FontCatalogPicker } from "../components/FontCatalogPicker";
 import { Skeleton, SkeletonFields } from "../components/PanelState";
 import { LocalShellIcon } from "../components/LocalShellIcon";
@@ -29,16 +37,17 @@ import {
 import { offeredLocalShells } from "../lib/offered-local-shells";
 import { settingsHaveChanges } from "../lib/settings-draft";
 import type { AppSettings, EnvironmentInfo, LocalShellProfile } from "../types";
+import { useModalFocus } from "../hooks/use-modal-focus";
 import type { ManualCheckResult } from "../hooks/use-app-updater";
 import { downloadLabel, type AppUpdateState } from "../lib/app-update";
 import { Search } from "../components/MagnifierIcon";
 
 const categories = [
-  ["general", "General & Monitoring"],
-  ["terminal", "Terminal"],
-  ["logs", "Logs & History"],
-  ["connections", "Connections & Permissions"],
-  ["app", "App & Diagnostics"],
+  ["general", "General & Monitoring", SlidersHorizontal],
+  ["terminal", "Terminal", SquareTerminal],
+  ["logs", "Logs & History", ScrollText],
+  ["connections", "Connections & Permissions", Server],
+  ["app", "App & Diagnostics", Info],
 ] as const;
 type Category = (typeof categories)[number][0];
 const sections = {
@@ -52,6 +61,7 @@ const sections = {
     "Host metrics",
     "header cpu ram gpu disk io refresh polling interval monitoring",
   ],
+  layout: ["general", "Layout", "reset panel sizes width sidebar resize default"],
   appearance: [
     "terminal",
     "Terminal appearance",
@@ -68,6 +78,8 @@ const sections = {
     "shell startup default offered powershell cmd git bash administrator elevated focus mode",
   ],
   logs: ["logs", "Logs & History", "default log tail enhanced command history ssh"],
+  groups: ["connections", "Groups", "manage organize sidebar rename order connection"],
+  tags: ["connections", "Tags", "manage organize color label rename connection"],
   permissions: [
     "connections",
     "Elevated commands",
@@ -88,6 +100,13 @@ const terminalTabs = [
 ] as const;
 type TerminalSection = (typeof terminalTabs)[number][0];
 
+function sectionMatches(id: keyof typeof sections, query: string) {
+  const [group, title, keywords] = sections[id];
+  const context = categories.find(([key]) => key === group)![1];
+  const text = `${context} ${title} ${keywords}`.toLowerCase();
+  return query.split(/\s+/).every((word) => text.includes(word));
+}
+
 function SettingsSection({
   id,
   category,
@@ -103,18 +122,16 @@ function SettingsSection({
   children: ReactNode;
   className?: string;
 }) {
-  const [group, title, keywords] = sections[id];
+  const [group, title] = sections[id];
   const context = categories.find(([key]) => key === group)![1];
   const matches = query
-    ? query
-        .split(/\s+/)
-        .every((word) => `${context} ${title} ${keywords}`.toLowerCase().includes(word))
+    ? sectionMatches(id, query)
     : category === group && (group !== "terminal" || id === terminalSection);
   const fieldset = (
     <fieldset id={`settings-${id}`} className={className} hidden={!matches}>
       <legend>{title}</legend>
       {query && <small className="settings-result-category">{context}</small>}
-      {children}
+      <div className="settings-card">{children}</div>
     </fieldset>
   );
   return group === "terminal" ? (
@@ -195,6 +212,9 @@ export function SettingsPane({
   onDownloadUpdate,
   onRestartToUpdate,
   onSaved,
+  organization,
+  panelsResized,
+  onResetPanelSizes,
   onClose,
   onDirtyChange,
 }: {
@@ -209,6 +229,18 @@ export function SettingsPane({
   onDownloadUpdate: () => void;
   onRestartToUpdate: () => void;
   onSaved: (settings: AppSettings) => void;
+  organization: Pick<
+    ComponentProps<typeof ConnectionOrganization>,
+    | "groups"
+    | "tags"
+    | "onGroupsChange"
+    | "onTagsChange"
+    | "onGroupDeleted"
+    | "onTagUpdated"
+    | "onTagDeleted"
+  >;
+  panelsResized: boolean;
+  onResetPanelSizes: () => void;
   onClose: () => boolean;
   onDirtyChange: (dirty: boolean) => void;
 }) {
@@ -241,7 +273,11 @@ export function SettingsPane({
   const [terminalSection, setTerminalSection] = useState<TerminalSection>("appearance");
   const [search, setSearch] = useState("");
   const bodyRef = useRef<HTMLDivElement>(null);
-  const formRef = useRef<HTMLFormElement>(null);
+  const viewRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
+  const openingDocumentationRef = useRef(false);
+  const [openingDocumentation, setOpeningDocumentation] = useState(false);
+  const [documentationError, setDocumentationError] = useState<string | null>(null);
   const view = `${category}:${category === "terminal" ? terminalSection : ""}`;
   const previousView = useRef(view);
   const categoryScrollFrame = useRef<number | null>(null);
@@ -252,6 +288,29 @@ export function SettingsPane({
     },
     [],
   );
+
+  const canClose = !fontBusy && !saving;
+  useModalFocus(dialogRef, (event) => {
+    // An open suggestion list or menu inside Settings uses Escape first.
+    if (event.defaultPrevented) return;
+    event.preventDefault();
+    if (canClose) onClose();
+  });
+
+  async function openDocumentation() {
+    if (openingDocumentationRef.current) return;
+    openingDocumentationRef.current = true;
+    setOpeningDocumentation(true);
+    setDocumentationError(null);
+    try {
+      await api.openDocumentation();
+    } catch (error) {
+      setDocumentationError(`Could not open documentation: ${errorMessage(error)}`);
+    } finally {
+      openingDocumentationRef.current = false;
+      setOpeningDocumentation(false);
+    }
+  }
 
   async function copyDiagnostics() {
     if (!environment) return;
@@ -288,11 +347,11 @@ export function SettingsPane({
   useLayoutEffect(() => {
     if (previousView.current === view) return;
     previousView.current = view;
-    const form = formRef.current;
-    if (!form?.animate) return;
+    const content = viewRef.current;
+    if (!content?.animate) return;
     const styles = getComputedStyle(document.documentElement);
     const time = /^(\d*\.?\d+)(ms|s)$/.exec(styles.getPropertyValue("--motion-med").trim());
-    const animation = form.animate(
+    const animation = content.animate(
       [
         { opacity: 0.7, transform: "translateY(4px)" },
         { opacity: 1, transform: "translateY(0)" },
@@ -307,13 +366,11 @@ export function SettingsPane({
   const positions = useRef<Partial<Record<Category, number>>>({});
   const query = search.trim().toLowerCase();
   const sectionProps = { category, query, terminalSection };
-  const hasResults = Object.entries(sections).some(([id, [group, title, keywords]]) => {
-    if (id === "startup" && launchAtSignIn === null) return false;
-    const context = categories.find(([key]) => key === group)![1];
-    return query
-      .split(/\s+/)
-      .every((word) => `${context} ${title} ${keywords}`.toLowerCase().includes(word));
-  });
+  const hasResults = (Object.keys(sections) as (keyof typeof sections)[]).some(
+    (id) => !(id === "startup" && launchAtSignIn === null) && sectionMatches(id, query),
+  );
+  const showSection = (id: "groups" | "tags") =>
+    query ? sectionMatches(id, query) : category === "connections";
   function navigate(next: Category) {
     if (bodyRef.current && !query) positions.current[category] = bodyRef.current.scrollTop;
     setSearch("");
@@ -429,21 +486,24 @@ export function SettingsPane({
   }
 
   return (
-    <section className="feature-page settings-page">
-      <header className="settings-heading">
-        <div className="settings-heading-inner">
-          <button
-            className="icon-button settings-back"
-            type="button"
-            disabled={fontBusy || saving}
-            onClick={() => onClose()}
-            aria-label="Close Settings"
-          >
-            <ArrowLeft size={17} />
-          </button>
-          <div className="settings-heading-text">
-            <h2>Settings</h2>
-          </div>
+    <div
+      className="settings-overlay"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget && canClose) onClose();
+      }}
+    >
+      <div className="settings-drag-region" data-tauri-drag-region aria-hidden="true" />
+      <section
+        ref={dialogRef}
+        className="settings-page"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="settings-title"
+        tabIndex={-1}
+        data-app-popover=""
+      >
+        <div className="settings-sidebar">
           <div className="search-field settings-search">
             <Search size={15} />
             <input
@@ -458,6 +518,77 @@ export function SettingsPane({
               }}
             />
           </div>
+          <nav className="settings-navigation" aria-label="Settings categories">
+            {categories.map(([id, label, Icon], index) => (
+              <button
+                key={id}
+                type="button"
+                data-modal-initial={category === id ? "" : undefined}
+                aria-current={!query && category === id ? "page" : undefined}
+                tabIndex={category === id ? 0 : -1}
+                disabled={fontBusy || saving}
+                onClick={() => navigate(id)}
+                onKeyDown={(event) => {
+                  if (event.altKey || event.ctrlKey || event.metaKey) return;
+                  const next =
+                    event.key === "ArrowDown"
+                      ? Math.min(index + 1, categories.length - 1)
+                      : event.key === "ArrowUp"
+                        ? Math.max(index - 1, 0)
+                        : null;
+                  if (next === null) return;
+                  event.preventDefault();
+                  const button =
+                    event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>(
+                      "button",
+                    )[next];
+                  if (!button || button.disabled) return;
+                  button.focus();
+                  navigate(categories[next][0]);
+                }}
+              >
+                <Icon size={16} strokeWidth={1.8} aria-hidden="true" /> {label}
+              </button>
+            ))}
+          </nav>
+          <label className="settings-category-select">
+            <span className="sr-only">Settings category</span>
+            <select
+              data-modal-initial=""
+              value={category}
+              disabled={fontBusy || saving}
+              onChange={(event) => navigate(event.target.value as Category)}
+            >
+              {categories.map(([id, label]) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            className="settings-documentation"
+            type="button"
+            onClick={() => void openDocumentation()}
+            disabled={openingDocumentation}
+            aria-label="Open documentation"
+            aria-busy={openingDocumentation}
+            title={
+              openingDocumentation
+                ? "Opening documentation…"
+                : "Documentation (opens in your browser)"
+            }
+          >
+            <BookOpen size={16} strokeWidth={1.8} aria-hidden="true" />
+            <span>Documentation</span>
+            <ExternalLink size={13} aria-hidden="true" />
+          </button>
+        </div>
+        <header className="settings-heading">
+          <h2 id="settings-title">Settings</h2>
+          <span className="settings-heading-category">
+            {query ? "Search results" : categories.find(([id]) => id === category)![1]}
+          </span>
           <div className="settings-heading-actions">
             <p
               className={
@@ -479,56 +610,19 @@ export function SettingsPane({
             >
               <Save size={15} /> {saving ? "Saving…" : "Save settings"}
             </button>
-          </div>
-        </div>
-      </header>
-      <div className="settings-layout">
-        <nav className="settings-navigation" aria-label="Settings categories">
-          {categories.map(([id, label], index) => (
             <button
-              key={id}
+              className="icon-button settings-close"
               type="button"
-              aria-current={!query && category === id ? "page" : undefined}
-              tabIndex={category === id ? 0 : -1}
-              disabled={fontBusy || saving}
-              onClick={() => navigate(id)}
-              onKeyDown={(event) => {
-                if (event.altKey || event.ctrlKey || event.metaKey) return;
-                const next =
-                  event.key === "ArrowDown"
-                    ? Math.min(index + 1, categories.length - 1)
-                    : event.key === "ArrowUp"
-                      ? Math.max(index - 1, 0)
-                      : null;
-                if (next === null) return;
-                event.preventDefault();
-                const button =
-                  event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>("button")[
-                    next
-                  ];
-                if (!button || button.disabled) return;
-                button.focus();
-                navigate(categories[next][0]);
-              }}
+              disabled={!canClose}
+              onClick={() => onClose()}
+              aria-label="Close Settings"
+              title="Close Settings"
+              data-modal-close
             >
-              {label}
+              <X size={17} />
             </button>
-          ))}
-        </nav>
-        <label className="settings-category-select">
-          <span className="sr-only">Settings category</span>
-          <select
-            value={category}
-            disabled={fontBusy || saving}
-            onChange={(event) => navigate(event.target.value as Category)}
-          >
-            {categories.map(([id, label]) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
+          </div>
+        </header>
         <div className="settings-content">
           {category === "terminal" && !query && (
             <div className="settings-subnavigation" role="tablist" aria-label="Terminal settings">
@@ -567,568 +661,610 @@ export function SettingsPane({
             </div>
           )}
           <div className="settings-body" ref={bodyRef}>
+            {documentationError && (
+              <div className="inline-error settings-documentation-error" role="alert">
+                <span>{documentationError}</span>
+                <button
+                  type="button"
+                  onClick={() => setDocumentationError(null)}
+                  aria-label="Dismiss documentation error"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            )}
             {query && !hasResults && (
               <p className="settings-empty" role="status">
                 No settings match "{search.trim()}".
               </p>
             )}
-            <form
-              ref={formRef}
-              id="settings-form"
-              className="settings-form"
-              data-category={query ? undefined : category}
-              onSubmit={submit}
-              onInvalid={(event) => {
-                const input = event.target as HTMLInputElement;
-                const section = input
-                  .closest<HTMLElement>("fieldset[id]")
-                  ?.id.replace("settings-", "") as keyof typeof sections | undefined;
-                if (section) {
-                  setSearch("");
-                  setCategory(sections[section][0]);
-                  if (section === "appearance" || section === "behavior" || section === "shells") {
-                    selectTerminalSection(section);
+            <div ref={viewRef} className="settings-view">
+              <ConnectionOrganization
+                {...organization}
+                showGroups={showSection("groups")}
+                showTags={showSection("tags")}
+                resultCategory={query ? "Connections & Permissions" : undefined}
+              />
+              <form
+                id="settings-form"
+                className="settings-form"
+                data-category={query ? undefined : category}
+                onSubmit={submit}
+                onInvalid={(event) => {
+                  const input = event.target as HTMLInputElement;
+                  const section = input
+                    .closest<HTMLElement>("fieldset[id]")
+                    ?.id.replace("settings-", "") as keyof typeof sections | undefined;
+                  if (section) {
+                    setSearch("");
+                    setCategory(sections[section][0]);
+                    if (
+                      section === "appearance" ||
+                      section === "behavior" ||
+                      section === "shells"
+                    ) {
+                      selectTerminalSection(section);
+                    }
+                    requestAnimationFrame(() => input.focus());
                   }
-                  requestAnimationFrame(() => input.focus());
-                }
-              }}
-            >
-              {launchAtSignIn !== null && (
-                <SettingsSection id="startup" {...sectionProps}>
-                  {launchAtSignIn === undefined && !launchError ? (
-                    <Skeleton label="Checking the startup registration…">
-                      <SkeletonFields count={1} />
-                    </Skeleton>
-                  ) : (
-                    launchAtSignIn !== undefined && (
-                      <label className="checkbox-label">
-                        <input
-                          type="checkbox"
-                          checked={launchAtSignIn}
-                          disabled={launchBusy}
-                          onChange={(event) => void changeLaunchAtSignIn(event.target.checked)}
-                        />
-                        Launch Control Room when you sign in
-                      </label>
-                    )
-                  )}
-                  {launchError && (
-                    <p className="inline-error" role="alert">
-                      <span>{launchError}</span>
-                    </p>
-                  )}
-                </SettingsSection>
-              )}
-              <SettingsSection id="metrics" {...sectionProps} className="host-metrics-settings">
-                <label className="checkbox-label">
-                  <input
-                    type="checkbox"
-                    checked={draft.hostMetricsEnabled ?? false}
-                    onChange={(event) =>
-                      setDraft({ ...draft, hostMetricsEnabled: event.target.checked })
-                    }
-                  />
-                  Show host metrics in header
-                </label>
-                <fieldset className="host-metrics-options" disabled={!draft.hostMetricsEnabled}>
-                  <legend>Displayed metrics</legend>
-                  <div className="host-metrics-choices">
-                    {DEFAULT_HEADER_METRICS.map((metric) => (
-                      <label className="checkbox-label" key={metric}>
-                        <input
-                          type="checkbox"
-                          checked={(draft.hostMetrics ?? DEFAULT_HEADER_METRICS).includes(metric)}
-                          onChange={(event) => {
-                            const selected = new Set(draft.hostMetrics ?? DEFAULT_HEADER_METRICS);
-                            if (event.target.checked) selected.add(metric);
-                            else selected.delete(metric);
-                            setDraft({
-                              ...draft,
-                              hostMetrics: DEFAULT_HEADER_METRICS.filter((value) =>
-                                selected.has(value),
-                              ),
-                            });
-                          }}
-                        />
-                        {HEADER_METRIC_LABELS[metric]}
-                      </label>
-                    ))}
-                  </div>
-                  <StepSlider
-                    className="host-metrics-refresh"
-                    label="Host metrics refresh interval"
-                    unit="seconds"
-                    options={[2, 5, 10, 30]}
-                    value={draft.hostMetricsIntervalSeconds ?? 5}
-                    format={(seconds) => `Every ${seconds} seconds`}
-                    onChange={(seconds) =>
-                      setDraft({ ...draft, hostMetricsIntervalSeconds: seconds })
-                    }
-                  />
-                </fieldset>
-                <small>Monitoring pauses while Settings is open or the window is hidden.</small>
-                {draft.hostMetricsEnabled &&
-                  displayedHeaderMetrics(draft.hostMetrics).length === 0 && (
-                    <small>Select a metric to display the header.</small>
-                  )}
-              </SettingsSection>
-              <SettingsSection id="appearance" {...sectionProps}>
-                <div className="terminal-appearance-layout">
-                  <div className="terminal-appearance-controls">
-                    {linux ? (
-                      <div className="font-family-control">
-                        <label>
-                          <span>Font family</span>
-                          <input
-                            aria-describedby="linux-font-help"
-                            value={draft.terminalFontFamily}
-                            disabled={saving}
-                            onChange={(event) =>
-                              setDraft({ ...draft, terminalFontFamily: event.target.value })
-                            }
-                          />
-                        </label>
-                        <small id="linux-font-help">Enter a font installed on your desktop.</small>
-                      </div>
+                }}
+              >
+                {launchAtSignIn !== null && (
+                  <SettingsSection id="startup" {...sectionProps}>
+                    {launchAtSignIn === undefined && !launchError ? (
+                      <Skeleton label="Checking the startup registration…">
+                        <SkeletonFields count={1} />
+                      </Skeleton>
                     ) : (
-                      <FontCatalogPicker
-                        value={draft.terminalFontFamily}
-                        onChange={(terminalFontFamily) =>
-                          setDraft((current) => ({ ...current, terminalFontFamily }))
-                        }
-                        disabled={saving}
-                        onBusyChange={setFontBusy}
-                        onPreview={setPreviewFont}
-                        onUse={async (family) => {
-                          const updated = {
-                            ...savedSettings.current,
-                            terminalFontFamily: `"${family}", ${defaults.terminalFontFamily}`,
-                          };
-                          await api.saveSettings(updated);
-                          onSaved(updated);
-                          setDraft((current) => ({
-                            ...current,
-                            terminalFontFamily: updated.terminalFontFamily,
-                          }));
-                        }}
-                      />
-                    )}
-                    <label>
-                      <span>Font size</span>
-                      <input
-                        type="number"
-                        min="9"
-                        max="32"
-                        value={draft.terminalFontSize}
-                        onChange={(event) =>
-                          setDraft({ ...draft, terminalFontSize: Number(event.target.value) })
-                        }
-                      />
-                    </label>
-                    <div className="terminal-color-heading">
-                      <div>
-                        <strong>Terminal colors</strong>
-                      </div>
-                      <button
-                        className="secondary-button compact-button"
-                        type="button"
-                        onClick={() => {
-                          setDraft({
-                            ...draft,
-                            terminalForeground: defaults.terminalForeground,
-                            terminalRed: defaults.terminalRed,
-                            terminalGreen: defaults.terminalGreen,
-                            terminalYellow: defaults.terminalYellow,
-                            terminalBlue: defaults.terminalBlue,
-                            terminalMagenta: defaults.terminalMagenta,
-                            terminalCyan: defaults.terminalCyan,
-                          });
-                        }}
-                      >
-                        <RotateCcw size={13} /> Reset colors
-                      </button>
-                    </div>
-                    <div className="terminal-color-grid">
-                      {terminalColorFields.map(([field, label, example]) => (
-                        <label className="terminal-color-control" key={field}>
-                          <TerminalColorPicker
-                            label={label}
-                            descriptionId={example ? `${field}-example` : undefined}
-                            value={draft[field]}
-                            onCommit={(color) => setColor(field, color)}
+                      launchAtSignIn !== undefined && (
+                        <label className="checkbox-label settings-switch">
+                          <input
+                            type="checkbox"
+                            checked={launchAtSignIn}
+                            disabled={launchBusy}
+                            onChange={(event) => void changeLaunchAtSignIn(event.target.checked)}
                           />
-                          <span>{label}</span>
-                          {example && (
-                            <small className="terminal-color-example" id={`${field}-example`}>
-                              {example}
-                            </small>
-                          )}
+                          Launch Control Room when you sign in
+                        </label>
+                      )
+                    )}
+                    {launchError && (
+                      <p className="inline-error" role="alert">
+                        <span>{launchError}</span>
+                      </p>
+                    )}
+                  </SettingsSection>
+                )}
+                <SettingsSection id="metrics" {...sectionProps} className="host-metrics-settings">
+                  <label className="checkbox-label settings-switch">
+                    <input
+                      type="checkbox"
+                      checked={draft.hostMetricsEnabled ?? false}
+                      onChange={(event) =>
+                        setDraft({ ...draft, hostMetricsEnabled: event.target.checked })
+                      }
+                    />
+                    Show host metrics in header
+                  </label>
+                  <fieldset className="host-metrics-options" disabled={!draft.hostMetricsEnabled}>
+                    <legend>Displayed metrics</legend>
+                    <div className="host-metrics-choices">
+                      {DEFAULT_HEADER_METRICS.map((metric) => (
+                        <label className="checkbox-label" key={metric}>
+                          <input
+                            type="checkbox"
+                            checked={(draft.hostMetrics ?? DEFAULT_HEADER_METRICS).includes(metric)}
+                            onChange={(event) => {
+                              const selected = new Set(draft.hostMetrics ?? DEFAULT_HEADER_METRICS);
+                              if (event.target.checked) selected.add(metric);
+                              else selected.delete(metric);
+                              setDraft({
+                                ...draft,
+                                hostMetrics: DEFAULT_HEADER_METRICS.filter((value) =>
+                                  selected.has(value),
+                                ),
+                              });
+                            }}
+                          />
+                          {HEADER_METRIC_LABELS[metric]}
                         </label>
                       ))}
                     </div>
-                  </div>
-                  <div className="terminal-appearance-preview">
-                    <strong>Live preview</strong>
-                    <div
-                      className="ansi-preview"
-                      style={{
-                        color: draft.terminalForeground,
-                        fontFamily: previewFont ?? draft.terminalFontFamily,
-                        fontSize: draft.terminalFontSize,
-                      }}
-                      aria-hidden="true"
+                    <StepSlider
+                      className="host-metrics-refresh"
+                      label="Host metrics refresh interval"
+                      unit="seconds"
+                      options={[2, 5, 10, 30]}
+                      value={draft.hostMetricsIntervalSeconds ?? 5}
+                      format={(seconds) => `Every ${seconds} seconds`}
+                      onChange={(seconds) =>
+                        setDraft({ ...draft, hostMetricsIntervalSeconds: seconds })
+                      }
+                    />
+                  </fieldset>
+                  <small>Monitoring pauses while Settings is open or the window is hidden.</small>
+                  {draft.hostMetricsEnabled &&
+                    displayedHeaderMetrics(draft.hostMetrics).length === 0 && (
+                      <small>Select a metric to display the header.</small>
+                    )}
+                </SettingsSection>
+                <SettingsSection id="layout" {...sectionProps}>
+                  <div className="settings-row">
+                    <div>
+                      <strong>Panel sizes</strong>
+                      <small>Return the sidebar and every resized panel to its default size.</small>
+                    </div>
+                    <button
+                      className="secondary-button"
+                      type="button"
+                      disabled={!panelsResized}
+                      onClick={onResetPanelSizes}
                     >
-                      <div>
-                        <span style={{ color: draft.terminalGreen }}>user@host:~$</span> echo sample
+                      <RotateCcw size={14} /> Reset panel sizes
+                    </button>
+                  </div>
+                </SettingsSection>
+                <SettingsSection id="appearance" {...sectionProps}>
+                  <div className="terminal-appearance-layout">
+                    <div className="terminal-appearance-controls">
+                      {linux ? (
+                        <div className="font-family-control">
+                          <label>
+                            <span>Font family</span>
+                            <input
+                              aria-describedby="linux-font-help"
+                              value={draft.terminalFontFamily}
+                              disabled={saving}
+                              onChange={(event) =>
+                                setDraft({ ...draft, terminalFontFamily: event.target.value })
+                              }
+                            />
+                          </label>
+                          <small id="linux-font-help">
+                            Enter a font installed on your desktop.
+                          </small>
+                        </div>
+                      ) : (
+                        <FontCatalogPicker
+                          value={draft.terminalFontFamily}
+                          onChange={(terminalFontFamily) =>
+                            setDraft((current) => ({ ...current, terminalFontFamily }))
+                          }
+                          disabled={saving}
+                          onBusyChange={setFontBusy}
+                          onPreview={setPreviewFont}
+                          onUse={async (family) => {
+                            const updated = {
+                              ...savedSettings.current,
+                              terminalFontFamily: `"${family}", ${defaults.terminalFontFamily}`,
+                            };
+                            await api.saveSettings(updated);
+                            onSaved(updated);
+                            setDraft((current) => ({
+                              ...current,
+                              terminalFontFamily: updated.terminalFontFamily,
+                            }));
+                          }}
+                        />
+                      )}
+                      <label>
+                        <span>Font size</span>
+                        <input
+                          type="number"
+                          min="9"
+                          max="32"
+                          value={draft.terminalFontSize}
+                          onChange={(event) =>
+                            setDraft({ ...draft, terminalFontSize: Number(event.target.value) })
+                          }
+                        />
+                      </label>
+                      <div className="terminal-color-heading">
+                        <div>
+                          <strong>Terminal colors</strong>
+                        </div>
+                        <button
+                          className="secondary-button compact-button"
+                          type="button"
+                          onClick={() => {
+                            setDraft({
+                              ...draft,
+                              terminalForeground: defaults.terminalForeground,
+                              terminalRed: defaults.terminalRed,
+                              terminalGreen: defaults.terminalGreen,
+                              terminalYellow: defaults.terminalYellow,
+                              terminalBlue: defaults.terminalBlue,
+                              terminalMagenta: defaults.terminalMagenta,
+                              terminalCyan: defaults.terminalCyan,
+                            });
+                          }}
+                        >
+                          <RotateCcw size={13} /> Reset colors
+                        </button>
                       </div>
-                      <div>sample</div>
-                      <div className="ansi-preview-slots">
-                        {terminalAnsiColors.map(([field, label]) => (
-                          <span key={field} style={{ color: draft[field] }}>
-                            {label}
-                          </span>
+                      <div className="terminal-color-grid">
+                        {terminalColorFields.map(([field, label, example]) => (
+                          <label className="terminal-color-control" key={field}>
+                            <TerminalColorPicker
+                              label={label}
+                              descriptionId={example ? `${field}-example` : undefined}
+                              value={draft[field]}
+                              onCommit={(color) => setColor(field, color)}
+                            />
+                            <span>{label}</span>
+                            {example && (
+                              <small className="terminal-color-example" id={`${field}-example`}>
+                                {example}
+                              </small>
+                            )}
+                          </label>
                         ))}
                       </div>
                     </div>
+                    <div className="terminal-appearance-preview">
+                      <strong>Live preview</strong>
+                      <div
+                        className="ansi-preview"
+                        style={{
+                          color: draft.terminalForeground,
+                          fontFamily: previewFont ?? draft.terminalFontFamily,
+                          fontSize: draft.terminalFontSize,
+                        }}
+                        aria-hidden="true"
+                      >
+                        <div>
+                          <span style={{ color: draft.terminalGreen }}>user@host:~$</span> echo
+                          sample
+                        </div>
+                        <div>sample</div>
+                        <div className="ansi-preview-slots">
+                          {terminalAnsiColors.map(([field, label]) => (
+                            <span key={field} style={{ color: draft[field] }}>
+                              {label}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </SettingsSection>
-              <SettingsSection id="behavior" {...sectionProps}>
-                <label className="checkbox-label">
-                  <input
-                    type="checkbox"
-                    checked={draft.restoreTerminalsOnStartup}
-                    onChange={(event) =>
-                      setDraft({ ...draft, restoreTerminalsOnStartup: event.target.checked })
-                    }
-                  />
-                  Reopen terminals from the last app session
-                </label>
-                <label className="checkbox-label">
-                  <input
-                    type="checkbox"
-                    checked={draft.automaticTerminalTitles ?? true}
-                    onChange={(event) =>
-                      setDraft({ ...draft, automaticTerminalTitles: event.target.checked })
-                    }
-                  />
-                  Show current command/process in terminal tab titles
-                </label>
-                <label>
-                  <span>Scrollback lines</span>
-                  <input
-                    type="number"
-                    min="100"
-                    max="100000"
-                    value={draft.terminalScrollback}
-                    onChange={(event) =>
-                      setDraft({ ...draft, terminalScrollback: Number(event.target.value) })
-                    }
-                  />
-                </label>
-              </SettingsSection>
-              <SettingsSection id="shells" {...sectionProps}>
-                <div className="local-terminal-mode-option">
-                  <label className="checkbox-label">
+                </SettingsSection>
+                <SettingsSection id="behavior" {...sectionProps}>
+                  <label className="checkbox-label settings-switch">
                     <input
                       type="checkbox"
-                      checked={draft.localTerminalMode}
+                      checked={draft.restoreTerminalsOnStartup}
                       onChange={(event) =>
-                        setDraft({ ...draft, localTerminalMode: event.target.checked })
+                        setDraft({ ...draft, restoreTerminalsOnStartup: event.target.checked })
                       }
                     />
-                    Local Terminal Mode
+                    Reopen terminals from the last app session
                   </label>
-                  <small>Start the default local terminal in Focus Mode on launch.</small>
-                </div>
-                <label>
-                  <span>Default local terminal</span>
-                  <div className="local-shell-default">
-                    {defaultProfile && (
-                      <LocalShellIcon kind={defaultProfile.kind} profileId={defaultProfile.id} />
-                    )}
-                    <select
-                      value={draft.defaultLocalShellId ?? ""}
+                  <label className="checkbox-label settings-switch">
+                    <input
+                      type="checkbox"
+                      checked={draft.automaticTerminalTitles ?? true}
                       onChange={(event) =>
-                        setDraft({ ...draft, defaultLocalShellId: event.target.value || null })
+                        setDraft({ ...draft, automaticTerminalTitles: event.target.checked })
                       }
-                    >
-                      <option value="">First enabled terminal</option>
-                      {draft.defaultLocalShellId &&
-                        !enabledStandardProfiles.some(
-                          (shell) => shell.id === draft.defaultLocalShellId,
-                        ) && (
-                          <option value={draft.defaultLocalShellId} disabled>
-                            Saved terminal unavailable or disabled
-                          </option>
-                        )}
-                      {enabledStandardProfiles.map((shell) => (
-                        <option key={shell.id} value={shell.id}>
-                          {shell.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </label>
-                {localShells.length === 0 ? (
-                  <small>No local shells are installed on this machine.</small>
-                ) : (
-                  <>
-                    <div className="local-shell-toggle-group">
-                      <div className="local-shell-toggle-heading">
-                        <strong>Local terminals</strong>
-                      </div>
-                      {standardProfiles.map(toggleRow)}
-                    </div>
-                    {administratorProfiles.length > 0 && (
-                      <div className="local-shell-toggle-group">
-                        <div className="local-shell-toggle-heading">
-                          <strong>Run as administrator</strong>
-                        </div>
-                        {administratorProfiles.map(toggleRow)}
-                      </div>
-                    )}
-                  </>
-                )}
-              </SettingsSection>
-              <SettingsSection id="logs" {...sectionProps}>
-                <StepSlider
-                  label="Default log tail"
-                  unit="lines"
-                  options={logTailOptions}
-                  value={draft.defaultLogTail}
-                  format={(count) => `${count} lines`}
-                  onChange={(count) => setDraft({ ...draft, defaultLogTail: count })}
-                />
-                <label className="checkbox-label">
-                  <input
-                    type="checkbox"
-                    checked={draft.globalHistoryEnabled}
-                    onChange={(event) =>
-                      setDraft({ ...draft, globalHistoryEnabled: event.target.checked })
-                    }
-                  />{" "}
-                  Enable Enhanced History globally
-                </label>
-              </SettingsSection>
-              <SettingsSection id="permissions" {...sectionProps}>
-                <label className="checkbox-label">
-                  <input
-                    type="checkbox"
-                    checked={draft.globalSudoEnabled}
-                    onChange={(event) =>
-                      setDraft({ ...draft, globalSudoEnabled: event.target.checked })
-                    }
-                  />{" "}
-                  Allow sudo for Structured Operations on every Saved Connection
-                </label>
-                <small>
-                  Reads that need root, such as socket ownership and firewall policy, run under sudo
-                  wherever the account has passwordless sudo, and run unelevated everywhere else.
-                  This overrides the per-connection setting while it is on. Control Room never
-                  stores a sudo password, and elevation never turns a read into a change.
-                </small>
-              </SettingsSection>
-              <SettingsSection id="updates" {...sectionProps}>
-                <dl className="detail-list settings-version">
-                  <div>
-                    <dt>Current version</dt>
-                    <dd>{appVersion ? `v${appVersion}` : "Unknown"}</dd>
-                  </div>
-                </dl>
-                {manualUpdates ? (
-                  <>
-                    <small>Install the latest package to update Control Room.</small>
-                    <div className="settings-update-actions">
-                      <button
-                        type="button"
-                        className="secondary-button"
-                        onClick={() => {
-                          setReleaseError(null);
-                          void api
-                            .openReleases()
-                            .catch((error: unknown) => setReleaseError(errorMessage(error)));
-                        }}
-                      >
-                        Open releases
-                      </button>
-                      {releaseError && (
-                        <p className="inline-error settings-update-error" role="alert">
-                          <span>{releaseError}</span>
-                        </p>
-                      )}
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <label className="checkbox-label">
+                    />
+                    Show current command/process in terminal tab titles
+                  </label>
+                  <label>
+                    <span>Scrollback lines</span>
+                    <input
+                      type="number"
+                      min="100"
+                      max="100000"
+                      value={draft.terminalScrollback}
+                      onChange={(event) =>
+                        setDraft({ ...draft, terminalScrollback: Number(event.target.value) })
+                      }
+                    />
+                  </label>
+                </SettingsSection>
+                <SettingsSection id="shells" {...sectionProps}>
+                  <div className="local-terminal-mode-option">
+                    <label className="checkbox-label settings-switch">
                       <input
                         type="checkbox"
-                        checked={draft.automaticUpdateChecks}
+                        checked={draft.localTerminalMode}
                         onChange={(event) =>
-                          setDraft({ ...draft, automaticUpdateChecks: event.target.checked })
+                          setDraft({ ...draft, localTerminalMode: event.target.checked })
                         }
-                      />{" "}
-                      Automatically check for updates
+                      />
+                      Local Terminal Mode
                     </label>
-                    <div className="settings-update-actions">
-                      <button
-                        className="secondary-button"
-                        type="button"
-                        onClick={() => void runManualCheck()}
-                        disabled={checking}
-                      >
-                        <RefreshCw size={14} /> {checking ? "Checking…" : "Check for updates"}
-                      </button>
-                      {checkResult?.outcome === "failed" ? (
-                        <p className="inline-error settings-update-error" role="status">
-                          <span>
-                            Could not check for updates.
-                            <span className="settings-update-reason">
-                              {checkResult.failure.message}
-                            </span>
-                          </span>
-                        </p>
-                      ) : "info" in updateState ? (
-                        <>
-                          {updateState.status === "downloaded" ? (
-                            <button
-                              className="primary-button settings-update-button"
-                              type="button"
-                              onClick={onRestartToUpdate}
-                            >
-                              <RotateCcw size={14} /> Restart to update
-                            </button>
-                          ) : (
-                            <button
-                              className="primary-button settings-update-button"
-                              type="button"
-                              onClick={onDownloadUpdate}
-                              disabled={
-                                updateState.status === "downloading" ||
-                                updateState.status === "installing"
-                              }
-                            >
-                              <ArrowDownToLine size={14} />{" "}
-                              {updateState.status === "downloading"
-                                ? downloadLabel(updateState.downloaded, updateState.total)
-                                : updateState.status === "installing"
-                                  ? "Installing…"
-                                  : updateState.status === "failed"
-                                    ? "Try again"
-                                    : "Update now"}
-                            </button>
-                          )}
-                          {updateState.status === "failed" ? (
-                            <p className="inline-error settings-update-error" role="status">
-                              <span>
-                                Could not update to version {updateState.info.version}.
-                                <span className="settings-update-reason">
-                                  {updateState.failure.kind === "signature"
-                                    ? "The update signature did not verify, so it was not installed."
-                                    : updateState.failure.message}
-                                </span>
-                              </span>
-                            </p>
-                          ) : (
-                            <p className="settings-update-status" role="status">
-                              {updateState.status === "downloaded"
-                                ? `Version ${updateState.info.version} is ready to install.`
-                                : `Version ${updateState.info.version} is available.`}
-                            </p>
-                          )}
-                        </>
-                      ) : (
-                        checkResult?.outcome === "current" && (
-                          <p className="settings-update-status" role="status">
-                            You're up to date.
-                          </p>
-                        )
+                    <small>Start the default local terminal in Focus Mode on launch.</small>
+                  </div>
+                  <label>
+                    <span>Default local terminal</span>
+                    <div className="local-shell-default">
+                      {defaultProfile && (
+                        <LocalShellIcon kind={defaultProfile.kind} profileId={defaultProfile.id} />
                       )}
+                      <select
+                        value={draft.defaultLocalShellId ?? ""}
+                        onChange={(event) =>
+                          setDraft({ ...draft, defaultLocalShellId: event.target.value || null })
+                        }
+                      >
+                        <option value="">First enabled terminal</option>
+                        {draft.defaultLocalShellId &&
+                          !enabledStandardProfiles.some(
+                            (shell) => shell.id === draft.defaultLocalShellId,
+                          ) && (
+                            <option value={draft.defaultLocalShellId} disabled>
+                              Saved terminal unavailable or disabled
+                            </option>
+                          )}
+                        {enabledStandardProfiles.map((shell) => (
+                          <option key={shell.id} value={shell.id}>
+                            {shell.label}
+                          </option>
+                        ))}
+                      </select>
                     </div>
-                  </>
-                )}
-              </SettingsSection>
-              <SettingsSection id="ssh" {...sectionProps}>
-                {!environment ? (
-                  <Skeleton label="Checking SSH environment…">
-                    <SkeletonFields count={4} className="detail-list settings-ssh" />
-                  </Skeleton>
-                ) : (
-                  <>
-                    <dl className="detail-list settings-ssh">
-                      <div>
-                        <dt>Platform</dt>
-                        <dd>{platformLabel}</dd>
+                  </label>
+                  {localShells.length === 0 ? (
+                    <small>No local shells are installed on this machine.</small>
+                  ) : (
+                    <>
+                      <div className="local-shell-toggle-group">
+                        <div className="local-shell-toggle-heading">
+                          <strong>Local terminals</strong>
+                        </div>
+                        {standardProfiles.map(toggleRow)}
                       </div>
-                      <div>
-                        <dt>SSH executable</dt>
-                        {environment.sshPath ? (
-                          <dd className="technical">{environment.sshPath}</dd>
-                        ) : (
-                          <dd>
-                            <span className="settings-ssh-state">
-                              <span className="status-dot status-error" aria-hidden="true" />
-                              Not detected
-                            </span>
-                          </dd>
+                      {administratorProfiles.length > 0 && (
+                        <div className="local-shell-toggle-group">
+                          <div className="local-shell-toggle-heading">
+                            <strong>Run as administrator</strong>
+                          </div>
+                          {administratorProfiles.map(toggleRow)}
+                        </div>
+                      )}
+                    </>
+                  )}
+                </SettingsSection>
+                <SettingsSection id="logs" {...sectionProps}>
+                  <StepSlider
+                    label="Default log tail"
+                    unit="lines"
+                    options={logTailOptions}
+                    value={draft.defaultLogTail}
+                    format={(count) => `${count} lines`}
+                    onChange={(count) => setDraft({ ...draft, defaultLogTail: count })}
+                  />
+                  <label className="checkbox-label settings-switch">
+                    <input
+                      type="checkbox"
+                      checked={draft.globalHistoryEnabled}
+                      onChange={(event) =>
+                        setDraft({ ...draft, globalHistoryEnabled: event.target.checked })
+                      }
+                    />{" "}
+                    Enable Enhanced History globally
+                  </label>
+                </SettingsSection>
+                <SettingsSection id="permissions" {...sectionProps}>
+                  <label className="checkbox-label settings-switch">
+                    <input
+                      type="checkbox"
+                      checked={draft.globalSudoEnabled}
+                      onChange={(event) =>
+                        setDraft({ ...draft, globalSudoEnabled: event.target.checked })
+                      }
+                    />{" "}
+                    Allow sudo for Structured Operations on every Saved Connection
+                  </label>
+                  <small>
+                    Reads that need root, such as socket ownership and firewall policy, run under
+                    sudo wherever the account has passwordless sudo, and run unelevated everywhere
+                    else. This overrides the per-connection setting while it is on. Control Room
+                    never stores a sudo password, and elevation never turns a read into a change.
+                  </small>
+                </SettingsSection>
+                <SettingsSection id="updates" {...sectionProps}>
+                  <dl className="detail-list settings-version">
+                    <div>
+                      <dt>Current version</dt>
+                      <dd>{appVersion ? `v${appVersion}` : "Unknown"}</dd>
+                    </div>
+                  </dl>
+                  {manualUpdates ? (
+                    <>
+                      <small>Install the latest package to update Control Room.</small>
+                      <div className="settings-update-actions">
+                        <button
+                          type="button"
+                          className="secondary-button"
+                          onClick={() => {
+                            setReleaseError(null);
+                            void api
+                              .openReleases()
+                              .catch((error: unknown) => setReleaseError(errorMessage(error)));
+                          }}
+                        >
+                          Open releases
+                        </button>
+                        {releaseError && (
+                          <p className="inline-error settings-update-error" role="alert">
+                            <span>{releaseError}</span>
+                          </p>
                         )}
                       </div>
-                      <div>
-                        <dt>SSH config</dt>
-                        <dd className="technical">{environment.sshConfigPath}</dd>
-                      </div>
-                      <div>
-                        <dt>SSH agent</dt>
-                        <dd>
-                          <span className="settings-ssh-state">
-                            <span
-                              className={`status-dot${environment.sshAgentAvailable ? " status-connected" : ""}`}
-                              aria-hidden="true"
-                            />
-                            {environment.sshAgentAvailable
-                              ? "Identity loaded"
-                              : "No identity loaded"}
-                          </span>
-                          {!environment.sshAgentAvailable && (
-                            <span className="settings-ssh-hint">
-                              The agent may be stopped or holding no keys. Check with{" "}
-                              <code>ssh-add -l</code> in a terminal.
+                    </>
+                  ) : (
+                    <>
+                      <label className="checkbox-label settings-switch">
+                        <input
+                          type="checkbox"
+                          checked={draft.automaticUpdateChecks}
+                          onChange={(event) =>
+                            setDraft({ ...draft, automaticUpdateChecks: event.target.checked })
+                          }
+                        />{" "}
+                        Automatically check for updates
+                      </label>
+                      <div className="settings-update-actions">
+                        <button
+                          className="secondary-button"
+                          type="button"
+                          onClick={() => void runManualCheck()}
+                          disabled={checking}
+                        >
+                          <RefreshCw size={14} /> {checking ? "Checking…" : "Check for updates"}
+                        </button>
+                        {checkResult?.outcome === "failed" ? (
+                          <p className="inline-error settings-update-error" role="status">
+                            <span>
+                              Could not check for updates.
+                              <span className="settings-update-reason">
+                                {checkResult.failure.message}
+                              </span>
                             </span>
-                          )}
-                        </dd>
-                      </div>
-                    </dl>
-                    <div className="settings-update-actions">
-                      <button
-                        type="button"
-                        className="secondary-button"
-                        onClick={() => void copyDiagnostics()}
-                      >
-                        <Copy size={14} /> Copy diagnostics
-                      </button>
-                      <button type="button" className="secondary-button" onClick={reportBug}>
-                        <ExternalLink size={14} /> Report a bug
-                      </button>
-                      {diagnosticsError ? (
-                        <p className="inline-error settings-update-error" role="alert">
-                          <span>{diagnosticsError}</span>
-                        </p>
-                      ) : (
-                        diagnosticsCopied && (
-                          <p className="settings-update-status" role="status">
-                            Diagnostics copied.
                           </p>
-                        )
-                      )}
-                    </div>
-                  </>
-                )}
-              </SettingsSection>
-            </form>
+                        ) : "info" in updateState ? (
+                          <>
+                            {updateState.status === "downloaded" ? (
+                              <button
+                                className="primary-button settings-update-button"
+                                type="button"
+                                onClick={onRestartToUpdate}
+                              >
+                                <RotateCcw size={14} /> Restart to update
+                              </button>
+                            ) : (
+                              <button
+                                className="primary-button settings-update-button"
+                                type="button"
+                                onClick={onDownloadUpdate}
+                                disabled={
+                                  updateState.status === "downloading" ||
+                                  updateState.status === "installing"
+                                }
+                              >
+                                <ArrowDownToLine size={14} />{" "}
+                                {updateState.status === "downloading"
+                                  ? downloadLabel(updateState.downloaded, updateState.total)
+                                  : updateState.status === "installing"
+                                    ? "Installing…"
+                                    : updateState.status === "failed"
+                                      ? "Try again"
+                                      : "Update now"}
+                              </button>
+                            )}
+                            {updateState.status === "failed" ? (
+                              <p className="inline-error settings-update-error" role="status">
+                                <span>
+                                  Could not update to version {updateState.info.version}.
+                                  <span className="settings-update-reason">
+                                    {updateState.failure.kind === "signature"
+                                      ? "The update signature did not verify, so it was not installed."
+                                      : updateState.failure.message}
+                                  </span>
+                                </span>
+                              </p>
+                            ) : (
+                              <p className="settings-update-status" role="status">
+                                {updateState.status === "downloaded"
+                                  ? `Version ${updateState.info.version} is ready to install.`
+                                  : `Version ${updateState.info.version} is available.`}
+                              </p>
+                            )}
+                          </>
+                        ) : (
+                          checkResult?.outcome === "current" && (
+                            <p className="settings-update-status" role="status">
+                              You're up to date.
+                            </p>
+                          )
+                        )}
+                      </div>
+                    </>
+                  )}
+                </SettingsSection>
+                <SettingsSection id="ssh" {...sectionProps}>
+                  {!environment ? (
+                    <Skeleton label="Checking SSH environment…">
+                      <SkeletonFields count={4} className="detail-list settings-ssh" />
+                    </Skeleton>
+                  ) : (
+                    <>
+                      <dl className="detail-list settings-ssh">
+                        <div>
+                          <dt>Platform</dt>
+                          <dd>{platformLabel}</dd>
+                        </div>
+                        <div>
+                          <dt>SSH executable</dt>
+                          {environment.sshPath ? (
+                            <dd className="technical">{environment.sshPath}</dd>
+                          ) : (
+                            <dd>
+                              <span className="settings-ssh-state">
+                                <span className="status-dot status-error" aria-hidden="true" />
+                                Not detected
+                              </span>
+                            </dd>
+                          )}
+                        </div>
+                        <div>
+                          <dt>SSH config</dt>
+                          <dd className="technical">{environment.sshConfigPath}</dd>
+                        </div>
+                        <div>
+                          <dt>SSH agent</dt>
+                          <dd>
+                            <span className="settings-ssh-state">
+                              <span
+                                className={`status-dot${environment.sshAgentAvailable ? " status-connected" : ""}`}
+                                aria-hidden="true"
+                              />
+                              {environment.sshAgentAvailable
+                                ? "Identity loaded"
+                                : "No identity loaded"}
+                            </span>
+                            {!environment.sshAgentAvailable && (
+                              <span className="settings-ssh-hint">
+                                The agent may be stopped or holding no keys. Check with{" "}
+                                <code>ssh-add -l</code> in a terminal.
+                              </span>
+                            )}
+                          </dd>
+                        </div>
+                      </dl>
+                      <div className="settings-update-actions">
+                        <button
+                          type="button"
+                          className="secondary-button"
+                          onClick={() => void copyDiagnostics()}
+                        >
+                          <Copy size={14} /> Copy diagnostics
+                        </button>
+                        <button type="button" className="secondary-button" onClick={reportBug}>
+                          <ExternalLink size={14} /> Report a bug
+                        </button>
+                        {diagnosticsError ? (
+                          <p className="inline-error settings-update-error" role="alert">
+                            <span>{diagnosticsError}</span>
+                          </p>
+                        ) : (
+                          diagnosticsCopied && (
+                            <p className="settings-update-status" role="status">
+                              Diagnostics copied.
+                            </p>
+                          )
+                        )}
+                      </div>
+                    </>
+                  )}
+                </SettingsSection>
+              </form>
+            </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }

@@ -12,15 +12,21 @@ interface Reading {
   sampling: boolean;
   history: TimedReading[];
 }
-export function useHeaderMetrics(target: string | null, metrics: HeaderMetric[], seconds: number) {
+export function useHeaderMetrics(
+  target: string | null,
+  metrics: HeaderMetric[],
+  seconds: number,
+  paused = false,
+) {
   const interval = [2, 5, 10, 30].includes(seconds) ? seconds : 5;
   const selection = metrics.join(",");
   const key = `${target}:${selection}:${interval}`;
   const [reading, setReading] = useState<Reading | null>(null);
   const inFlight = useRef<Promise<void> | null>(null);
-  const [visible, setVisible] = useState(
+  const [documentVisible, setVisible] = useState(
     typeof document === "undefined" || document.visibilityState !== "hidden",
   );
+  const visible = documentVisible && !paused;
   const [retry, setRetry] = useState(0);
   const [now, setNow] = useState(Date.now());
   const waitingForKeySignIn = useSyncExternalStore(

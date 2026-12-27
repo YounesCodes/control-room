@@ -519,27 +519,25 @@
   gap: 16px 24px;
 }
 
-.settings-form .host-metrics-settings {
-  gap: 10px;
-}
-
 .settings-form .host-metrics-options {
   display: flex;
+  min-width: 0;
   flex-direction: column;
-  width: 100%;
-  max-width: 640px;
-  gap: 10px;
-  padding: 0;
-  margin: 0;
-  border: 0;
+  gap: 14px;
+  border-width: 1px 0 0;
 }
 
 .settings-form .host-metrics-options legend {
+  float: left;
+  padding: 0;
+  color: var(--text-muted);
   font-size: 12px;
   font-weight: 500;
-  color: var(--text-muted);
-  padding: 0;
-  margin-bottom: 10px;
+}
+
+.settings-card .step-slider {
+  max-width: none;
+  justify-content: space-between;
 }
 
 .step-slider {
@@ -759,13 +757,6 @@
     width: auto;
     max-width: 484px;
     max-height: calc(100vh - 64px);
-  }
-}
-
-@media (min-height: 700px) {
-  .settings-form .host-metrics-settings,
-  .settings-form .host-metrics-options {
-    gap: 20px;
   }
 }
 

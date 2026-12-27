@@ -158,10 +158,6 @@
   padding: 0 16px 0 0;
 }
 
-.app-shell[data-platform="macos"] .sidebar-top-heading .layout-reset {
-  margin-left: 0;
-}
-
 .sidebar-search {
   min-height: 32px;
   flex: none;
@@ -722,22 +718,4 @@
 .terminal-focus-mode .workspace-shell {
   grid-column: 1 / -1;
   grid-row: 1 / -1;
-}
-
-.app-shell.settings-mode {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.settings-mode .app-bar {
-  grid-column: 1 / -1;
-}
-
-.settings-mode .sidebar,
-.settings-mode .session-tabs {
-  display: none;
-}
-
-.settings-mode .workspace-shell {
-  grid-column: 1 / -1;
-  grid-row: 2;
 }

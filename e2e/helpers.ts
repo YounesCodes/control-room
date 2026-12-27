@@ -456,6 +456,17 @@ export async function setRestoreTerminals(enabled: boolean) {
   await $("aria/Close Settings").click();
 }
 
+export async function openGroupsAndTags() {
+  await $("aria/Open Settings").click();
+  await $(".settings-navigation").$("button=Connections & Permissions").click();
+}
+
+export async function resetPanelSizes() {
+  await $("aria/Open Settings").click();
+  await $("button=Reset panel sizes").click();
+  await $("aria/Close Settings").click();
+}
+
 export async function feature(label: string) {
   await $("nav[aria-label='Workspace features']").$(`button=${label}`).click();
 }

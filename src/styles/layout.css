@@ -45,13 +45,6 @@
   container-type: inline-size;
 }
 
-.sidebar-top-heading .layout-reset {
-  width: 32px;
-  height: 32px;
-  margin-left: 5px;
-  pointer-events: auto;
-}
-
 .resize-divider {
   position: absolute;
   z-index: 8;
@@ -341,7 +334,7 @@ body:has(.resize-divider[aria-orientation="horizontal"].dragging) {
   display: none;
 }
 
-.app-shell[data-compact]:not(.terminal-focus-mode):not(.settings-mode) {
+.app-shell[data-compact]:not(.terminal-focus-mode) {
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -364,7 +357,7 @@ body:has(.resize-divider[aria-orientation="horizontal"].dragging) {
   display: none;
 }
 
-.app-shell[data-compact]:not(.settings-mode):not(.terminal-focus-mode) .sidebar.navigation-open {
+.app-shell[data-compact]:not(.terminal-focus-mode) .sidebar.navigation-open {
   position: fixed;
   z-index: 60;
   inset: 42px auto 0 0;
