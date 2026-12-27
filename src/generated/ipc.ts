@@ -338,6 +338,8 @@ export type PendingUpdateNotice = {
 
 export type UpdateFailureKind = "check" | "download" | "signature" | "install";
 
+export type WindowFrame = "native" | "floating" | "square" | "filled";
+
 export type UpdateFailure = {
   kind: UpdateFailureKind;
   message: string;

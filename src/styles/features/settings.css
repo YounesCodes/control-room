@@ -55,7 +55,7 @@
   container: settings / inline-size;
   --settings-measure: none;
   --settings-gutter: 30px;
-  --settings-scrollbar: 11px;
+  --settings-scrollbar: var(--scrollbar-size);
 
   position: relative;
   display: flex;
@@ -425,7 +425,7 @@
 .ansi-preview {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: #000;
+  background: var(--terminal-bg);
   padding: 12px 14px;
   font-family: "Cascadia Mono", Consolas, Menlo, Monaco, monospace;
   font-size: 12.5px;

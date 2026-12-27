@@ -84,7 +84,7 @@ dd {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   padding: 0 13px;
   font-size: 11.5px;
@@ -118,7 +118,7 @@ dd {
 }
 
 .secondary-button:hover:not(:disabled) {
-  border-color: #565656;
+  border-color: var(--border-strong);
   background: var(--fill-control-hover);
 }
 

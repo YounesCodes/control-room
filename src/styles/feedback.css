@@ -7,7 +7,7 @@
   border: 1px solid var(--failure);
   border-left-width: 3px;
   border-radius: var(--radius-sm);
-  background: #141414;
+  background: var(--fill-control);
   margin: 11px 0;
   padding: 10px 12px;
   color: var(--failure);
@@ -144,7 +144,6 @@
   display: grid;
   height: 100%;
   grid-template-rows: 42px minmax(0, 1fr);
-  border: 1px solid #2a2a2a;
   background: var(--app-bg);
 }
 
@@ -209,7 +208,7 @@ kbd {
   border: 1px solid var(--border-strong);
   border-bottom-width: 2px;
   border-radius: var(--radius-sm);
-  background: #131313;
+  background: var(--surface-raised);
   color: var(--text-muted);
   font-family: "Cascadia Mono", Consolas, Menlo, Monaco, monospace;
   font-size: 11px;

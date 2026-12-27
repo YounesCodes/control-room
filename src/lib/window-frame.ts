@@ -1,33 +1,33 @@
 import { listen } from "@tauri-apps/api/event";
 import { useEffect } from "react";
+import type { WindowFrame } from "../generated/ipc";
 import { api } from "./api";
 
-export const CORNERS_CHANGED = "window-corners-changed";
+export const FRAME_CHANGED = "window-frame-changed";
 
-export function useRoundedWindowCorners() {
+export function useWindowFrame() {
   useEffect(() => {
     const root = document.documentElement;
     let disposed = false;
     let notified = false;
     let unlisten: (() => void) | undefined;
-    const apply = (rounded: boolean) => {
-      if (!disposed && rounded) root.dataset.windowCorners = "rounded";
-      else delete root.dataset.windowCorners;
+    const apply = (frame: WindowFrame) => {
+      if (!disposed) root.dataset.windowFrame = frame;
     };
     const start = async () => {
-      const stop = await listen<boolean>(CORNERS_CHANGED, ({ payload }) => {
+      const stop = await listen<WindowFrame>(FRAME_CHANGED, ({ payload }) => {
         notified = true;
         apply(payload);
       });
       if (disposed) return stop();
       unlisten = stop;
-      const rounded = await api.windowCornersRounded();
-      if (!notified) apply(rounded === true);
+      const frame = await api.windowFrame();
+      if (!notified && frame) apply(frame);
     };
     void start().catch(() => {});
     return () => {
       disposed = true;
-      delete root.dataset.windowCorners;
+      delete root.dataset.windowFrame;
       unlisten?.();
     };
   }, []);

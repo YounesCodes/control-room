@@ -863,10 +863,10 @@ export function TerminalPane({
     const options = {
       incremental,
       decorations: {
-        matchBorder: "#92928e",
-        matchOverviewRuler: "#92928e",
-        activeMatchBorder: "#f2f2ee",
-        activeMatchColorOverviewRuler: "#f2f2ee",
+        matchBorder: "#949494",
+        matchOverviewRuler: "#949494",
+        activeMatchBorder: "#f2f2f2",
+        activeMatchColorOverviewRuler: "#f2f2f2",
       },
     };
     if (next) search.findNext(searchTerm, options);

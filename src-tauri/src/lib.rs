@@ -27,8 +27,7 @@ mod ssh_security;
 mod systemd;
 mod transfers;
 mod updater;
-#[cfg(target_os = "linux")]
-mod window_corners;
+mod window_frame;
 mod windows_inspection;
 mod windows_ssh;
 
@@ -66,6 +65,10 @@ fn dev_window_title(branch: &str) -> String {
 }
 
 pub fn run() {
+    #[allow(unused_mut)]
+    let mut context = tauri::generate_context!();
+    #[cfg(windows)]
+    window_frame::prepare(context.config_mut());
     let builder = tauri::Builder::default().plugin(tauri_plugin_dialog::init());
     let builder = if updater::in_app_updates() {
         builder.plugin(tauri_plugin_updater::Builder::new().build())
@@ -136,8 +139,8 @@ pub fn run() {
             if let Some(window) = app.get_webview_window("main") {
                 platform::macos_window::watch(&window.as_ref().window());
             }
-            #[cfg(target_os = "linux")]
-            window_corners::watch(app.handle());
+            #[cfg(not(target_os = "macos"))]
+            window_frame::watch(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -152,8 +155,7 @@ pub fn run() {
             clipboard::read_clipboard,
             #[cfg(any(target_os = "linux", target_os = "macos"))]
             clipboard::write_clipboard,
-            #[cfg(target_os = "linux")]
-            window_corners::window_corners_rounded,
+            window_frame::window_frame,
             documentation::open_documentation,
             documentation::open_bug_report,
             documentation::open_releases,
@@ -249,7 +251,7 @@ pub fn run() {
                 ssh_mux::exit_all();
             }
         })
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("failed to build Control Room")
         .run(|app, event| {
             // Native macOS Quit and window destruction take different paths.

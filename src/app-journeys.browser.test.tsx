@@ -876,7 +876,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
     overrides.set("get_cached_capabilities", perConnection);
     overrides.set("refresh_capabilities", perConnection);
     await mount();
-    const neutral = "rgb(173, 173, 170)";
+    const neutral = "rgb(168, 168, 168)";
     const color = (mark: Element) => getComputedStyle(mark).color;
     const trigger = page.getByRole("button", { name: "New terminal", exact: true });
     await trigger.click();
@@ -1174,12 +1174,12 @@ describe("complete app journeys with typed IPC fixtures", () => {
     expect(getComputedStyle(ring).animationName).toBe("spin");
     expect(ring.offsetWidth).toBe(10);
     expect(ring.offsetHeight).toBe(10);
-    expect(getComputedStyle(ring).borderTopColor).toBe("rgb(173, 173, 170)");
+    expect(getComputedStyle(ring).borderTopColor).toBe("rgb(168, 168, 168)");
     for (const state of ["connecting", "connected", "disconnected", "error"]) {
       const sample = document.createElement("span");
       sample.className = `presence presence-${state}${state === "connecting" ? "" : " presence-busy"}`;
       element.appendChild(sample);
-      expect(getComputedStyle(sample).borderTopColor).toBe("rgb(173, 173, 170)");
+      expect(getComputedStyle(sample).borderTopColor).toBe("rgb(168, 168, 168)");
       sample.remove();
     }
     await page.screenshot({ path: "../test-results/processing-terminal.png" });
@@ -1370,7 +1370,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
         await expect
           .poll(() => getComputedStyle(logo).filter)
           .toBe("grayscale(1) brightness(0.85)");
-      else await expect.poll(() => getComputedStyle(logo).color).toBe("rgb(173, 173, 170)");
+      else await expect.poll(() => getComputedStyle(logo).color).toBe("rgb(168, 168, 168)");
       await userEvent.hover(choice.element());
       if (shellIndex === 0) await expect.poll(() => getComputedStyle(logo).filter).toBe("none");
       else await expect.poll(() => getComputedStyle(logo).color).toBe(shellColors[shellIndex]);
@@ -1414,7 +1414,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
         expect(getComputedStyle(logo).color).toBe(
           logo.closest("button")!.getAttribute("aria-current") === "page"
             ? shellColors[shellKinds.indexOf(kind)]
-            : "rgb(173, 173, 170)",
+            : "rgb(168, 168, 168)",
         );
         await userEvent.hover(logo.closest("button")!);
         await expect

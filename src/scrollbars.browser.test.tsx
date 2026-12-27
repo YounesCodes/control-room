@@ -39,7 +39,7 @@ it("reveals only the hovered scroll section without changing its layout or scrol
   for (const section of sections) {
     await userEvent.hover(section);
     await expect.poll(() => pixel(section)[3]).toBe(255);
-    expect([74, 106]).toContain(pixel(section)[0]);
+    expect([67, 102]).toContain(pixel(section)[0]);
     for (const other of sections) {
       if (other !== section) await hidden(other);
     }
