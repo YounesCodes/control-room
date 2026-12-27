@@ -12,7 +12,7 @@
         "decorations": true,
         "titleBarStyle": "Overlay",
         "hiddenTitle": true,
-        "trafficLightPosition": { "x": 16, "y": 21.5 },
+        "trafficLightPosition": { "x": 16, "y": 22.5 },
         "fullscreen": false,
         "center": true,
         "backgroundColor": "#090909"
