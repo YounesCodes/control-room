@@ -140,10 +140,10 @@ describe("Native client platform", () => {
           )!;
           const bounds = bar.getBoundingClientRect();
           if (
-            bounds.left !== 1 ||
-            bounds.top !== 1 ||
+            bounds.left !== 0 ||
+            bounds.top !== 0 ||
             bounds.height !== 42 ||
-            bounds.right !== window.innerWidth - 1 ||
+            bounds.right !== window.innerWidth ||
             getComputedStyle(bar).paddingLeft !== "104px"
           ) {
             return false;
@@ -157,7 +157,7 @@ describe("Native client platform", () => {
               sidebar.getBoundingClientRect().height === 0 &&
               shell.querySelector<HTMLElement>(".app-bar")!.getBoundingClientRect().height === 0 &&
               tab.getBoundingClientRect().left >= 104 &&
-              drag.getBoundingClientRect().height === 6
+              drag.getBoundingClientRect().height === 8
             );
           }
           if (workspace.getBoundingClientRect().top !== bounds.bottom) return false;
