@@ -1,7 +1,5 @@
 import { flushSync } from "react-dom";
-
-/** Asks visible terminals to take their new size now instead of after resizing settles. */
-export const FIT_TERMINALS_EVENT = "control-room:fit-terminals";
+import { FIT_TERMINALS_EVENT } from "./terminal-flow";
 
 let generation = 0;
 let animations: Animation[] = [];

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
-import { FIT_TERMINALS_EVENT, transitionFocusMode } from "./focus-mode-transition";
+import { transitionFocusMode } from "./focus-mode-transition";
+import { FIT_TERMINALS_EVENT } from "./terminal-flow";
 
 afterEach(() => {
   vi.restoreAllMocks();

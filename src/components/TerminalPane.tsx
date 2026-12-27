@@ -6,13 +6,13 @@ import { FitAddon } from "@xterm/addon-fit";
 import { SearchAddon } from "@xterm/addon-search";
 import { Terminal } from "@xterm/xterm";
 import { ChevronDown, ChevronUp, LoaderCircle, Play, RotateCw, X } from "lucide-react";
-import { FIT_TERMINALS_EVENT } from "../lib/focus-mode-transition";
 import { api, errorMessage } from "../lib/api";
 import { isControlRoomConnectedOsc, parseHistoryOsc } from "../lib/history-osc";
 import { notifyHistoryChanged } from "../lib/history-events";
 import { nextFrameOrTimeout } from "../lib/animation-timing";
 import {
   BoundedByteQueue,
+  FIT_TERMINALS_EVENT,
   sanitizePastedText,
   terminalRightClickAction,
 } from "../lib/terminal-flow";
