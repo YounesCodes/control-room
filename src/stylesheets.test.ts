@@ -26,14 +26,18 @@ const featureSheetOwners: Record<string, RegExp> = {
   "./styles/features/history.css": /^history-/,
   "./styles/features/settings.css": /^(settings-(?!mode$)|terminal-appearance|terminal-color)/,
   "./styles/features/dialogs.css":
-    /^(modal|remote-shell-|known-tag|tag-color|connection-(organization|dialog|form|key-field|test|tag-selector|groups-dialog|group-(create|list|manage|delete)|tag-(create|color|manage|delete)))/,
+    /^(modal|remote-shell-|known-tag|tag-color|connection-(identity|organization|dialog|form|key-field|icon-(field|button|picker|automatic|group|grid|option)|test|tag-selector|groups-dialog|group-(create|list|manage|delete)|tag-(create|color|manage|delete)))/,
   "./styles/features/ports.css": /^(ports-(?!page$)|port-list-controls$)/,
   "./styles/features/font-catalog.css": /^font-/,
   "./styles/features/security.css": /^(security-|ssh-security|key-sign-in)/,
 };
 
 const scopedTokenOverrides: Record<string, string[]> = {
-  "--identity-size": [".settings-form .local-shell-icon", ".remote-shell-host .host-os-icon"],
+  "--identity-size": [
+    ".settings-form .local-shell-icon",
+    ".remote-shell-host .host-os-icon",
+    ".connection-icon-option",
+  ],
 };
 
 function stylesheetFilesOnDisk(directory = new URL("./styles/", import.meta.url)): string[] {

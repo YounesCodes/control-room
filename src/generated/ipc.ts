@@ -7,6 +7,7 @@ export type SavedConnection = {
   identityFile: string | null;
   historyEnabled: boolean;
   sudoEnabled: boolean;
+  icon: string | null;
   groupId: string | null;
   tags: Array<ConnectionTag>;
   createdAt: string;
@@ -22,6 +23,7 @@ export type SavedConnectionInput = {
   identityFile: string | null;
   historyEnabled: boolean;
   sudoEnabled: boolean;
+  icon: string | null;
   groupId: string | null;
   tagNames: Array<string>;
 };

@@ -31,6 +31,7 @@ const connection: SavedConnection = {
   identityFile: null,
   historyEnabled: true,
   sudoEnabled: false,
+  icon: null,
   groupId: null,
   tags: [],
   createdAt: "",

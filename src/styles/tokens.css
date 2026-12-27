@@ -37,6 +37,18 @@
   --os-suse: #5aa48f;
   --os-oracle: #f80000;
   --os-amazon: #ff9900;
+  --logo-linux: #fcc624;
+  --logo-freebsd: #e0453f;
+  --logo-kubernetes: #5c8df0;
+  --logo-proxmox: #e57000;
+  --logo-raspberry-pi: #d63a62;
+  --logo-truenas: #0095d5;
+  --logo-unraid: #f15a2c;
+  --logo-home-assistant: #18bcf2;
+  --logo-openwrt: #00b5e2;
+  --logo-digitalocean: #3391ff;
+  --logo-google-cloud: #4285f4;
+  --logo-hetzner: #e5304a;
   --shell-accent: #5391fe;
   --shell-git: #f05032;
   --identity-size: 18px;
@@ -64,6 +76,7 @@
   --border: #2b2b2b;
   --border-subtle: #212121;
   --border-faint: #181818;
+  --border-overlay: #343434;
   --window-border: #383838;
   --control-border: #666;
   --scrollbar: #434343;

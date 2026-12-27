@@ -14,6 +14,7 @@ import type {
   SshConfigHost,
   SshConfigHosts,
 } from "../types";
+import { ConnectionIconPicker } from "./ConnectionIconPicker";
 import { ConnectionTagSelector, toggledTagIds } from "./ConnectionTagSelector";
 import { Modal } from "./Modal";
 import { importDisplayName, SshConfigImport } from "./SshConfigImport";
@@ -21,6 +22,7 @@ import { SshDestinationField } from "./SshDestinationField";
 
 interface ConnectionDialogProps {
   connection?: SavedConnection;
+  capabilities?: Pick<HostCapabilities, "osId" | "osName">;
   groups: ConnectionGroup[];
   knownTags: ConnectionTag[];
   globalSudoEnabled: boolean;
@@ -34,6 +36,7 @@ const NO_DESTINATIONS: string[] = [];
 
 export function ConnectionDialog({
   connection,
+  capabilities,
   groups,
   knownTags,
   globalSudoEnabled,
@@ -47,6 +50,7 @@ export function ConnectionDialog({
   const [username, setUsername] = useState(connection?.username ?? "");
   const [port, setPort] = useState(connection?.port?.toString() ?? "");
   const [identityFile, setIdentityFile] = useState(connection?.identityFile ?? "");
+  const [icon, setIcon] = useState(connection?.icon ?? null);
   const [groupId, setGroupId] = useState(connection?.groupId ?? "");
   const [selectedTagIds, setSelectedTagIds] = useState(connection?.tags.map((tag) => tag.id) ?? []);
   const [sudoEnabled, setSudoEnabled] = useState(connection?.sudoEnabled ?? false);
@@ -96,6 +100,7 @@ export function ConnectionDialog({
       identityFile: identityFile.trim() || null,
       historyEnabled: connection?.historyEnabled ?? false,
       sudoEnabled,
+      icon,
       groupId: groupId || null,
       tagNames: knownTags.filter((tag) => selectedTagIds.includes(tag.id)).map((tag) => tag.name),
     };
@@ -206,18 +211,26 @@ export function ConnectionDialog({
             </button>
           </div>
         )}
-        <label>
-          <span>Display name</span>
-          <input
-            autoFocus={!returnedFromImport}
-            aria-label="Display name"
-            value={displayName}
-            onChange={(event) => setDisplayName(event.target.value)}
-            placeholder="e.g. Production server"
-            maxLength={80}
-            required
+        <div className="connection-identity-fields">
+          <ConnectionIconPicker
+            value={icon}
+            osId={testResult?.osId ?? capabilities?.osId}
+            osName={testResult?.osName ?? capabilities?.osName}
+            onChange={setIcon}
           />
-        </label>
+          <label>
+            <span>Display name</span>
+            <input
+              autoFocus={!returnedFromImport}
+              aria-label="Display name"
+              value={displayName}
+              onChange={(event) => setDisplayName(event.target.value)}
+              placeholder="e.g. Production server"
+              maxLength={80}
+              required
+            />
+          </label>
+        </div>
         <SshDestinationField
           value={destination}
           onChange={setDestination}

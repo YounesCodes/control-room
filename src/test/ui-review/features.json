@@ -1138,6 +1138,7 @@
           "scenario": "dialogs",
           "states": [
             "connection",
+            "connection-icon",
             "connection-error",
             "connection-suggestions",
             "import-hosts",

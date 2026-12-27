@@ -92,7 +92,9 @@ things and never imply state.
 ### Marks and icons
 
 OS, shell, and image marks stay gray at rest and reveal their brand color on
-hover, keyboard focus, or selection. All marks share one footprint and artwork
+hover, keyboard focus, or selection. Menus and pickers show the color at once,
+because there it is what tells the items apart. A connection shows the icon its
+owner picked, or the detected OS, and shows the same one everywhere. All marks share one footprint and artwork
 scale. When a mark is unknown, use a generic glyph whose accessible label still
 names what was detected.
 
@@ -106,6 +108,9 @@ sizes, and Cascadia Mono with system monospace fallbacks for terminal and
 technical values. Use tabular figures where values are compared. Do not shrink
 informational labels to make a layout fit. Terminal text uses regular weight,
 including ANSI bold.
+
+Write labels and section headings in sentence case. Do not set them in capitals
+or widen their letter spacing.
 
 Prefer clear hierarchy over extra labels. Let technical identifiers wrap or
 truncate deliberately so they do not force a pane wider, and keep the full
@@ -180,10 +185,16 @@ green. Offer sudo only for a permission error.
 
 ### Overlays and dialogs
 
+Overlays float: they sit one clear step above the page with a rounded edge, a
+quiet border, and a soft shadow, and leave room around their rows. A dialog also
+dims and blurs the app behind it, so the app stays recognizable.
+
 Menus, panels, and popovers open as anchored overlays with one shared entrance
 and exit motion. They flip above the trigger when the window lacks room, keep
 their edges inside the window gutters, and dismiss after a resize instead of
 floating away from their anchor. Menus support arrow keys, Enter, and Escape.
+Group a long menu under short labels, give each row its icon, and put secondary
+detail such as an address at the end of the row in faint text.
 
 Use app dialogs for confirmation and editing. Give them an accessible title,
 move keyboard focus in, keep it there, and return it on close. Keep the title

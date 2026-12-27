@@ -297,7 +297,7 @@ mod tests {
         let c: SavedConnection = serde_json::from_value(serde_json::json!({
             "id":"live-macos-history", "displayName":"Mac fixture",
             "destination":std::env::var("CONTROL_ROOM_TEST_MAC_HOST").expect("Mac fixture required"),
-            "username":null,"port":null,"identityFile":null,"historyEnabled":false,"sudoEnabled":false,
+            "username":null,"port":null,"identityFile":null,"historyEnabled":false,"sudoEnabled":false,"icon":null,
             "groupId":null,"tags":[],"createdAt":"","updatedAt":"","lastConnectedAt":null
         })).unwrap();
         assert_bash_and_zsh_history_round_trip(&c, true);
@@ -383,6 +383,7 @@ test ! -e "$HOME/.local/share/control-room/shell-integration.zsh"
             identity_file: None,
             history_enabled: false,
             sudo_enabled: false,
+            icon: None,
             group_id: None,
             tags: Vec::new(),
             created_at: String::new(),

@@ -83,7 +83,7 @@ describe("motion guardrails", () => {
     expect(rule(".session-tab-group-main")).toContain("transition: padding var(--motion-med)");
   });
 
-  it("reveals brand colors on identity marks only where the user is headed", () => {
+  it("shows brand colors in menus and elsewhere only where the user is headed", () => {
     for (const token of ["--os-ubuntu:", "--os-debian:", "--os-windows:", "--shell-accent:"]) {
       expect(stylesSource).toContain(token);
     }
@@ -93,8 +93,9 @@ describe("motion guardrails", () => {
       ".session-tab-wrap:hover .identity-mark",
       ".session-tab-wrap.active .identity-mark",
       ".host-row.menu-open .identity-mark",
-      ".terminal-target-group button:hover .identity-mark",
-      '.session-tab-menu-row > [role="menuitem"][aria-current="page"] .identity-mark',
+      ".terminal-target-group .identity-mark",
+      ".session-tab-overflow-menu .identity-mark",
+      ".connection-icon-picker .identity-mark",
     ]) {
       expect(reveal?.[0]).toContain(context);
     }

@@ -777,7 +777,7 @@ mod tests {
         let c: SavedConnection = serde_json::from_value(serde_json::json!({
             "id":"live-macos", "displayName":"Mac fixture",
             "destination":std::env::var("CONTROL_ROOM_TEST_MAC_HOST").expect("Mac fixture required"),
-            "username":null,"port":null,"identityFile":null,"historyEnabled":false,"sudoEnabled":false,
+            "username":null,"port":null,"identityFile":null,"historyEnabled":false,"sudoEnabled":false,"icon":null,
             "groupId":null,"tags":[],"createdAt":"","updatedAt":"","lastConnectedAt":null
         })).unwrap();
         let caps = crate::remote::discover_capabilities(&c).unwrap();
@@ -880,7 +880,7 @@ mod tests {
         let c: SavedConnection = serde_json::from_value(serde_json::json!({
             "id":"live-macos-job", "displayName":"Mac fixture",
             "destination":std::env::var("CONTROL_ROOM_TEST_MAC_HOST").expect("Mac fixture required"),
-            "username":null,"port":null,"identityFile":null,"historyEnabled":false,"sudoEnabled":false,
+            "username":null,"port":null,"identityFile":null,"historyEnabled":false,"sudoEnabled":false,"icon":null,
             "groupId":null,"tags":[],"createdAt":"","updatedAt":"","lastConnectedAt":null
         })).unwrap();
         let label = format!("com.control-room.test.{}", uuid::Uuid::new_v4().simple());

@@ -20,6 +20,12 @@ describe("hostOsKind", () => {
     expect(hostOsLabel("windows")).toBe("Windows host");
   });
 
+  it("recognizes the names a picked icon is saved under", () => {
+    for (const kind of ["mint", "alma", "oracle", "amazon", "macos"] as const)
+      expect(hostOsKind(kind)).toBe(kind);
+    expect(hostOsKind("constructor")).toBe("unknown");
+  });
+
   it("maps the distro IDs /etc/os-release reports to their own marks", () => {
     expect(hostOsKind("fedora")).toBe("fedora");
     expect(hostOsKind("arch")).toBe("arch");

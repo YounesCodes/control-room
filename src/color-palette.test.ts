@@ -34,6 +34,18 @@ const semanticUiColors = [
   "#5aa48f",
   "#f80000",
   "#ff9900",
+  "#fcc624",
+  "#e0453f",
+  "#5c8df0",
+  "#e57000",
+  "#d63a62",
+  "#0095d5",
+  "#f15a2c",
+  "#18bcf2",
+  "#00b5e2",
+  "#3391ff",
+  "#4285f4",
+  "#e5304a",
 ];
 const syntaxColors = ["#b4befe", "#8bc5e8", "#c4d7b2", "#e3c58d"];
 

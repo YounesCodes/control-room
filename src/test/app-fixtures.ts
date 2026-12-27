@@ -43,6 +43,7 @@ export function connection(id = "host-a"): SavedConnection {
     identityFile: null,
     historyEnabled: true,
     sudoEnabled: false,
+    icon: null,
     groupId: null,
     tags: [],
     createdAt: "",

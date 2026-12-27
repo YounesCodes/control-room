@@ -45,7 +45,8 @@ export function Modal({ title, children, onClose, className }: ModalProps) {
         }
         return true;
       });
-    if (!dialog?.querySelector("[autofocus]")) {
+    // An autofocused field already has focus here, and WebKit leaves no attribute to tell.
+    if (!dialog?.contains(document.activeElement)) {
       const preferred = focusable().find((element) => !element.hasAttribute("data-modal-close"));
       (preferred ?? dialog)?.focus();
     }

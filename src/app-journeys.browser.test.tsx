@@ -57,8 +57,8 @@ function expectTerminalMenuAlignment(menu: Element) {
     expect(row.firstElementChild).toBe(icon);
     expect(row.querySelector(".session-tab-menu-check")).toBeNull();
     const bounds = row.getBoundingClientRect();
-    expect(icon.getBoundingClientRect().left).toBeCloseTo(bounds.left + 8, 0);
-    expect(name.getBoundingClientRect().right).toBeLessThanOrEqual(bounds.right - 8 + 1);
+    expect(icon.getBoundingClientRect().left).toBeCloseTo(bounds.left + 10, 0);
+    expect(name.getBoundingClientRect().right).toBeLessThanOrEqual(bounds.right - 10 + 1);
   }
 }
 
@@ -876,7 +876,6 @@ describe("complete app journeys with typed IPC fixtures", () => {
     overrides.set("get_cached_capabilities", perConnection);
     overrides.set("refresh_capabilities", perConnection);
     await mount();
-    const neutral = "rgb(168, 168, 168)";
     const color = (mark: Element) => getComputedStyle(mark).color;
     const trigger = page.getByRole("button", { name: "New terminal", exact: true });
     await trigger.click();
@@ -896,24 +895,24 @@ describe("complete app journeys with typed IPC fixtures", () => {
     const betaMark = betaRow.element().querySelector(".host-os-debian")!;
     const localRow = menu.getByRole("button", { name: "Local terminals: Command Prompt" });
     const localMark = localRow.element().querySelector(".local-shell-mark")!;
+    // Every row shows its identity colour. The highlight alone marks the current row.
     expect(color(alphaMark)).toBe("rgb(233, 84, 32)");
-    expect(color(betaMark)).toBe(neutral);
-    expect(color(localMark)).toBe(neutral);
+    expect(color(betaMark)).toBe("rgb(215, 10, 83)");
+    expect(color(localMark)).toBe("rgb(255, 255, 255)");
+    const active = (row: typeof betaRow) => row.element().getAttribute("data-active");
     await userEvent.hover(betaRow.element());
-    await expect.poll(() => color(betaMark)).toBe("rgb(215, 10, 83)");
+    await expect.poll(() => active(betaRow)).toBe("true");
     await userEvent.keyboard("{ArrowDown}");
     await expect.element(localRow).toHaveFocus();
-    await expect.poll(() => color(alphaMark)).toBe(neutral);
+    await expect.poll(() => active(localRow)).toBe("true");
     await userEvent.hover(alphaRow.element().querySelector("span:last-child")!);
-    await expect.poll(() => color(alphaMark)).toBe("rgb(233, 84, 32)");
-    await expect.poll(() => color(betaMark)).toBe(neutral);
+    await expect.poll(() => active(alphaRow)).toBe("true");
+    expect(active(localRow)).not.toBe("true");
     expect(menu.element().contains(document.activeElement)).toBe(true);
     await userEvent.keyboard("{ArrowDown}{ArrowDown}");
-    await expect.poll(() => color(localMark)).toBe("rgb(255, 255, 255)");
-    await expect.poll(() => color(alphaMark)).toBe(neutral);
+    await expect.poll(() => active(localRow)).toBe("true");
     await userEvent.keyboard("{ArrowUp}");
-    await expect.poll(() => color(localMark)).toBe(neutral);
-    await expect.poll(() => color(betaMark)).toBe("rgb(215, 10, 83)");
+    await expect.poll(() => active(betaRow)).toBe("true");
     await page.screenshot({ path: "../test-results/new-terminal-menu.png" });
     const menuNode = menu.element();
     await userEvent.keyboard("{Escape}");
@@ -1365,15 +1364,8 @@ describe("complete app journeys with typed IPC fixtures", () => {
         choice.element().querySelector(`.local-shell-icon-${shellKinds[shellIndex]} :is(svg, img)`),
       ).not.toBeNull();
       const logo = choice.element().querySelector(".local-shell-icon :is(svg, img)")!;
-      await userEvent.unhover(choice.element());
-      if (shellIndex === 0)
-        await expect
-          .poll(() => getComputedStyle(logo).filter)
-          .toBe("grayscale(1) brightness(0.85)");
-      else await expect.poll(() => getComputedStyle(logo).color).toBe("rgb(168, 168, 168)");
-      await userEvent.hover(choice.element());
-      if (shellIndex === 0) await expect.poll(() => getComputedStyle(logo).filter).toBe("none");
-      else await expect.poll(() => getComputedStyle(logo).color).toBe(shellColors[shellIndex]);
+      if (shellIndex === 0) expect(getComputedStyle(logo).filter).toBe("none");
+      else expect(getComputedStyle(logo).color).toBe(shellColors[shellIndex]);
       await choice.click();
       expect(
         element.querySelector(
@@ -1402,25 +1394,8 @@ describe("complete app journeys with typed IPC fixtures", () => {
         ),
       ).not.toBeNull();
       const logo = terminalMenu.querySelector(`.local-shell-icon-${kind} :is(svg, img)`)!;
-      if (kind === "git-bash") {
-        expect(getComputedStyle(logo).filter).toBe(
-          logo.closest("button")!.getAttribute("aria-current") === "page"
-            ? "none"
-            : "grayscale(1) brightness(0.85)",
-        );
-        await userEvent.hover(logo.closest("button")!);
-        await expect.poll(() => getComputedStyle(logo).filter).toBe("none");
-      } else {
-        expect(getComputedStyle(logo).color).toBe(
-          logo.closest("button")!.getAttribute("aria-current") === "page"
-            ? shellColors[shellKinds.indexOf(kind)]
-            : "rgb(168, 168, 168)",
-        );
-        await userEvent.hover(logo.closest("button")!);
-        await expect
-          .poll(() => getComputedStyle(logo).color)
-          .toBe(shellColors[shellKinds.indexOf(kind)]);
-      }
+      if (kind === "git-bash") expect(getComputedStyle(logo).filter).toBe("none");
+      else expect(getComputedStyle(logo).color).toBe(shellColors[shellKinds.indexOf(kind)]);
     }
     expect(terminalMenu.querySelector(".session-tab-menu-icon .host-os-ubuntu svg")).not.toBeNull();
     expect(terminalMenu.querySelectorAll('[aria-current="page"]')).toHaveLength(1);

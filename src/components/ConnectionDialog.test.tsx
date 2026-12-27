@@ -31,12 +31,82 @@ const connection: SavedConnection = {
   identityFile: null,
   historyEnabled: false,
   sudoEnabled: false,
+  icon: null,
   groupId: null,
   tags: [critical],
   createdAt: "",
   updatedAt: "",
   lastConnectedAt: null,
 };
+
+describe("ConnectionDialog icon", () => {
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(cleanup);
+
+  function edit(icon: string | null, onClose = vi.fn()) {
+    render(
+      <ConnectionDialog
+        connection={{ ...connection, icon }}
+        capabilities={{ osId: "debian", osName: "Debian GNU/Linux 13" }}
+        groups={[]}
+        knownTags={[]}
+        globalSudoEnabled={false}
+        onClose={onClose}
+        onSaved={vi.fn()}
+      />,
+    );
+    return onClose;
+  }
+
+  it("saves the picked icon and returns focus to the picker", async () => {
+    const user = userEvent.setup();
+    api.updateConnection.mockResolvedValue(connection);
+    edit(null);
+    const trigger = screen.getByRole("button", { name: "Icon: Automatic" });
+    expect(trigger.querySelector("[role='img']")?.getAttribute("aria-label")).toBe("Debian host");
+
+    await user.click(trigger);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Debian host/ }));
+    await user.click(screen.getByRole("button", { name: "Laptop" }));
+
+    expect(screen.queryByRole("dialog", { name: "Choose an icon" })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Icon: Laptop" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(api.updateConnection).toHaveBeenCalledWith(
+      connection.id,
+      expect.objectContaining({ icon: "laptop" }),
+    );
+  });
+
+  it("returns to the detected operating system", async () => {
+    const user = userEvent.setup();
+    api.updateConnection.mockResolvedValue(connection);
+    edit("raspberry-pi");
+    await user.click(screen.getByRole("button", { name: "Icon: Raspberry Pi" }));
+    await user.click(screen.getByRole("button", { name: /Automatic/ }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(api.updateConnection).toHaveBeenCalledWith(
+      connection.id,
+      expect.objectContaining({ icon: null }),
+    );
+  });
+
+  it("closes only the picker on Escape", async () => {
+    const user = userEvent.setup();
+    const onClose = edit("laptop");
+    await user.click(screen.getByRole("button", { name: "Icon: Laptop" }));
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "Choose an icon" })).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("falls back to automatic for an icon this version does not know", () => {
+    edit("future-device");
+    expect(screen.getByRole("button", { name: "Icon: Automatic" })).toBeTruthy();
+  });
+});
 
 describe("ConnectionDialog tags", () => {
   beforeEach(() => vi.clearAllMocks());

@@ -255,6 +255,7 @@ mod tests {
             identity_file: None,
             history_enabled: false,
             sudo_enabled: false,
+            icon: None,
             group_id: None,
             tags: Vec::new(),
             created_at: String::new(),

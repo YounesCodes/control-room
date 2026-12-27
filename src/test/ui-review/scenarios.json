@@ -34,28 +34,102 @@
       ],
       "ready": ".files-page",
       "prepare": {
-        "error": [{ "role": "button", "name": "Open folder backups" }],
-        "transfer-error": [{ "role": "button", "name": "Upload files" }],
-        "filtered": [{ "role": "searchbox", "name": "Filter this folder", "fill": "re" }],
-        "folder-download": [{ "role": "button", "name": "Download folder reports" }],
-        "folder-upload": [{ "role": "button", "name": "Upload folder" }],
-        "large-confirm": [{ "role": "button", "name": "Upload folder" }],
-        "skipped-names": [{ "role": "button", "name": "Download folder reports" }],
-        "overflow": [{ "role": "button", "name": "Upload files" }],
+        "error": [
+          {
+            "role": "button",
+            "name": "Open folder backups"
+          }
+        ],
+        "transfer-error": [
+          {
+            "role": "button",
+            "name": "Upload files"
+          }
+        ],
+        "filtered": [
+          {
+            "role": "searchbox",
+            "name": "Filter this folder",
+            "fill": "re"
+          }
+        ],
+        "folder-download": [
+          {
+            "role": "button",
+            "name": "Download folder reports"
+          }
+        ],
+        "folder-upload": [
+          {
+            "role": "button",
+            "name": "Upload folder"
+          }
+        ],
+        "large-confirm": [
+          {
+            "role": "button",
+            "name": "Upload folder"
+          }
+        ],
+        "skipped-names": [
+          {
+            "role": "button",
+            "name": "Download folder reports"
+          }
+        ],
+        "overflow": [
+          {
+            "role": "button",
+            "name": "Upload files"
+          }
+        ],
         "typed-path": [
-          { "role": "button", "name": "Edit path" },
-          { "role": "combobox", "name": "Remote folder path", "fill": "/srv/shared reports" },
-          { "role": "combobox", "name": "Remote folder path", "press": "Enter" }
+          {
+            "role": "button",
+            "name": "Edit path"
+          },
+          {
+            "role": "combobox",
+            "name": "Remote folder path",
+            "fill": "/srv/shared reports"
+          },
+          {
+            "role": "combobox",
+            "name": "Remote folder path",
+            "press": "Enter"
+          }
         ],
         "path-suggestions": [
-          { "role": "button", "name": "Edit path" },
-          { "role": "combobox", "name": "Remote folder path", "fill": "/home/fixture/re" },
-          { "role": "combobox", "name": "Remote folder path", "press": "ArrowDown" }
+          {
+            "role": "button",
+            "name": "Edit path"
+          },
+          {
+            "role": "combobox",
+            "name": "Remote folder path",
+            "fill": "/home/fixture/re"
+          },
+          {
+            "role": "combobox",
+            "name": "Remote folder path",
+            "press": "ArrowDown"
+          }
         ],
-        "in-progress": [{ "role": "button", "name": "Upload files" }],
+        "in-progress": [
+          {
+            "role": "button",
+            "name": "Upload files"
+          }
+        ],
         "overwrite-prompt": [
-          { "role": "button", "name": "Upload files" },
-          { "role": "button", "name": "Review" }
+          {
+            "role": "button",
+            "name": "Upload files"
+          },
+          {
+            "role": "button",
+            "name": "Review"
+          }
         ]
       },
       "settled": {
@@ -330,6 +404,7 @@
     "dialogs": {
       "states": [
         "connection",
+        "connection-icon",
         "connection-error",
         "connection-test",
         "connection-test-error",
@@ -391,21 +466,57 @@
           }
         ],
         "connection-suggestions": [
-          { "selector": ".compact-navigation-toggle", "optional": true },
-          { "role": "button", "name": "Add connection" },
-          { "role": "combobox", "name": "SSH destination", "fill": "pr" },
-          { "role": "combobox", "name": "SSH destination", "press": "ArrowDown" }
+          {
+            "selector": ".compact-navigation-toggle",
+            "optional": true
+          },
+          {
+            "role": "button",
+            "name": "Add connection"
+          },
+          {
+            "role": "combobox",
+            "name": "SSH destination",
+            "fill": "pr"
+          },
+          {
+            "role": "combobox",
+            "name": "SSH destination",
+            "press": "ArrowDown"
+          }
         ],
         "import-hosts": [
-          { "selector": ".compact-navigation-toggle", "optional": true },
-          { "role": "button", "name": "Add connection" },
-          { "role": "button", "name": "Import hosts" }
+          {
+            "selector": ".compact-navigation-toggle",
+            "optional": true
+          },
+          {
+            "role": "button",
+            "name": "Add connection"
+          },
+          {
+            "role": "button",
+            "name": "Import hosts"
+          }
         ],
         "import-hosts-many": [
-          { "selector": ".compact-navigation-toggle", "optional": true },
-          { "role": "button", "name": "Add connection" },
-          { "role": "button", "name": "Import hosts" },
-          { "role": "textbox", "name": "Filter hosts", "fill": "lab-node-1" }
+          {
+            "selector": ".compact-navigation-toggle",
+            "optional": true
+          },
+          {
+            "role": "button",
+            "name": "Add connection"
+          },
+          {
+            "role": "button",
+            "name": "Import hosts"
+          },
+          {
+            "role": "textbox",
+            "name": "Filter hosts",
+            "fill": "lab-node-1"
+          }
         ],
         "connection": [
           {
@@ -791,6 +902,28 @@
             "role": "menuitem",
             "name": "Check SSH security"
           }
+        ],
+        "connection-icon": [
+          {
+            "selector": ".compact-navigation-toggle",
+            "optional": true
+          },
+          {
+            "selector": ".host-row",
+            "hover": true
+          },
+          {
+            "role": "button",
+            "name": "Open actions for Example host"
+          },
+          {
+            "role": "menuitem",
+            "name": "Edit connection"
+          },
+          {
+            "role": "button",
+            "name": "Icon: Raspberry Pi"
+          }
         ]
       },
       "settled": {
@@ -815,7 +948,8 @@
         "security-key-sign-in": ".ssh-security-dialog .key-sign-in-actions",
         "security-no-keys": ".ssh-security-dialog .security-finding-action",
         "update-notes": ".update-panel",
-        "whats-new": ".whats-new"
+        "whats-new": ".whats-new",
+        "connection-icon": ".connection-icon-picker [aria-pressed='true']"
       }
     },
     "terminal": {
@@ -870,13 +1004,17 @@
         "menu": [
           {
             "selector": ".terminal-visible .xterm-screen",
-            "contextMenu": { "modifiers": ["Shift"] }
+            "contextMenu": {
+              "modifiers": ["Shift"]
+            }
           }
         ],
         "menu-keyboard": [
           {
             "selector": ".terminal-visible .xterm-screen",
-            "contextMenu": { "modifiers": ["Shift"] }
+            "contextMenu": {
+              "modifiers": ["Shift"]
+            }
           },
           {
             "selector": ".context-menu",
@@ -896,7 +1034,7 @@
         "find-none": ".terminal-search",
         "notice-error": ".terminal-notice",
         "notice-ended": ".terminal-notice",
-        "running-command": ".session-tab-main[title^='htop · ']",
+        "running-command": ".session-tab-main[title^='htop \u00b7 ']",
         "menu": ".context-menu",
         "menu-keyboard": ".context-menu button:focus",
         "tab-menu": ".context-menu",
@@ -1044,29 +1182,84 @@
       ],
       "ready": ".app-shell",
       "prepare": {
-        "source-search": [{ "role": "combobox", "name": "Journal", "fill": "example" }],
-        "source-no-matches": [{ "role": "combobox", "name": "Journal", "fill": "nginx" }],
+        "source-search": [
+          {
+            "role": "combobox",
+            "name": "Journal",
+            "fill": "example"
+          }
+        ],
+        "source-no-matches": [
+          {
+            "role": "combobox",
+            "name": "Journal",
+            "fill": "nginx"
+          }
+        ],
         "time-range-custom": [
-          { "role": "button", "name": "Time range" },
-          { "role": "button", "name": "Custom" },
-          { "selector": ".log-range-fields label:first-child input", "fill": "2026-10-31T08:00" },
-          { "selector": ".log-range-fields label:last-child input", "fill": "2026-11-01T10:00" }
+          {
+            "role": "button",
+            "name": "Time range"
+          },
+          {
+            "role": "button",
+            "name": "Custom"
+          },
+          {
+            "selector": ".log-range-fields label:first-child input",
+            "fill": "2026-10-31T08:00"
+          },
+          {
+            "selector": ".log-range-fields label:last-child input",
+            "fill": "2026-11-01T10:00"
+          }
         ],
         "time-range-invalid": [
-          { "role": "button", "name": "Time range" },
-          { "role": "button", "name": "Custom" },
-          { "selector": ".log-range-fields input", "last": true, "fill": "2026-11-01T08:00" },
-          { "role": "button", "name": "Read logs" }
+          {
+            "role": "button",
+            "name": "Time range"
+          },
+          {
+            "role": "button",
+            "name": "Custom"
+          },
+          {
+            "selector": ".log-range-fields input",
+            "last": true,
+            "fill": "2026-11-01T08:00"
+          },
+          {
+            "role": "button",
+            "name": "Read logs"
+          }
         ],
         "time-range-active": [
-          { "role": "button", "name": "Time range" },
-          { "role": "button", "name": "Last 15 min" },
-          { "role": "button", "name": "Read logs" }
+          {
+            "role": "button",
+            "name": "Time range"
+          },
+          {
+            "role": "button",
+            "name": "Last 15 min"
+          },
+          {
+            "role": "button",
+            "name": "Read logs"
+          }
         ],
         "time-range-empty": [
-          { "role": "button", "name": "Time range" },
-          { "role": "button", "name": "Last 15 min" },
-          { "role": "button", "name": "Read logs" }
+          {
+            "role": "button",
+            "name": "Time range"
+          },
+          {
+            "role": "button",
+            "name": "Last 15 min"
+          },
+          {
+            "role": "button",
+            "name": "Read logs"
+          }
         ],
         "populated": [
           {

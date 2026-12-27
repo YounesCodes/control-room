@@ -953,7 +953,7 @@ describe("critical UI in Chromium", () => {
     const select = page.getByRole("combobox", { name: "Settings category" });
     await select.click();
     expect(select.element().matches(":open")).toBe(true);
-    expect(getComputedStyle(select.element(), "::picker(select)").borderRadius).toBe("8px");
+    expect(getComputedStyle(select.element(), "::picker(select)").borderRadius).toBe("12px");
     await page.screenshot({ path: "../../test-results/rounded-dropdown.png" });
     await page.getByRole("option", { name: "Logs & History", exact: true }).click();
     await expect.element(select).toHaveValue("logs");
