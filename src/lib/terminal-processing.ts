@@ -144,7 +144,12 @@ export class TerminalProcessing {
 
   private visibleCommand(row: string | null, rendered: string): string | null {
     const typed = this.inputLine.trim();
-    if (typed && !this.lineEdited && row?.includes(typed.slice(-16))) return typed;
+    if (typed && !this.lineEdited && row !== null) {
+      // A long command wraps, and its last row can hold fewer characters than the usual check.
+      const wrappedEnd = row.trim();
+      if (row.includes(typed.slice(-16)) || (wrappedEnd && typed.endsWith(wrappedEnd)))
+        return typed;
+    }
     if (row === null || this.prompt === null || !row.startsWith(this.prompt)) return null;
     return rendered.trim() || null;
   }

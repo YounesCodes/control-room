@@ -12,6 +12,7 @@ pub const FRAME_CHANGED: &str = "window-frame-changed";
 #[cfg_attr(target_os = "macos", allow(dead_code))]
 pub enum WindowFrame {
     /// The system draws the corners and the border.
+    #[cfg_attr(target_os = "linux", expect(dead_code))]
     Native,
     /// The page draws rounded corners and a border.
     Floating,

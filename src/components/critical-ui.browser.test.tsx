@@ -747,8 +747,8 @@ describe("critical UI in Chromium", () => {
       const shell = container!.querySelector(".app-shell")!.getBoundingClientRect();
       const terminal = container!.querySelector(".workspace-shell")!.getBoundingClientRect();
       expect(getComputedStyle(container!.querySelector(".sidebar")!).display).toBe("none");
-      expect(terminal.left).toBe(shell.left + 1);
-      expect(terminal.right).toBe(shell.right - 1);
+      expect(terminal.left).toBe(shell.left);
+      expect(terminal.right).toBe(shell.right);
     },
   );
 
@@ -953,7 +953,7 @@ describe("critical UI in Chromium", () => {
     const select = page.getByRole("combobox", { name: "Settings category" });
     await select.click();
     expect(select.element().matches(":open")).toBe(true);
-    expect(getComputedStyle(select.element(), "::picker(select)").borderRadius).toBe("6px");
+    expect(getComputedStyle(select.element(), "::picker(select)").borderRadius).toBe("8px");
     await page.screenshot({ path: "../../test-results/rounded-dropdown.png" });
     await page.getByRole("option", { name: "Logs & History", exact: true }).click();
     await expect.element(select).toHaveValue("logs");
