@@ -18,7 +18,7 @@ const span = (index: number, max: number) =>
 export const boneWidth = (index: number, max = 100, unit = "%") => `${span(index, max)}${unit}`;
 
 type BoneShape =
-  "text" | "title" | "caption" | "control" | "button" | "icon" | "mark" | "dot" | "block";
+  "text" | "title" | "tile" | "caption" | "control" | "button" | "icon" | "mark" | "dot" | "block";
 
 export function Bone({
   shape = "text",
@@ -70,7 +70,7 @@ export function SkeletonRows({
 }) {
   return Array.from({ length: count }, (_, index) => (
     <div className="dense-row skeleton-row" key={index} style={wave(index)}>
-      {lead && <Bone shape="dot" />}
+      {lead && <Bone shape="tile" />}
       <span className="row-main">
         <Bone width={boneWidth(index, 260, "px")} />
         <Bone shape="caption" width={boneWidth(index + 3, 170, "px")} />

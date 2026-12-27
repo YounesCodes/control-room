@@ -1584,6 +1584,14 @@
         "local-shells": ".local-shell-toggle-group",
         "admin-not-started": ".terminal-visible .terminal-notice-action"
       }
+    },
+    "services": {
+      "states": ["windows", "macos"],
+      "ready": ".app-shell",
+      "settled": {
+        "windows": ".detail-panel .detail-list",
+        "macos": ".detail-panel .detail-list"
+      }
     }
   }
 }

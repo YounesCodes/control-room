@@ -10,7 +10,7 @@
 }
 
 .dense-list {
-  border-top: 1px solid var(--border);
+  border-top: 0;
 }
 
 .dense-row {
@@ -19,12 +19,12 @@
   width: 100%;
   max-width: 1280px;
   margin-inline: auto;
-  min-height: 52px;
+  min-height: 48px;
   align-items: center;
-  gap: 11px;
-  border-bottom: 1px solid var(--border-subtle);
+  gap: 12px;
+  border-radius: var(--radius-md);
   background: transparent;
-  padding: 8px 11px;
+  padding: 6px 12px 6px 8px;
   color: var(--text);
   text-align: left;
   transition: background-color var(--motion-fast) var(--ease);
@@ -36,18 +36,25 @@
 
 .selected-row,
 .selected-row:hover {
-  background: var(--fill-selected);
+  background: var(--fill-current);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
 }
 
-.selected-row::before {
-  content: "";
-  position: absolute;
-  top: 8px;
-  bottom: 8px;
-  left: 0;
-  width: 2px;
-  border-radius: 0 2px 2px 0;
-  background: var(--accent);
+/* The icon that starts a list row. */
+.row-tile {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  place-items: center;
+  border-radius: 7px;
+  background: var(--fill-control);
+  color: var(--text-muted);
+}
+
+.row-tile[data-kind="folder"] {
+  background: var(--fill-active);
+  color: var(--text);
 }
 
 .service-indicator {
@@ -79,7 +86,7 @@
 .row-main strong {
   overflow: hidden;
   font-family: "Cascadia Mono", Consolas, Menlo, Monaco, monospace;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -88,14 +95,15 @@
 .row-main small,
 .row-state {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 11.5px;
 }
 
-.unit-row-state {
-  display: flex;
-  align-items: flex-end;
-  flex-direction: column;
-  gap: 3px;
+.row-state[data-state="failed"] {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--failure) 13%, transparent);
+  padding: 3px 10px 3px 8px;
+  color: color-mix(in srgb, var(--failure) 70%, var(--text-strong));
+  font-weight: 500;
 }
 
 .unit-type-label {
@@ -135,8 +143,10 @@
 }
 
 .row-state {
+  display: inline-flex;
   flex: none;
-  color: var(--text-faint);
+  align-items: center;
+  gap: 7px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -360,6 +370,13 @@
   height: 28px;
   border-radius: var(--radius-md);
   background: var(--fill-control);
+}
+
+.skeleton-bone[data-shape="tile"] {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 7px;
 }
 
 .skeleton-bone[data-shape="mark"] {

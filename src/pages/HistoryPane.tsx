@@ -603,22 +603,24 @@ export function HistoryPane({
             <h3>
               <Bone shape="caption" width="72px" />
             </h3>
-            {Array.from({ length: 7 }, (_, index) => (
-              <div className="history-row skeleton-row" key={index} style={wave(index)}>
-                <div className="history-row-inner">
-                  <Bone shape="caption" width="58px" className="skeleton-time" />
-                  <Bone shape="dot" className="exit-status" />
-                  <span className="history-command">
-                    <Bone width={boneWidth(index, 300, "px")} />
-                  </span>
-                  <Bone
-                    shape="caption"
-                    width={boneWidth(index + 3, 90, "px")}
-                    className="history-cwd"
-                  />
+            <div className="history-day">
+              {Array.from({ length: 7 }, (_, index) => (
+                <div className="history-row skeleton-row" key={index} style={wave(index)}>
+                  <div className="history-row-inner">
+                    <Bone shape="caption" width="58px" className="skeleton-time" />
+                    <Bone shape="dot" className="exit-status" />
+                    <span className="history-command">
+                      <Bone width={boneWidth(index, 300, "px")} />
+                    </span>
+                    <Bone
+                      shape="caption"
+                      width={boneWidth(index + 3, 90, "px")}
+                      className="history-cwd"
+                    />
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </section>
         </Skeleton>
       </section>
@@ -888,20 +890,22 @@ export function HistoryPane({
         {grouped.map(([date, items]) => (
           <section className="history-group" key={date}>
             <h3>{date}</h3>
-            {items.map((entry) => (
-              <HistoryEntryRow
-                key={entry.id}
-                entry={entry}
-                search={search}
-                copied={copiedId === entry.id}
-                removing={removingIds.has(entry.id)}
-                canPaste={canPaste}
-                onCopy={copyEntry}
-                onPaste={onPaste}
-                onDelete={remove}
-                onRemoved={finishRemoval}
-              />
-            ))}
+            <div className="history-day">
+              {items.map((entry) => (
+                <HistoryEntryRow
+                  key={entry.id}
+                  entry={entry}
+                  search={search}
+                  copied={copiedId === entry.id}
+                  removing={removingIds.has(entry.id)}
+                  canPaste={canPaste}
+                  onCopy={copyEntry}
+                  onPaste={onPaste}
+                  onDelete={remove}
+                  onRemoved={finishRemoval}
+                />
+              ))}
+            </div>
           </section>
         ))}
       </div>

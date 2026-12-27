@@ -29,7 +29,12 @@ const pending = <T>() => new Promise<T>(() => {});
 let securityChecks = 0;
 const keySignInPicker = scenario === "dialogs" && state.startsWith("key-sign-in-");
 const firstMacConnection = scenario === "dialogs" && state === "mac-shell-picker";
-const windowsHost = loading === "windows-services" || loading === "shell-picker" || keySignInPicker;
+const windowsHost =
+  loading === "windows-services" ||
+  loading === "shell-picker" ||
+  keySignInPicker ||
+  (scenario === "services" && state === "windows");
+const macHost = scenario === "services" && state === "macos";
 const keySignInMissing =
   (scenario === "pages" && state === "key-sign-in") ||
   (scenario === "terminal" && state === "key-sign-in-notice");
@@ -193,6 +198,7 @@ const workspaceView = {
   files: "files",
   systemd: "services",
   sidebar: "services",
+  services: "services",
   scratchpad: "terminal",
   splits: "terminal",
   tabs: "terminal",
@@ -219,6 +225,35 @@ const workspaceView = {
   }[state],
 }[scenario] as
   "files" | "services" | "terminal" | "ports" | "docker" | "logs" | "history" | undefined;
+const windowsServices = [
+  ["Spooler", "Print Spooler", "running", "Auto", 2104],
+  ["sshd", "OpenSSH SSH Server", "running", "Auto", 3312],
+  ["W32Time", "Windows Time", "running", "Manual", 1188],
+  ["WinRM", "Windows Remote Management (WS-Management)", "paused", "Manual", 1420],
+  ["wuauserv", "Windows Update", "stopped", "Manual", null],
+  ["ExampleWorker", "Example queue worker", "stopped", "Auto", null],
+].map(([id, displayName, state, startMode, processId]) => ({
+  id,
+  displayName,
+  description: `Example description for ${displayName}.`,
+  state,
+  startMode,
+  processId,
+}));
+const launchdServices = [
+  ["system/com.example.worker", "Example queue worker", "daemon", "failed", "exited 78"],
+  ["system/com.openssh.sshd", "Secure shell server", "daemon", "active", "running"],
+  ["system/com.apple.mDNSResponder", "Multicast DNS", "daemon", "active", "running"],
+  ["gui/501/com.example.sync", "Example sync agent", "agent", "active", "running"],
+  ["gui/501/com.apple.Finder", "Finder", "agent", "inactive", "waiting"],
+].map(([id, description, unitType, activeState, subState]) => ({
+  ...units[0],
+  id,
+  description,
+  unitType,
+  activeState,
+  subState,
+}));
 const containers = [
   {
     ...container,
@@ -932,7 +967,9 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
       }
       result = windowsHost
         ? { ...capabilities(host.id), osId: "windows", osName: "Windows Server 2022" }
-        : capabilities(scenario === "tabs" ? args.connectionId : host.id);
+        : macHost
+          ? { ...capabilities(host.id), osId: "macos", osName: "macOS 15" }
+          : capabilities(scenario === "tabs" ? args.connectionId : host.id);
       break;
     case "discover_remote_shells":
       if (keySignInPicker || keySignInMissing) throw KEY_SIGN_IN_REQUIRED;
@@ -953,6 +990,9 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
       };
       break;
     case "list_windows_services":
+      if (loading) return pending();
+      result = windowsServices;
+      break;
     case "list_catalog_fonts":
       if (loading) return pending();
       throw new Error(`Missing UI review native fixture for ${command}`);
@@ -1053,7 +1093,7 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
       if (state === "loading" || loading === "logs") return pending();
       if (state === "error" || (state === "stale" && serviceReads > 1))
         throw new Error("Synthetic read failure. Try again.");
-      result = state === "empty" ? [] : units;
+      result = state === "empty" ? [] : macHost ? launchdServices : units;
       break;
     case "start_journal_stream":
       result = { streamId: "example-stream" };
