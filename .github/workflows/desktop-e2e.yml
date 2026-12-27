@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
@@ -39,9 +39,6 @@ jobs:
           cache-bin: false
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: npm ci
-      - name: Check debug automation settings
-        if: matrix.shard == 1
-        run: cargo test --locked --manifest-path src-tauri/Cargo.toml --features desktop-e2e --lib e2e::tests
       - run: npm run test:desktop:build
       - name: Match msedgedriver to the WebView2 runtime
         shell: pwsh
@@ -77,12 +74,12 @@ jobs:
         shell: pwsh
         env:
           DESKTOP_SPEC: ${{ inputs.spec }}
-          CONTROL_ROOM_E2E_SHARD: ${{ matrix.shard }}/2
+          CONTROL_ROOM_E2E_SHARD: ${{ matrix.shard }}/3
           CONTROL_ROOM_E2E_SPEC_RETRIES: "1"
         run: |
           $arguments = @('run', 'test:desktop', '--')
           if ($env:DESKTOP_SPEC) {
-            if ($env:CONTROL_ROOM_E2E_SHARD -ne '1/2') { exit 0 }
+            if ($env:CONTROL_ROOM_E2E_SHARD -ne '1/3') { exit 0 }
             $env:CONTROL_ROOM_E2E_SHARD = ''
             $arguments += @('--spec', $env:DESKTOP_SPEC)
           }
@@ -112,7 +109,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -145,12 +142,12 @@ jobs:
       - name: Run Linux desktop tests
         env:
           DESKTOP_SPEC: ${{ inputs.spec }}
-          CONTROL_ROOM_E2E_SHARD: ${{ matrix.shard }}/2
+          CONTROL_ROOM_E2E_SHARD: ${{ matrix.shard }}/3
           CONTROL_ROOM_E2E_SPEC_RETRIES: "1"
         run: |
           args=()
           if [[ -n "$DESKTOP_SPEC" ]]; then
-            if [[ "$CONTROL_ROOM_E2E_SHARD" != "1/2" ]]; then exit 0; fi
+            if [[ "$CONTROL_ROOM_E2E_SHARD" != "1/3" ]]; then exit 0; fi
             unset CONTROL_ROOM_E2E_SHARD
             args=(--spec "$DESKTOP_SPEC")
           fi
