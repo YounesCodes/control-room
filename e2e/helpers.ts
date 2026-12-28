@@ -432,6 +432,8 @@ export async function terminalContains(
 }
 
 export async function closeWorkspace(label: string, confirm = "Stop & close") {
+  // A tab that slides away from the pointer hides its close button again.
+  await focusTransitionSettled();
   await $(".session-tab-wrap.active .session-tab-main").moveTo();
   const close = $(".session-tab-wrap.active .session-tab-close");
   await expect(close).toHaveAttribute("aria-label", expect.stringContaining(`Close ${label}`));
