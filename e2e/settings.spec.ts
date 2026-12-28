@@ -2,6 +2,7 @@ import { isMac, isLinux, localShellId, localShellLabel } from "./platform";
 import "./isolation";
 import { $, browser, expect } from "@wdio/globals";
 import {
+  focusTransitionSettled,
   ipc,
   openLocal,
   restartApp,
@@ -282,6 +283,7 @@ describe("Local Terminal Mode desktop", () => {
     expect((await runtime()).sessionIds).toHaveLength(1);
     await $("aria/Exit terminal focus").click();
     await expect($("aria/Saved connections")).toBeDisplayed();
+    await focusTransitionSettled();
     await $('button[aria-label="New terminal"]').click();
     await expect($(".new-terminal-menu")).toBeDisplayed();
     await $(".new-terminal-menu").$(`aria/Local terminals: ${localShellLabel}`).click();

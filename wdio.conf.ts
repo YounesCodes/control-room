@@ -5,7 +5,11 @@ import { spawn } from "node:child_process";
 import type { TauriCapabilities } from "@wdio/tauri-service";
 import { recordDrivers, stopOwnedDrivers } from "./e2e/driver-processes";
 import { application, driverProvider, isMac, isWindows } from "./e2e/platform";
-import { reattachTauriService, stayInWindow } from "./e2e/reattach-tauri-service";
+import {
+  reattachTauriService,
+  retryInterruptedLookups,
+  stayInWindow,
+} from "./e2e/reattach-tauri-service";
 import { stopOwnedMacApplications } from "./e2e/macos-processes";
 import { waitForRecordedApplications } from "./e2e/app-processes";
 import { sanitize } from "./scripts/sanitize-e2e-results.mjs";
@@ -122,6 +126,7 @@ export const config: WebdriverIO.Config = {
   onWorkerEnd: (_cid, exitCode, specs) => retryTracker.recordWorkerEnd(exitCode, specs),
   before: async (_capabilities, _specs, browser) => {
     recordDrivers(dataDirectory, Number(process.env.CONTROL_ROOM_E2E_RUNNER_PID));
+    retryInterruptedLookups(browser);
     await stayInWindow(browser);
   },
   onReload: async () => {

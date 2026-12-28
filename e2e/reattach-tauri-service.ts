@@ -23,3 +23,38 @@ export async function reattachTauriService(
 export async function stayInWindow(browser: WebdriverIO.Browser) {
   await browser.switchToWindow(await browser.getWindowHandle());
 }
+
+const lookups = [
+  "findElement",
+  "findElements",
+  "findElementFromElement",
+  "findElementsFromElement",
+];
+
+/**
+ * Repeat a lookup that WebKitWebDriver abandoned because the page redrew during it.
+ * Lookups inside an element that is itself gone still fail. This survives session reloads.
+ */
+export function retryInterruptedLookups(browser: WebdriverIO.Browser) {
+  const overwrite = browser.overwriteCommand.bind(browser) as unknown as (
+    name: string,
+    command: (lookup: (...args: string[]) => Promise<unknown>, ...args: string[]) => unknown,
+    options: { attachToElement: boolean },
+  ) => void;
+  for (const name of lookups)
+    for (const attachToElement of [false, true])
+      overwrite(
+        name,
+        async (lookup, ...args) => {
+          for (let attempt = 1; ; attempt++) {
+            try {
+              return await lookup(...args);
+            } catch (error) {
+              const interrupted = String(error).includes("trying to create the node handle");
+              if (!interrupted || attempt === 5) throw error;
+            }
+          }
+        },
+        { attachToElement },
+      );
+}

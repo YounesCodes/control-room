@@ -12,6 +12,7 @@ import {
   runtime,
   terminalCommand,
   terminalContains,
+  resizeWindow,
   restartApp,
   setRestoreTerminals,
 } from "./helpers";
@@ -85,14 +86,18 @@ describe("Compact native windows and live terminal arrangements", () => {
       ipc<boolean>(isMac ? "plugin:window|is_fullscreen" : "plugin:window|is_maximized", {
         label: "main",
       });
-    if (isMac) await browser.fullscreenWindow();
-    else await $("aria/Maximize or restore window").click();
+    await resizeWindow(() =>
+      isMac ? browser.fullscreenWindow() : $("aria/Maximize or restore window").click(),
+    );
     await browser.waitUntil(expanded);
-    if (isMac) await browser.setWindowRect(original.x, original.y, original.width, original.height);
-    else await $("aria/Maximize or restore window").click();
+    await resizeWindow(() =>
+      isMac
+        ? browser.setWindowRect(original.x, original.y, original.width, original.height)
+        : $("aria/Maximize or restore window").click(),
+    );
     await browser.waitUntil(async () => !(await expanded()));
     await terminalContains("COMPACT_SESSION_SURVIVES");
-    await browser.setWindowSize(isMac ? 960 : 600, isMac ? 640 : 480);
+    await resizeWindow(() => browser.setWindowSize(isMac ? 960 : 600, isMac ? 640 : 480));
     if (!isMac) await $("aria/Open navigation").click();
     await $(".host-main").click();
     for (const view of ["Systemd", "Ports", "Docker", "Logs", "History"]) {
@@ -138,6 +143,10 @@ describe("Compact native windows and live terminal arrangements", () => {
       await $(`[aria-label='Arrange ${localShellLabel}']`).click();
       await $(".terminal-arrange-menu").waitForDisplayed();
       await $(".terminal-arrange-menu").$(`aria/${action}`).click();
+      // Arranging returns focus to the terminal on the next frame.
+      await browser.waitUntil(() =>
+        browser.execute(() => document.activeElement?.matches(".xterm-helper-textarea") ?? false),
+      );
     };
     await arrange(`Swap with ${localShellLabel} 2`);
     await arrange(`Dock below ${localShellLabel} 2`);
