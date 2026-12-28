@@ -617,7 +617,7 @@ const replies: Record<string, (args: Record<string, any>) => unknown> = {
     }
     if (spec.direction === "upload" && !remoteFiles.some(({ name }) => name === "backup.sql.gz"))
       remoteFiles.splice(3, 0, { name: "backup.sql.gz", kind: "file", size: total });
-    return "complete";
+    return { outcome: "complete", skipped: [] };
   },
   get_scratchpad_note: ({ scope, ownerId, connectionId }) => ({
     id: `note-${scope}`,
