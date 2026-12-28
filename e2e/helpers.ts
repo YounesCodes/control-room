@@ -253,7 +253,7 @@ export function caseDirectory() {
 }
 
 export async function openConnectionDialog() {
-  await $(".sidebar-primary").click();
+  await $(".sidebar-add").click();
   await browser.waitUntil(
     () =>
       browser.execute(() => {

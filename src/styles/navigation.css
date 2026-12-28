@@ -150,10 +150,32 @@
   padding: 0 16px 0 0;
 }
 
-.sidebar-search {
-  min-height: 32px;
+.sidebar-search-row {
+  display: flex;
   flex: none;
+  gap: 6px;
   margin: 2px 10px 10px;
+}
+
+.sidebar-search {
+  min-width: 0;
+  flex: 1;
+}
+
+.sidebar-add {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  place-items: center;
+  border-radius: var(--radius-pill);
+  background: var(--search-fill);
+  color: var(--text-muted);
+}
+
+.sidebar-add:hover {
+  background: var(--fill-active);
+  color: var(--text-strong);
 }
 
 .sidebar-search input {
@@ -579,46 +601,6 @@
 .feature-nav button:hover .docker-icon,
 .feature-nav button:focus-visible .docker-icon {
   color: var(--docker-blue);
-}
-
-.sidebar-footer {
-  flex: none;
-  padding: 6px 10px 10px;
-}
-
-.sidebar-primary {
-  display: flex;
-  width: 100%;
-  min-height: 36px;
-  align-items: center;
-  gap: 12px;
-  border-radius: var(--radius-md);
-  background: transparent;
-  padding: 0 11px;
-  color: var(--text-muted);
-  font-size: 12.5px;
-  font-weight: 500;
-  text-align: left;
-}
-
-.sidebar-action-label {
-  white-space: nowrap;
-}
-
-.sidebar-primary svg {
-  transition:
-    color var(--motion-fast) var(--ease),
-    transform var(--motion-fast) var(--ease);
-}
-
-.sidebar-primary:hover {
-  background: var(--fill-hover);
-  color: var(--text-strong);
-}
-
-.sidebar-primary:hover svg,
-.sidebar-primary:focus-visible svg {
-  color: var(--text-strong);
 }
 
 .local-shell-mark {

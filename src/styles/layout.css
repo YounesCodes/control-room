@@ -94,6 +94,8 @@ body:has(.resize-divider[aria-orientation="horizontal"].dragging) {
 }
 
 .sidebar-sections > .workspace-navigation {
+  --scroll-inset: var(--radius-lg);
+
   grid-row: 3;
   overflow-y: auto;
   scrollbar-gutter: stable;
@@ -292,12 +294,6 @@ body:has(.resize-divider[aria-orientation="horizontal"].dragging) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-@container (max-width: 300px) {
-  .sidebar-footer {
-    grid-template-columns: minmax(0, 1fr) 16px max-content minmax(0, 1fr);
-  }
 }
 
 @container (max-width: 480px) {

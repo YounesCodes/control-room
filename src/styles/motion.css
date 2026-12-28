@@ -106,14 +106,12 @@
 .secondary-button:active:not(:disabled),
 .danger-button:active:not(:disabled),
 .panel-state button:active:not(:disabled),
-.sidebar-primary:active:not(:disabled),
 .host-metrics-status:active:not(:disabled) {
   transform: scale(0.98);
 }
 
-.sidebar-primary:active:not(:disabled) {
-  transform: none;
-  background: var(--fill-selected);
+.sidebar-add:active:not(:disabled) {
+  transform: scale(0.93);
 }
 
 .host-row:not(.active):active,

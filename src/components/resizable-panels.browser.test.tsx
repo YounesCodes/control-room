@@ -202,6 +202,14 @@ function Fixture() {
         <aside className="sidebar workspace-open">
           <button onClick={() => setSizes({})}>Reset layout</button>
           <button onClick={() => setRemote(!remote)}>Toggle remote workspace</button>
+          <div className="sidebar-search-row">
+            <label className="search-field sidebar-search">
+              <input aria-label="Filter connections" placeholder="Find a connection" />
+            </label>
+            <button className="sidebar-add" aria-label="Add connection">
+              <Plus size={16} />
+            </button>
+          </div>
           <SidebarSections
             layout={{ sizes, setSize }}
             hosts={
@@ -237,11 +245,6 @@ function Fixture() {
               )
             }
           />
-          <div className="sidebar-footer">
-            <button className="sidebar-primary">
-              <Plus size={16} /> Add connection
-            </button>
-          </div>
           <ResizeDivider
             label="Resize Connections panel"
             className="connections-divider"
@@ -432,7 +435,7 @@ describe("resizable connection panels in Chromium", () => {
     await userEvent.keyboard("{Home}");
     await expect.element(divider).toHaveAttribute("aria-valuenow", "200");
     const rail = document.querySelector(".sidebar")!.getBoundingClientRect();
-    for (const button of document.querySelectorAll<HTMLElement>(".sidebar-footer button")) {
+    for (const button of document.querySelectorAll<HTMLElement>(".sidebar-search-row > *")) {
       expect(button.getBoundingClientRect().right).toBeLessThanOrEqual(rail.right);
       expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth + 1);
     }
@@ -539,7 +542,7 @@ describe("resizable connection panels in Chromium", () => {
       const featureBounds = features.getBoundingClientRect();
       expect(featureBounds.top).toBeGreaterThanOrEqual(hostBounds.bottom + 5);
       expect(featureBounds.bottom).toBeLessThanOrEqual(
-        document.querySelector(".sidebar-footer")!.getBoundingClientRect().top + 1,
+        document.querySelector(".sidebar")!.getBoundingClientRect().bottom,
       );
     });
     features.scrollTop = features.scrollHeight;

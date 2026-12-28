@@ -2988,15 +2988,26 @@ export function App() {
         className={`${activeRemoteWorkspace ? "sidebar workspace-open" : "sidebar"}${navigationOpen ? " navigation-open" : ""}`}
       >
         {!macToolbarHeading && connectionsHeading}
-        <label className="search-field sidebar-search">
-          <Search size={14} />
-          <input
-            value={hostSearch}
-            onChange={(event) => setHostSearch(event.target.value)}
-            placeholder="Find a connection"
-            aria-label="Filter connections by name, group, or tag"
-          />
-        </label>
+        <div className="sidebar-search-row">
+          <label className="search-field sidebar-search">
+            <Search size={14} />
+            <input
+              value={hostSearch}
+              onChange={(event) => setHostSearch(event.target.value)}
+              placeholder="Find a connection"
+              aria-label="Filter connections by name, group, or tag"
+            />
+          </label>
+          <button
+            className="sidebar-add"
+            type="button"
+            title="Add connection"
+            aria-label="Add connection"
+            onClick={() => setDialogConnection("new")}
+          >
+            <Plus size={16} />
+          </button>
+        </div>
         <SidebarSections
           layout={panelLayout}
           hosts={
@@ -3053,16 +3064,6 @@ export function App() {
             )
           }
         />
-        <div className="sidebar-footer">
-          <button
-            className="sidebar-primary"
-            type="button"
-            onClick={() => setDialogConnection("new")}
-          >
-            <Plus size={16} />
-            <span className="sidebar-action-label">Add connection</span>
-          </button>
-        </div>
         <ResizeDivider
           label="Resize Connections panel"
           value={railWidth}
@@ -3612,8 +3613,8 @@ export function App() {
                     ? "Choose a saved connection from the sidebar, or open a local terminal from New terminal in the header."
                     : "Choose a saved connection from the sidebar to open it."
                   : offeredShells.length
-                    ? "Use Add connection in the sidebar to save an SSH destination, or open a local terminal from New terminal in the header."
-                    : "Use Add connection in the sidebar to save an SSH destination."}
+                    ? "Use Add connection (+) in the sidebar to save an SSH destination, or open a local terminal from New terminal in the header."
+                    : "Use Add connection (+) in the sidebar to save an SSH destination."}
               </p>
             )}
             {!connections.length && (

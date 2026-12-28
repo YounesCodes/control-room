@@ -286,7 +286,7 @@ describe("Local Terminal Mode desktop", () => {
     await expect($(".new-terminal-menu")).toBeDisplayed();
     await $(".new-terminal-menu").$(`aria/Local terminals: ${localShellLabel}`).click();
     await browser.waitUntil(async () => (await runtime()).sessionIds.length === 2);
-    await $("button=Add connection").click();
+    await $(".sidebar-add").click();
     await expect($(".connection-dialog[role=dialog]")).toBeDisplayed();
     await browser.keys("Escape");
     await browser.waitUntil(
