@@ -148,8 +148,8 @@ describe("WorkspaceTabScroller reordering", () => {
 
     pointer(third, "pointerdown", 360);
     pointer(third, "pointermove", 3000);
-    expect(container.querySelector<HTMLElement>(".session-tab-dragged")!.style.transform).toBe(
-      "translate3d(175px, 0, 0)",
+    expect(container.querySelector<HTMLElement>(".session-tab-dragged")!.style.transform).toMatch(
+      /^translate3d\(175px, 0(px)?, 0(px)?\)$/,
     );
     pointer(third, "pointerup", 3000);
     expect(onReorder).toHaveBeenLastCalledWith("id-3", 3);
@@ -157,8 +157,8 @@ describe("WorkspaceTabScroller reordering", () => {
 
     pointer(third, "pointerdown", 360);
     pointer(third, "pointermove", -300);
-    expect(container.querySelector<HTMLElement>(".session-tab-dragged")!.style.transform).toBe(
-      "translate3d(-350px, 0, 0)",
+    expect(container.querySelector<HTMLElement>(".session-tab-dragged")!.style.transform).toMatch(
+      /^translate3d\(-350px, 0(px)?, 0(px)?\)$/,
     );
     pointer(third, "pointerup", -300);
     expect(onReorder).toHaveBeenLastCalledWith("id-3", 0);
