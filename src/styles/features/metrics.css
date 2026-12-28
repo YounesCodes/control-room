@@ -102,36 +102,16 @@
   transition: transform var(--motion-slow) var(--ease);
 }
 
-.host-metric-direction {
-  color: var(--text-faint);
-  font-size: 11px;
-  font-weight: 500;
-}
-
-.host-metric-direction:not(:first-child) {
-  margin-left: 5px;
-}
-
 .host-metric[data-metric="diskIo"] {
   grid-template-columns: auto;
 }
 
+/* Reads as two readings. The columns fit "1023 KB/s", so nothing moves as values change. */
+.host-metric[data-metric="diskIo"] .host-metric-label,
 .host-metric[data-metric="diskIo"] .host-metric-value {
-  display: inline-grid;
-  grid-template-columns: max-content 9ch max-content 9ch;
-  column-gap: 6px;
-  align-items: baseline;
-}
-
-.host-metric[data-metric="diskIo"] .host-metric-direction:not(:first-child) {
-  margin-left: 8px;
-}
-
-.host-metric[data-metric="diskIo"] .animated-number {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-align: left;
+  display: grid;
+  grid-template-columns: repeat(2, 68px);
+  column-gap: 14px;
 }
 
 .host-metric[data-metric="uptime"] {

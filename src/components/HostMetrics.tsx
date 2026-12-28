@@ -76,23 +76,17 @@ function MetricValue({
 }) {
   const number = headerMetricNumber(metric, sample);
   const shared = { animate, accessible: !compact, dragRegion: compact, fallback };
-  if (metric === "diskIo" && number !== null)
+  if (metric === "diskIo" && compact)
     return (
       <>
-        <span className="host-metric-direction" data-tauri-drag-region={compact || undefined}>
-          {compact ? "R" : "Read"}
-        </span>{" "}
         <AnimatedNumber
           {...shared}
-          value={sample?.diskReadBytesPerSecond}
+          value={number === null ? null : sample?.diskReadBytesPerSecond}
           format={formatByteRate}
         />{" "}
-        <span className="host-metric-direction" data-tauri-drag-region={compact || undefined}>
-          {compact ? "W" : "Write"}
-        </span>{" "}
         <AnimatedNumber
           {...shared}
-          value={sample?.diskWriteBytesPerSecond}
+          value={number === null ? null : sample?.diskWriteBytesPerSecond}
           format={formatByteRate}
         />
       </>
@@ -225,7 +219,14 @@ function MetricCell({
         />
       )}
       <span className="host-metric-label" aria-hidden="true" data-tauri-drag-region>
-        {HEADER_METRIC_LABELS[metric]}
+        {metric === "diskIo" ? (
+          <>
+            <span data-tauri-drag-region>Disk read</span>{" "}
+            <span data-tauri-drag-region>Disk write</span>
+          </>
+        ) : (
+          HEADER_METRIC_LABELS[metric]
+        )}
       </span>
       <strong className="host-metric-reading" aria-hidden="true" data-tauri-drag-region>
         <span className="host-metric-value" aria-hidden="true" data-tauri-drag-region>

@@ -120,7 +120,7 @@ it("smooths host percentages and rates while keeping evidence exact and resettin
   expect(reading.history).toHaveLength(2);
   tick(duration / 2);
   expect(visual("cpu").textContent).toBe("90%");
-  expect(visual("diskIo").textContent).toBe("R 4.0 KB/s W 2.0 KB/s");
+  expect(visual("diskIo").textContent).toBe("4.0 KB/s 2.0 KB/s");
   expect(document.querySelector(".host-metrics-uptime")!.textContent).toBe("Up 50s");
   expect(frames.size).toBe(0);
   expect(
@@ -131,7 +131,7 @@ it("smooths host percentages and rates while keeping evidence exact and resettin
   view.rerender(pane());
   expect(visual("cpu").textContent).toBe("70%");
   expect(visual("gpu").textContent).toBe("—");
-  expect(visual("diskIo").textContent).toBe("—");
+  expect(visual("diskIo").textContent).toBe("— —");
   expect(frames.size).toBe(0);
   reading.error = null;
   reading.sample = sample(25);
@@ -171,7 +171,7 @@ it("anchors rate labels, neighboring values, and leading digits across animated 
   panel.getAnimations({ subtree: true }).forEach((animation) => animation.finish());
   const rates = panel.querySelector('[data-metric="diskIo"] .host-metric-figure')!;
   const fixed = [
-    cell.querySelectorAll(".host-metric-direction")[1],
+    cell.querySelectorAll(".host-metric-label > span")[1],
     cell.querySelectorAll(".animated-number")[1],
     rates.querySelectorAll(".host-metric-direction")[1],
     rates.querySelectorAll(".animated-number")[1],
@@ -204,6 +204,8 @@ it("anchors rate labels, neighboring values, and leading digits across animated 
       const pending = [...frames.values()];
       frames.clear();
       pending.forEach((callback) => callback(now));
+      for (const value of cell.querySelectorAll<HTMLElement>(".animated-number"))
+        expect(value.scrollWidth).toBeLessThanOrEqual(68);
       positions().forEach((position, index) =>
         index === before.length - 1
           ? expect(Math.abs(position - before[index])).toBeLessThan(1)
