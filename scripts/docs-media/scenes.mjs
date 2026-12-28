@@ -66,7 +66,7 @@ export const videos = {
       stage.card("server-plus", "Add a host", "Name, address, user.");
       await stage.click(textbox(stage, "Display name"), 0.15);
       await stage.type("worker-01");
-      await stage.click(textbox(stage, "SSH destination"), 0.15);
+      await stage.click(stage.page.getByRole("combobox", { name: "SSH destination" }), 0.15);
       await stage.type("worker-01.example.com", 0.035);
       await stage.click(textbox(stage, "Username"), 0.15);
       await stage.type("deploy");
