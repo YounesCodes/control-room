@@ -15,3 +15,11 @@ export async function reattachTauriService(
   Object.defineProperty(service, "installCommandOverrides", { value: () => {} });
   await service.before(capabilities, [], browser);
 }
+
+/**
+ * Keep the session in the app's only window. The service otherwise asks the app for its
+ * active window before every lookup, and a lost reply stalls the test for 30 seconds.
+ */
+export async function stayInWindow(browser: WebdriverIO.Browser) {
+  await browser.switchToWindow(await browser.getWindowHandle());
+}

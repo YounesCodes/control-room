@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 import type { TauriCapabilities } from "@wdio/tauri-service";
 import { recordDrivers, stopOwnedDrivers } from "./e2e/driver-processes";
 import { application, driverProvider, isMac, isWindows } from "./e2e/platform";
-import { reattachTauriService } from "./e2e/reattach-tauri-service";
+import { reattachTauriService, stayInWindow } from "./e2e/reattach-tauri-service";
 import { stopOwnedMacApplications } from "./e2e/macos-processes";
 import { waitForRecordedApplications } from "./e2e/app-processes";
 import { sanitize } from "./scripts/sanitize-e2e-results.mjs";
@@ -120,10 +120,14 @@ export const config: WebdriverIO.Config = {
   },
   onWorkerStart: () => recordDrivers(dataDirectory, process.pid),
   onWorkerEnd: (_cid, exitCode, specs) => retryTracker.recordWorkerEnd(exitCode, specs),
-  before: () => recordDrivers(dataDirectory, Number(process.env.CONTROL_ROOM_E2E_RUNNER_PID)),
+  before: async (_capabilities, _specs, browser) => {
+    recordDrivers(dataDirectory, Number(process.env.CONTROL_ROOM_E2E_RUNNER_PID));
+    await stayInWindow(browser);
+  },
   onReload: async () => {
     const { browser } = await import("@wdio/globals");
     await reattachTauriService({ driverProvider }, tauriCapabilities, browser);
+    await stayInWindow(browser);
   },
   afterSession: async () => {
     if (!isMac) await waitForRecordedApplications(dataDirectory);
