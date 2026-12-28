@@ -7,18 +7,6 @@
     padding-bottom: 6px;
   }
 
-  .sidebar-footer {
-    grid-template-columns: minmax(0, 1fr) 16px max-content minmax(0, 1fr);
-    gap: 7px;
-  }
-
-  .sidebar-footer .sidebar-primary {
-    height: 34px;
-    min-height: 34px;
-    padding-inline: 7px;
-    font-size: 11px;
-  }
-
   .host-row {
     min-height: 41px;
   }
@@ -360,16 +348,19 @@ body:has(.resize-divider[aria-orientation="horizontal"].dragging) {
 .app-shell[data-compact]:not(.terminal-focus-mode) .sidebar.navigation-open {
   position: fixed;
   z-index: 60;
-  inset: 42px auto 0 0;
+  inset: var(--titlebar-height) auto var(--canvas-gap) var(--canvas-gap);
   display: flex;
   width: min(300px, calc(100vw - 56px));
+  border: 1px solid var(--border-overlay);
+  border-radius: var(--radius-lg);
+  background: var(--sidebar-bg);
   box-shadow: var(--shadow-popover);
 }
 
 .app-shell[data-compact] .navigation-backdrop {
   position: fixed;
   z-index: 50;
-  inset: 42px 0 0;
+  inset: var(--titlebar-height) 0 0;
   display: block;
   background: rgb(0 0 0 / 55%);
 }

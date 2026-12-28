@@ -104,8 +104,8 @@ it.each([1440, 520])("keeps metrics still across update states at %ipx", async (
     const button = container.querySelector(".update-indicator-button")!.getBoundingClientRect();
     expect(button.right).toBeLessThanOrEqual(width);
     expect(button.left).toBeGreaterThanOrEqual(0);
-    expect(button.width).toBe(38);
-    expect(button.height).toBe(38);
+    expect(button.width).toBe(34);
+    expect(button.height).toBe(34);
     expect(!!container.querySelector(".update-indicator-progress")).toBe(
       state.status === "downloading",
     );

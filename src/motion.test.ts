@@ -70,15 +70,15 @@ describe("motion guardrails", () => {
     );
   });
 
-  it("fades the active tab underline instead of snapping it", () => {
-    expect(rule(".session-tab-wrap")).toContain("border-bottom-color var(--motion-fast)");
+  it("fades the active tab shape instead of snapping it", () => {
+    expect(rule(".session-tab-group::before")).toContain("background-color var(--motion-fast)");
   });
 
   it("drags the trailing tab dot across and slides the tab tools into place", () => {
     expect(rule(".session-tab-main")).toContain("transition: padding var(--motion-med)");
-    expect(stylesSource).toContain("transform: translateX(6px)");
+    expect(stylesSource).toContain("transform: translate(6px, -50%)");
     expect(stylesSource).toMatch(
-      /\.session-tab-wrap:hover \.session-tab-close,[\s\S]{0,800}?\.session-tab-group:hover \.session-tab-close,[\s\S]{0,400}?transform: translateX\(0\);/,
+      /\.session-tab-wrap:hover \.session-tab-close,[\s\S]{0,800}?\.session-tab-group:hover \.session-tab-close,[\s\S]{0,400}?transform: translate\(0, -50%\);/,
     );
     expect(rule(".session-tab-group-main")).toContain("transition: padding var(--motion-med)");
   });
@@ -138,9 +138,7 @@ describe("motion guardrails", () => {
     expect(rule('.connection-group-heading[aria-expanded="false"] > svg')).toContain(
       "transform: rotate(-90deg)",
     );
-    expect(rule(".connection-group-heading > svg")).toContain(
-      "transition: transform var(--motion-med)",
-    );
+    expect(rule(".connection-group-heading > svg")).toContain("transform var(--motion-med)");
     expect(appSource).toContain("<ChevronDown size={13} />");
     expect(appSource).not.toMatch(/collapsed \? <Chevron/);
   });

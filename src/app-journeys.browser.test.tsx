@@ -752,7 +752,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
       await expect.element(control).toBeVisible();
       const bounds = control.element().getBoundingClientRect();
       expect(bounds.top).toBeGreaterThanOrEqual(0);
-      expect(bounds.bottom).toBeLessThanOrEqual(42);
+      expect(bounds.bottom).toBeLessThanOrEqual(46);
       expect(bounds.right).toBeLessThanOrEqual(width);
       expect(
         document
@@ -1262,7 +1262,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
       const header = element.querySelector<HTMLElement>(".sidebar-top-heading")!;
       const label = header.querySelector<HTMLElement>("span")!;
       expect(header.getBoundingClientRect().top).toBeCloseTo(0, 2);
-      expect(header.getBoundingClientRect().height).toBe(platform === "macos" ? 41 : 42);
+      expect(header.getBoundingClientRect().height).toBe(46);
       expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
       if (platform === "macos") {
         const bar = element.querySelector<HTMLElement>(".app-bar")!;
@@ -1282,18 +1282,18 @@ describe("complete app journeys with typed IPC fixtures", () => {
         const divider = page.getByRole("separator", { name: "Resize Connections panel" });
         await userEvent.click(divider);
         await userEvent.keyboard("{End}");
-        await expect.poll(() => sidebar.clientWidth).toBe(479);
+        await expect.poll(() => sidebar.clientWidth).toBe(480);
         expect(label.getBoundingClientRect().left).toBeGreaterThanOrEqual(104);
         expect(bar.getBoundingClientRect().left).toBeCloseTo(0, 2);
         await expect.element(divider).toHaveFocus();
         await userEvent.keyboard("{Home}");
-        await expect.poll(() => sidebar.clientWidth).toBe(199);
+        await expect.poll(() => sidebar.clientWidth).toBe(200);
         await page.viewport(1440, 900);
         await expect.poll(() => bar.clientWidth).toBe(1440);
         await page.getByRole("button", { name: "Open Settings", exact: true }).click();
         await page.getByRole("button", { name: "Reset panel sizes", exact: true }).click();
         await page.getByRole("button", { name: "Close Settings", exact: true }).click();
-        await expect.poll(() => sidebar.clientWidth).toBe(243);
+        await expect.poll(() => sidebar.clientWidth).toBe(244);
         await page.viewport(960, 640);
         await expect.poll(() => bar.clientWidth).toBe(960);
       }
@@ -1323,7 +1323,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
       await page.getByRole("button", { name: "Open Settings", exact: true }).click();
       const bar = element.querySelector<HTMLElement>(".app-bar")!;
       await expect.poll(() => bar.getBoundingClientRect().top).toBeCloseTo(0, 2);
-      expect(bar.getBoundingClientRect().height).toBeCloseTo(42, 2);
+      expect(bar.getBoundingClientRect().height).toBeCloseTo(46, 2);
       await expect
         .poll(() => getComputedStyle(bar).paddingLeft)
         .toBe(platform === "macos" ? "104px" : "0px");
@@ -1784,7 +1784,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
       await expect.poll(() => position()[0]).toBe(width - 178);
       const normalBounds = position();
       expect(normalBounds[0]).toBe(width - 178);
-      expect(normalBounds[1]).toBe(0);
+      expect(normalBounds[1]).toBe(6);
       await expect.element(button).toHaveAttribute("aria-pressed", "false");
       await page.screenshot({ path: `../test-results/focus-toggle-normal-${width}.png` });
       await button.click();
@@ -1799,15 +1799,15 @@ describe("complete app journeys with typed IPC fixtures", () => {
         .getByRole("button", { name: "Close window" })
         .element()
         .getBoundingClientRect();
-      expect(closeBounds.y).toBe(normalBounds[1]);
-      expect(closeBounds.height).toBe(normalBounds[3]);
+      expect(closeBounds.y).toBe(0);
+      expect(closeBounds.height).toBe(46);
       expect(closeBounds.right).toBe(width);
       const actions = element.querySelector(".app-window-actions")!;
       const strip = element.querySelector<HTMLElement>(".session-tabs")!;
       await expect
         .poll(() => element.querySelector(".session-tab-actions")!.getBoundingClientRect().right)
         .toBeLessThanOrEqual(actions.getBoundingClientRect().left);
-      expect(strip.offsetHeight).toBe(42);
+      expect(strip.offsetHeight).toBe(46);
       await page.screenshot({ path: `../test-results/focus-toggle-focus-${width}.png` });
       await openSplit();
       await page
@@ -2047,7 +2047,6 @@ describe("complete app journeys with typed IPC fixtures", () => {
       expect(cells.filter((cell) => cell.querySelector("svg"))).toHaveLength(0);
       const shown = cells.filter((cell) => !cell.hasAttribute("data-overflow"));
       for (const [index, cell] of shown.slice(0, -1).entries()) {
-        expect(parseFloat(getComputedStyle(cell).borderRightWidth)).toBe(1);
         const gap =
           shown[index + 1].getBoundingClientRect().left - cell.getBoundingClientRect().right;
         expect(gap).toBeGreaterThanOrEqual(8);
@@ -2155,7 +2154,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
         if (view === "Terminal")
           await expect
             .poll(() => element.querySelector(".app-focus-toggle")!.getBoundingClientRect().width)
-            .toBe(40);
+            .toBe(34);
         const buttons = [
           ".update-indicator-button",
           '[aria-label="Open Settings"]',

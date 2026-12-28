@@ -2959,17 +2959,15 @@ export function App() {
         className={`${activeRemoteWorkspace ? "sidebar workspace-open" : "sidebar"}${navigationOpen ? " navigation-open" : ""}`}
       >
         {!macToolbarHeading && connectionsHeading}
-        <div className="sidebar-filter-row">
-          <label className="search-field sidebar-search">
-            <Search size={14} />
-            <input
-              value={hostSearch}
-              onChange={(event) => setHostSearch(event.target.value)}
-              placeholder="Find a connection"
-              aria-label="Filter connections by name, group, or tag"
-            />
-          </label>
-        </div>
+        <label className="search-field sidebar-search">
+          <Search size={14} />
+          <input
+            value={hostSearch}
+            onChange={(event) => setHostSearch(event.target.value)}
+            placeholder="Find a connection"
+            aria-label="Filter connections by name, group, or tag"
+          />
+        </label>
         <SidebarSections
           layout={panelLayout}
           hosts={

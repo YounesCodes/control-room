@@ -168,7 +168,7 @@ function TabOverflowFixture({
   const label = (index: number) =>
     longNames ? `Terminal ${index + 1} ${"production".repeat(12)}` : `Terminal ${index + 1}`;
   return (
-    <div style={{ width: narrow ? 340 : 800 }}>
+    <div style={{ width: narrow ? 340 : 840 }}>
       <nav className="session-tabs" aria-label="Open Workspaces">
         <WorkspaceTabScroller
           activeTabId={`tab-${active}`}

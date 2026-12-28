@@ -143,7 +143,7 @@
 .crash-shell {
   display: grid;
   height: 100%;
-  grid-template-rows: 42px minmax(0, 1fr);
+  grid-template-rows: var(--titlebar-height) minmax(0, 1fr);
   background: var(--app-bg);
 }
 

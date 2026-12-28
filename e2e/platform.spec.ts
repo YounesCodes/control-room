@@ -143,7 +143,7 @@ describe("Native client platform", () => {
           if (
             bounds.left !== 0 ||
             bounds.top !== 0 ||
-            bounds.height !== 42 ||
+            bounds.height !== 46 ||
             bounds.right !== window.innerWidth ||
             getComputedStyle(bar).paddingLeft !== "104px"
           ) {

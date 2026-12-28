@@ -44,6 +44,13 @@ Bound dense lists and detail pages so wide windows do not stretch their
 contents across the screen. Do not repeat a connection's identity in a second
 header or status rail.
 
+The titlebar and the rail share the canvas without lines between them, and the
+working area is one rounded panel set into it with a small margin. Toolbars get
+room to breathe: buttons and tabs are rounded shapes with space around them,
+never strips of boxes divided by rules. The hit area of a tab may be larger than
+the shape it draws. Focus Mode drops the panel's margin and corners, so the
+terminal gets every pixel.
+
 Floating windows have rounded corners and one even border. Snapped and tiled
 windows are square, and a window that fills the screen has no border at all.
 Let the system draw the frame where it can, as on macOS and Windows 11, and draw

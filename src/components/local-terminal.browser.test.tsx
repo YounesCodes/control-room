@@ -319,7 +319,10 @@ describe("Local Terminal Mode in the real App", () => {
       const toggleBounds = focusToggle.getBoundingClientRect();
       expect(
         document
-          .elementFromPoint(toggleBounds.left + toggleBounds.width / 2, bounds.top + 3)
+          .elementFromPoint(
+            toggleBounds.left + toggleBounds.width / 2,
+            toggleBounds.top + toggleBounds.height / 2,
+          )
           ?.closest("button"),
       ).toBe(focusToggle);
       const newTerminal = container!
@@ -328,13 +331,14 @@ describe("Local Terminal Mode in the real App", () => {
       const find = container!
         .querySelector('[aria-label="Find in terminal"]')!
         .getBoundingClientRect();
-      expect(find.left - newTerminal.right).toBeLessThanOrEqual(1);
-      expect(newTerminal.top).toBe(strip.top);
-      expect(find.top).toBe(strip.top);
+      expect(find.left - newTerminal.right).toBeLessThanOrEqual(12);
+      const middle = (box: DOMRect) => box.top + box.height / 2;
+      expect(middle(find)).toBeCloseTo(middle(newTerminal), 0);
+      expect(newTerminal.top).toBeGreaterThan(strip.top);
       const allTerminals = container!
         .querySelector('[aria-label="All terminals"]')!
         .getBoundingClientRect();
-      expect(allTerminals.top).toBe(strip.top);
+      expect(middle(allTerminals)).toBeCloseTo(middle(newTerminal), 0);
       const firstTab = container!.querySelector(
         ".session-tab-content > .session-tab-wrap, .session-tab-content > .session-tab-group",
       ) as HTMLElement | null;
@@ -383,8 +387,10 @@ describe("Local Terminal Mode in the real App", () => {
     expect(stripAfter.top).toBe(stripBefore.top);
     expect(stripAfter.height).toBe(stripBefore.height);
     const popoverElement = dialog.element();
+    for (const animation of popoverElement.getAnimations()) animation.finish();
+    const button = page.getByRole("button", { name: "Scratchpad" }).element();
     const popover = popoverElement.getBoundingClientRect();
-    expect(popover.top).toBeGreaterThanOrEqual(stripAfter.bottom);
+    expect(popover.top).toBeCloseTo(button.getBoundingClientRect().bottom + 6, 0);
     expect(window.innerWidth - popover.right).toBeGreaterThanOrEqual(4);
     expect(popover.width).toBeLessThanOrEqual(370);
     await expect.element(page.getByRole("textbox", { name: "Terminal note" })).toHaveFocus();
@@ -480,7 +486,7 @@ describe("Local Terminal Mode in the real App", () => {
     const paneTab = container!.querySelector<HTMLElement>(
       ".session-pane-tabs .session-tab-wrap.active",
     )!;
-    expect(getComputedStyle(paneTab).borderBottomColor).toBe("rgba(0, 0, 0, 0)");
+    expect(getComputedStyle(paneTab).borderBottomWidth).toBe("0px");
     await page.screenshot({ path: "../../test-results/terminal-edge-frame.png" });
   });
   it("resizes each row of a two-by-two grid on its own", async () => {
