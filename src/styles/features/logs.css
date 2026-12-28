@@ -74,7 +74,6 @@
 .log-source-popup {
   position: fixed;
   z-index: 50;
-  overflow: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--border-overlay);
   border-radius: var(--radius-lg);

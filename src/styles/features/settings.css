@@ -313,11 +313,10 @@
   position: relative;
   min-height: 0;
   flex: 1;
-  overflow-y: auto;
+  overflow-y: scroll;
   --scroll-inset: var(--radius-xl);
 
   padding: 24px calc(var(--settings-gutter) - var(--scrollbar-size)) 32px var(--settings-gutter);
-  scrollbar-gutter: stable;
 }
 
 .settings-view {

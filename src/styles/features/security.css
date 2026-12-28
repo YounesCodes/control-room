@@ -3,7 +3,7 @@
   width: min(760px, calc(100vw - 40px));
   flex-direction: column;
   overflow: hidden;
-  scrollbar-gutter: auto;
+  padding-left: 0;
 }
 
 .ssh-security {
@@ -13,9 +13,8 @@
   min-height: 0;
   flex-direction: column;
   gap: 12px;
-  overflow: auto;
+  overflow: auto scroll;
   padding: 16px calc(20px - var(--scrollbar-size)) 20px 20px;
-  scrollbar-gutter: stable;
 }
 
 .ssh-security-heading {

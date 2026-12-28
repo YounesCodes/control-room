@@ -389,22 +389,18 @@ code,
 }
 
 /* Menus and popovers keep a thin scrollbar inside their right padding, so both sides stay equal
-   whether or not the content scrolls. */
+   whether or not the content scrolls. The scrollbar always takes its space, because WebKit gives
+   scrollbar-gutter no width. Its thumb appears only when there is something to scroll. */
 
 .scroll-popover {
   --scroll-inset: var(--radius-lg);
+  overflow: hidden scroll;
   padding: var(--popover-padding, 6px);
+  padding-right: calc(var(--popover-padding, 6px) - var(--scrollbar-thin));
 }
 
 .scroll-popover::-webkit-scrollbar {
   width: var(--scrollbar-thin);
-}
-
-@supports (scrollbar-gutter: stable) {
-  .scroll-popover {
-    scrollbar-gutter: stable;
-    padding-right: calc(var(--popover-padding, 6px) - var(--scrollbar-thin));
-  }
 }
 
 ::-webkit-scrollbar-thumb {

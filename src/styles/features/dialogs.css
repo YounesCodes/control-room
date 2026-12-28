@@ -127,7 +127,6 @@
 .connection-icon-picker {
   position: fixed;
   z-index: 5;
-  overflow-y: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--border-overlay);
   border-radius: var(--radius-lg);
@@ -622,9 +621,9 @@
   color: var(--text);
   width: min(530px, calc(100vw - 40px));
   max-height: calc(100vh - 40px);
-  overflow: auto;
-  /* Both sides, so a tall dialog stays centered and its dividers stay even. */
-  scrollbar-gutter: stable both-edges;
+  overflow: auto scroll;
+  /* Matches the scrollbar, so content stays centered and dividers stay even. */
+  padding-left: var(--scrollbar-thin);
   border: 1px solid var(--border-overlay);
   border-radius: var(--radius-xl);
   background: var(--surface-overlay);

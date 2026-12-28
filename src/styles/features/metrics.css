@@ -192,7 +192,6 @@
   box-shadow: var(--shadow-popover);
   color: var(--text-strong);
   max-height: calc(100vh - 100px);
-  overflow-y: auto;
   animation: popover-in var(--motion-fast) var(--ease);
 }
 

@@ -222,7 +222,6 @@
   position: fixed;
   z-index: 1200;
   width: min(360px, calc(100vw - 24px));
-  overflow-y: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--border-overlay);
   border-radius: var(--radius-lg);
@@ -960,7 +959,6 @@
   width: 300px;
   max-height: 520px;
   flex-direction: column;
-  overflow-y: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--border-overlay);
   border-radius: var(--radius-lg);

@@ -76,7 +76,6 @@
   width: min(320px, calc(100vw - 40px));
   max-height: calc(100vh - 76px);
   flex-direction: column;
-  overflow-y: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);

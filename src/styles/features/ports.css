@@ -66,7 +66,6 @@
   left: 0;
   width: min(340px, calc(100cqw - 24px));
   max-height: min(calc(100cqh - 100px), calc(100dvh - 160px));
-  overflow-y: auto;
   border: 1px solid var(--border-overlay);
   border-radius: var(--radius-lg);
   background: var(--surface-overlay);
@@ -277,8 +276,7 @@
   flex: 1;
   min-height: 0;
   padding: 16px calc(18px - var(--scrollbar-size)) 16px 18px;
-  overflow: auto;
-  scrollbar-gutter: stable;
+  overflow: auto scroll;
 }
 
 .port-inspector-body .detail-section-heading {
