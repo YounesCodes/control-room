@@ -38,8 +38,8 @@ copy token tables or feature specifications here.
 ## Layout
 
 The app has a compact titlebar, a left connection rail, a Workspace tab strip,
-and a main content area. Keep the rail useful without letting it dominate the
-active work. The terminal is the main working surface, not a dashboard card.
+and a main content area. The rail has one fixed width in every window, so it
+stays useful without dominating the active work. The terminal is the main working surface, not a dashboard card.
 Bound dense lists and detail pages so wide windows do not stretch their
 contents across the screen. Do not repeat a connection's identity in a second
 header or status rail.

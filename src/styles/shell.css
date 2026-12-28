@@ -1,7 +1,7 @@
 .app-shell {
   position: relative;
   display: grid;
-  --connection-rail-width: 244px;
+  --connection-rail-width: 240px;
   --window-control-width: 46px;
   --focus-toggle-width: 0px;
   --window-actions-width: calc(var(--focus-toggle-width) + 3 * var(--window-control-width));

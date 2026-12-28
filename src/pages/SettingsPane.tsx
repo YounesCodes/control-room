@@ -66,7 +66,7 @@ const sections = {
     "Host metrics",
     "header cpu ram gpu disk io refresh polling interval monitoring",
   ],
-  layout: ["general", "Layout", "reset panel sizes width sidebar resize default"],
+  layout: ["general", "Layout", "reset panel sizes width resize default"],
   appearance: [
     "terminal",
     "Terminal appearance",
@@ -820,7 +820,7 @@ export function SettingsPane({
                   <div className="settings-row">
                     <div>
                       <strong>Panel sizes</strong>
-                      <small>Return the sidebar and every resized panel to its default size.</small>
+                      <small>Return every resized panel to its default size.</small>
                     </div>
                     <button
                       className="secondary-button"

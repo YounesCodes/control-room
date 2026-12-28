@@ -7,12 +7,7 @@ import {
   SidebarSections,
   usePanelWidth,
 } from "./components/ResizablePanels";
-import {
-  clampPanelSize,
-  PANEL_LIMITS,
-  restorePanelSizes,
-  type PanelSizes,
-} from "./lib/panel-layout";
+import { restorePanelSizes, type PanelSizes } from "./lib/panel-layout";
 import {
   type ComponentType,
   Fragment,
@@ -666,15 +661,6 @@ export function App() {
   const [navigationOpen, setNavigationOpen] = useState(false);
   const navigationButtonRef = useRef<HTMLButtonElement>(null);
   const sidebarRef = useRef<HTMLElement>(null);
-  const railMax = Math.max(
-    PANEL_LIMITS.connections.min,
-    Math.min(PANEL_LIMITS.connections.max, (shellSize.width || 840) - 360),
-  );
-  const railWidth = clampPanelSize(
-    panelSizes.connections ?? (shellSize.width > 0 && shellSize.width <= 1120 ? 216 : 244),
-    PANEL_LIMITS.connections.min,
-    railMax,
-  );
   const setPanelSize = useCallback((key: string, size: number | null) => {
     setPanelSizes((current) => {
       const next = { ...current };
@@ -2889,11 +2875,6 @@ export function App() {
         }
       }}
       className={terminalFocusMode ? "app-shell terminal-focus-mode" : "app-shell"}
-      style={
-        !terminalFocusMode && !compactShell
-          ? { gridTemplateColumns: `${railWidth}px minmax(0, 1fr)` }
-          : undefined
-      }
     >
       {environment?.desktopOs === "linux" && <WindowResizeHandles />}
       <header className="app-bar" data-tauri-drag-region {...behindSettings}>
@@ -3009,7 +2990,6 @@ export function App() {
           </button>
         </div>
         <SidebarSections
-          layout={panelLayout}
           hosts={
             <nav className="host-list" aria-label="Saved connections">
               {connectionSections.map((section) => {
@@ -3063,15 +3043,6 @@ export function App() {
               </div>
             )
           }
-        />
-        <ResizeDivider
-          label="Resize Connections panel"
-          value={railWidth}
-          min={PANEL_LIMITS.connections.min}
-          max={railMax}
-          className="connections-divider"
-          onChange={(next) => setPanelSize("connections", next)}
-          onReset={() => setPanelSize("connections", null)}
         />
       </aside>
 

@@ -1282,11 +1282,6 @@
               "name": "Open Settings"
             }
           ]
-        },
-        {
-          "kind": "sidebar",
-          "role": "separator",
-          "name": "Resize Connections panel"
         }
       ]
     },

@@ -163,8 +163,10 @@
 .sidebar-search-row {
   display: flex;
   flex: none;
-  gap: 4px;
-  margin: 2px 10px 10px;
+  align-items: center;
+  gap: 6px;
+  /* Equal space on both sides of the plus icon centers it beside the search. */
+  margin: 2px 6px 10px 10px;
 }
 
 .sidebar-search {
@@ -173,8 +175,8 @@
 }
 
 .sidebar-add {
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
 }
 
 .sidebar-search input {

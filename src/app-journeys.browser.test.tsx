@@ -368,14 +368,14 @@ describe("complete app journeys with typed IPC fixtures", () => {
       ...persisted,
       workspaces,
       activeWorkspaceId: "saved-remote",
-      panelSizes: { connections: 280 },
+      panelSizes: { connections: 280, "split:Services": 420 },
     };
     root.render(<App />);
     await expect.element(page.getByRole("button", { name: "Open Settings" })).toBeVisible();
     const picker = page.getByRole("button", { name: "All terminals", exact: true });
     await expect.element(picker).not.toBeInTheDocument();
     await expect.poll(() => persisted.workspaces).toEqual([]);
-    expect(persisted.panelSizes?.connections).toBe(280);
+    expect(persisted.panelSizes).toEqual({ "split:Services": 420 });
     expect(sequence).toBe(0);
 
     await page.getByRole("button", { name: "Open Settings" }).click();
@@ -805,8 +805,9 @@ describe("complete app journeys with typed IPC fixtures", () => {
 
   it("gives local terminals the full connection list and restores remote navigation", async () => {
     await mount();
-    const divider = page.getByRole("separator", { name: "Resize Hosts and Capabilities" });
-    await expect.element(divider).toBeVisible();
+    await expect
+      .element(page.getByRole("navigation", { name: "Workspace features" }))
+      .toBeVisible();
     const hosts = page.getByRole("navigation", { name: "Saved connections" });
     const remoteHeight = hosts.element().getBoundingClientRect().height;
 
@@ -817,14 +818,12 @@ describe("complete app journeys with typed IPC fixtures", () => {
     await expect
       .element(page.getByRole("navigation", { name: "Workspace features" }))
       .not.toBeInTheDocument();
-    await expect.element(divider).not.toBeInTheDocument();
     expect(hosts.element().getBoundingClientRect().height).toBeGreaterThan(remoteHeight);
 
     await hosts
       .getByRole("button", { name: /Fixture Alpha/ })
       .first()
       .click();
-    await expect.element(divider).toBeVisible();
     await expect
       .element(page.getByRole("navigation", { name: "Workspace features" }))
       .toBeVisible();
@@ -1253,7 +1252,6 @@ describe("complete app journeys with typed IPC fixtures", () => {
         sshAgentAvailable: false,
         platformSupported: true,
       }));
-      persisted.panelSizes = { connections: 200 };
       await mount();
       await navigate("History");
       const shell = element.querySelector<HTMLElement>(".app-shell")!;
@@ -1278,21 +1276,10 @@ describe("complete app journeys with typed IPC fixtures", () => {
         expect(
           element.querySelector<HTMLElement>(".app-window-actions")!.getBoundingClientRect().width,
         ).toBe(40);
-        const divider = page.getByRole("separator", { name: "Resize Connections panel" });
-        await userEvent.click(divider);
-        await userEvent.keyboard("{End}");
-        await expect.poll(() => sidebar.clientWidth).toBe(480);
-        expect(label.getBoundingClientRect().left).toBeGreaterThanOrEqual(104);
-        expect(bar.getBoundingClientRect().left).toBeCloseTo(0, 2);
-        await expect.element(divider).toHaveFocus();
-        await userEvent.keyboard("{Home}");
-        await expect.poll(() => sidebar.clientWidth).toBe(200);
+        expect(sidebar.clientWidth).toBe(240);
         await page.viewport(1440, 900);
         await expect.poll(() => bar.clientWidth).toBe(1440);
-        await page.getByRole("button", { name: "Open Settings", exact: true }).click();
-        await page.getByRole("button", { name: "Reset panel sizes", exact: true }).click();
-        await page.getByRole("button", { name: "Close Settings", exact: true }).click();
-        await expect.poll(() => sidebar.clientWidth).toBe(244);
+        expect(sidebar.clientWidth).toBe(240);
         await page.viewport(960, 640);
         await expect.poll(() => bar.clientWidth).toBe(960);
       }
