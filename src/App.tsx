@@ -29,7 +29,6 @@ import {
   useSyncExternalStore,
 } from "react";
 import {
-  RotateCcw,
   RotateCw,
   SquareSplitHorizontal,
   SquareSplitVertical,
@@ -43,9 +42,7 @@ import {
   Copy,
   FileClock,
   FolderOpen,
-  FolderCog,
   History,
-  BookOpen,
   Maximize2,
   MoreHorizontal,
   Minimize2,
@@ -84,7 +81,6 @@ import { ConnectionDialog } from "./components/ConnectionDialog";
 import { RemoteShellDialog } from "./components/RemoteShellDialog";
 import { KeySignInDialog, KeySignInState } from "./components/KeySignIn";
 import { SshSecurityDialog } from "./components/SshSecurityDialog";
-import { ConnectionGroupsDialog } from "./components/ConnectionGroupsDialog";
 import { ErrorState, LoadingState } from "./components/PanelState";
 import { PromptDialog } from "./components/PromptDialog";
 import { ConnectionIcon } from "./components/ConnectionIcon";
@@ -636,12 +632,8 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsDirty, setSettingsDirty] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [openingDocumentation, setOpeningDocumentation] = useState(false);
-  const openingDocumentationRef = useRef(false);
-  const [documentationError, setDocumentationError] = useState<string | null>(null);
   const [hostSearch, setHostSearch] = useState("");
   const [ungroupedCollapsed, setUngroupedCollapsed] = useState(false);
-  const [connectionGroupsOpen, setConnectionGroupsOpen] = useState(false);
   const [hostCapabilities, setHostCapabilities] = useState<Record<string, HostCapabilities>>({});
   const [contextMenu, setContextMenu] = useState<OpenContextMenu | null>(null);
   const [contextMenuOpen, setContextMenuOpen] = useState(false);
@@ -1019,14 +1011,14 @@ export function App() {
   });
 
   useEffect(() => {
-    if (!activeWorkspaceId || activeWorkspace?.view !== "terminal" || settingsOpen) return;
+    if (!activeWorkspaceId || activeWorkspace?.view !== "terminal") return;
     setTerminalActivity((current) => {
       if (!current[activeWorkspaceId]) return current;
       const next = { ...current };
       delete next[activeWorkspaceId];
       return next;
     });
-  }, [activeWorkspaceId, activeWorkspace?.view, settingsOpen]);
+  }, [activeWorkspaceId, activeWorkspace?.view]);
 
   useEffect(() => {
     const group = terminalGroupForWorkspace(terminalGroups, activeWorkspaceId);
@@ -1682,7 +1674,7 @@ export function App() {
     },
   ];
   const canSplitTerminal = splitTargetGroups.some((group) => group.options.length > 0);
-  const splitAvailable = terminalFocusMode && !settingsOpen && activeWorkspace?.view === "terminal";
+  const splitAvailable = terminalFocusMode && activeWorkspace?.view === "terminal";
   const splitting = splitAvailable && newTerminalMode === "split";
   const openPendingSplit = useEffectEvent(() => {
     setPendingSplit(false);
@@ -2073,7 +2065,7 @@ export function App() {
       status,
       attention: workspaceNeedsAttention(workspace),
       kind: isLocalWorkspace(workspace) ? "local" : "remote",
-      active: workspace.id === activeWorkspaceId && !settingsOpen,
+      active: workspace.id === activeWorkspaceId,
       onSelect: () => selectWorkspaceTab(workspace),
       onClose: () => void closeWorkspace(workspace.id),
     };
@@ -2414,7 +2406,7 @@ export function App() {
   }
 
   function renderContainerTerminalLeaf(workspace: ContainerWorkspace) {
-    const active = workspace.id === activeWorkspaceId && !settingsOpen;
+    const active = workspace.id === activeWorkspaceId;
     const label = duplicateLabel(workspace);
     return (
       <li
@@ -2489,9 +2481,7 @@ export function App() {
       <div
         className={[
           "host-row",
-          activeRemoteWorkspace?.connectionId === connection.id &&
-          !activeRemoteWorkspace.container &&
-          !settingsOpen
+          activeRemoteWorkspace?.connectionId === connection.id && !activeRemoteWorkspace.container
             ? "active"
             : "",
           menuOpen ? "menu-open" : "",
@@ -2620,10 +2610,7 @@ export function App() {
     const hostContext = workspaceHostContext(workspace);
     return (
       <div
-        className={[
-          "session-tab-wrap",
-          workspace.id === activeWorkspaceId && !settingsOpen ? "active" : "",
-        ]
+        className={["session-tab-wrap", workspace.id === activeWorkspaceId ? "active" : ""]
           .filter(Boolean)
           .join(" ")}
         data-session-state={workspace.state}
@@ -2640,7 +2627,7 @@ export function App() {
               ? `${activityLabel(workspace)} on ${hostContext}`
               : `${activityLabel(workspace)} · ${isLocalWorkspace(workspace) ? "Local terminal" : "SSH"}`
           }
-          aria-current={workspace.id === activeWorkspaceId && !settingsOpen ? "page" : undefined}
+          aria-current={workspace.id === activeWorkspaceId ? "page" : undefined}
           aria-describedby={`workspace-session-${workspace.id}`}
           onClick={() => selectWorkspaceTab(workspace)}
         >
@@ -2686,39 +2673,6 @@ export function App() {
           <X size={14} />
         </button>
       </div>
-    );
-  }
-
-  async function openDocumentation() {
-    if (openingDocumentationRef.current) return;
-    openingDocumentationRef.current = true;
-    setOpeningDocumentation(true);
-    setDocumentationError(null);
-    try {
-      await api.openDocumentation();
-    } catch (error) {
-      setDocumentationError(`Could not open documentation: ${errorMessage(error)}`);
-    } finally {
-      openingDocumentationRef.current = false;
-      setOpeningDocumentation(false);
-    }
-  }
-
-  function renderDocumentationButton(className: string) {
-    return (
-      <button
-        className={className}
-        type="button"
-        onClick={() => void openDocumentation()}
-        disabled={openingDocumentation}
-        aria-label="Open documentation"
-        aria-busy={openingDocumentation}
-        title={
-          openingDocumentation ? "Opening documentation…" : "Documentation (opens in your browser)"
-        }
-      >
-        <BookOpen size={18} />
-      </button>
     );
   }
 
@@ -2871,7 +2825,7 @@ export function App() {
             const member = workspaces.find((item) => item.id === id);
             return !!member && workspaceNeedsAttention(member);
           }),
-          active: activeTerminalGroup?.id === group.id && !settingsOpen,
+          active: activeTerminalGroup?.id === group.id,
           onSelect: () => selectTerminalGroup(group),
         },
       ];
@@ -2880,22 +2834,15 @@ export function App() {
   });
 
   const headerMetrics = displayedHeaderMetrics(settingsContract?.current.hostMetrics);
-  const focusToggleAvailable = !settingsOpen && activeWorkspace?.view === "terminal";
+  const focusToggleAvailable = activeWorkspace?.view === "terminal";
   // macOS draws its native window controls over this toolbar row.
   const macToolbarHeading = clientPlatform === "macos" && !compactShell;
+  // The app stays on screen behind Settings, out of reach of the keyboard and screen readers.
+  const behindSettings = settingsOpen ? { inert: true, "aria-hidden": true } : {};
   const connectionsHeading = (
     <div className="sidebar-heading sidebar-top-heading" data-tauri-drag-region>
       <span data-tauri-drag-region>Connections</span>
       <span data-tauri-drag-region>{connections.length}</span>
-      <button
-        type="button"
-        className="icon-button layout-reset"
-        aria-label="Reset layout"
-        title="Reset all panel sizes"
-        onClick={() => setPanelSizes({})}
-      >
-        <RotateCcw size={16} />
-      </button>
     </div>
   );
 
@@ -2905,29 +2852,24 @@ export function App() {
       data-platform={clientPlatform}
       data-focus-toggle={focusToggleAvailable ? "visible" : "hidden"}
       data-compact={compactShell || undefined}
+      data-settings-open={settingsOpen || undefined}
       onClickCapture={(event) => {
         // WebKit does not focus buttons on mouse clicks.
         if (event.button === 0 && !isContextClick(event) && event.target instanceof Element) {
           event.target.closest("button")?.focus({ preventScroll: true });
         }
       }}
-      className={
-        settingsOpen
-          ? "app-shell settings-mode"
-          : terminalFocusMode
-            ? "app-shell terminal-focus-mode"
-            : "app-shell"
-      }
+      className={terminalFocusMode ? "app-shell terminal-focus-mode" : "app-shell"}
       style={
-        !terminalFocusMode && !settingsOpen && !compactShell
+        !terminalFocusMode && !compactShell
           ? { gridTemplateColumns: `${railWidth}px minmax(0, 1fr)` }
           : undefined
       }
     >
       {environment?.desktopOs === "linux" && <WindowResizeHandles />}
-      <header className="app-bar" data-tauri-drag-region>
-        {macToolbarHeading && !settingsOpen && connectionsHeading}
-        {!terminalFocusMode && !settingsOpen && (
+      <header className="app-bar" data-tauri-drag-region {...behindSettings}>
+        {macToolbarHeading && connectionsHeading}
+        {!terminalFocusMode && (
           <button
             ref={navigationButtonRef}
             type="button"
@@ -2941,8 +2883,7 @@ export function App() {
             <Server size={18} />
           </button>
         )}
-        {!settingsOpen &&
-          !terminalFocusMode &&
+        {!terminalFocusMode &&
           settingsContract?.current.hostMetricsEnabled &&
           activeWorkspace &&
           headerMetrics.length > 0 && (
@@ -2960,29 +2901,25 @@ export function App() {
               }
               metrics={headerMetrics}
               seconds={settingsContract.current.hostMetricsIntervalSeconds ?? 5}
+              paused={settingsOpen}
               onSettings={() => setSettingsOpen(true)}
             />
           )}
         <div className="app-bar-actions">
-          {!settingsOpen && (
-            <UpdateIndicator
-              state={updater.state}
-              onDownload={() => void updater.download()}
-              onRestart={requestUpdateInstall}
-            />
-          )}
-          {(!terminalFocusMode || settingsOpen) && renderDocumentationButton("app-bar-button")}
-          {!settingsOpen && (
-            <button
-              className="app-bar-button"
-              type="button"
-              onClick={() => setSettingsOpen(true)}
-              aria-label="Open Settings"
-              title="Settings"
-            >
-              <Settings size={18} />
-            </button>
-          )}
+          <UpdateIndicator
+            state={updater.state}
+            onDownload={() => void updater.download()}
+            onRestart={requestUpdateInstall}
+          />
+          <button
+            className="app-bar-button"
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            aria-label="Open Settings"
+            title="Settings"
+          >
+            <Settings size={18} />
+          </button>
         </div>
       </header>
 
@@ -2990,9 +2927,9 @@ export function App() {
         <button
           className="app-bar-button app-focus-toggle"
           type="button"
-          inert={!focusToggleAvailable}
-          aria-hidden={!focusToggleAvailable}
-          disabled={!focusToggleAvailable}
+          inert={settingsOpen || !focusToggleAvailable}
+          aria-hidden={settingsOpen || !focusToggleAvailable}
+          disabled={settingsOpen || !focusToggleAvailable}
           onClick={terminalFocusMode ? exitTerminalFocus : enterTerminalFocus}
           aria-label={terminalFocusMode ? "Exit terminal focus" : "Focus terminal"}
           aria-pressed={terminalFocusMode}
@@ -3003,7 +2940,7 @@ export function App() {
         <WindowControls platform={clientPlatform} />
       </div>
 
-      {compactShell && navigationOpen && !settingsOpen && !terminalFocusMode && (
+      {compactShell && navigationOpen && !terminalFocusMode && (
         <button
           type="button"
           className="navigation-backdrop"
@@ -3017,7 +2954,8 @@ export function App() {
       <aside
         ref={sidebarRef}
         id="connection-navigation"
-        inert={compactShell && !navigationOpen}
+        {...behindSettings}
+        inert={settingsOpen || (compactShell && !navigationOpen)}
         className={`${activeRemoteWorkspace ? "sidebar workspace-open" : "sidebar"}${navigationOpen ? " navigation-open" : ""}`}
       >
         {!macToolbarHeading && connectionsHeading}
@@ -3031,15 +2969,6 @@ export function App() {
               aria-label="Filter connections by name, group, or tag"
             />
           </label>
-          <button
-            className="icon-button"
-            type="button"
-            aria-label="Manage groups and tags"
-            onClick={() => setConnectionGroupsOpen(true)}
-            title="Manage groups and tags"
-          >
-            <FolderCog size={18} />
-          </button>
         </div>
         <SidebarSections
           layout={panelLayout}
@@ -3077,12 +3006,10 @@ export function App() {
                 <nav className="feature-nav" aria-label="Workspace features">
                   {offeredNavigation.map(({ id, label, icon: Icon }) => (
                     <button
-                      className={activeRemoteWorkspace.view === id && !settingsOpen ? "active" : ""}
+                      className={activeRemoteWorkspace.view === id ? "active" : ""}
                       type="button"
                       key={id}
-                      aria-current={
-                        activeRemoteWorkspace.view === id && !settingsOpen ? "page" : undefined
-                      }
+                      aria-current={activeRemoteWorkspace.view === id ? "page" : undefined}
                       onClick={() => {
                         closeSettings(() =>
                           updateWorkspace(activeRemoteWorkspace.id, { view: id }),
@@ -3120,11 +3047,11 @@ export function App() {
         />
       </aside>
 
-      <main className="workspace-shell">
+      <main className="workspace-shell" {...behindSettings}>
         {(workspaces.length > 0 || canOpenNewTerminal) && (
           <nav className="session-tabs" aria-label="Open Workspaces">
             <WorkspaceTabScroller
-              activeTabId={settingsOpen ? null : activeWorkspaceId}
+              activeTabId={activeWorkspaceId}
               arrangementKey={tabArrangementKey}
               items={workspaceTabOptions}
               onCloseAll={closeAllTerminals}
@@ -3323,7 +3250,7 @@ export function App() {
                 aria-hidden="true"
               />
             )}
-            {!settingsOpen && activeWorkspace?.view === "terminal" && (
+            {activeWorkspace?.view === "terminal" && (
               <div className="session-tab-actions">
                 <div
                   className="session-terminal-actions"
@@ -3405,7 +3332,7 @@ export function App() {
             )}
           </nav>
         )}
-        {terminalFocusMode && activeTerminalGroup && !settingsOpen && (
+        {terminalFocusMode && activeTerminalGroup && (
           <nav
             className="session-pane-tabs"
             aria-label={`Terminals in ${activeTerminalGroup.name}`}
@@ -3430,19 +3357,6 @@ export function App() {
           </nav>
         )}
 
-        {documentationError && (
-          <div className="inline-error app-action-error" role="alert">
-            <span>{documentationError}</span>
-            <button
-              type="button"
-              onClick={() => setDocumentationError(null)}
-              aria-label="Dismiss documentation error"
-            >
-              <X size={14} />
-            </button>
-          </div>
-        )}
-
         {actionError && (
           <div className="inline-error app-action-error" role="alert">
             <span>{actionError}</span>
@@ -3453,10 +3367,7 @@ export function App() {
         )}
 
         {activeWorkspace && (
-          <section
-            className={settingsOpen ? "workspace-view workspace-view-hidden" : "workspace-view"}
-            aria-hidden={settingsOpen || undefined}
-          >
+          <section className="workspace-view">
             <div
               ref={terminalLayoutViewportRef}
               className={
@@ -3480,7 +3391,6 @@ export function App() {
                 <Suspense fallback={<LoadingState label="Opening terminal…" />}>
                   {workspaces.map((workspace) => {
                     const terminalVisible =
-                      !settingsOpen &&
                       activeWorkspace.view === "terminal" &&
                       visibleTerminalIds.includes(workspace.id);
                     const paneRect = terminalPaneRects[workspace.id];
@@ -3543,7 +3453,7 @@ export function App() {
                   })}
                 </Suspense>
                 {tabSplit && renderTabSplitPreview(tabSplit)}
-                {!settingsOpen && activeTerminalGroup && (
+                {activeTerminalGroup && (
                   <TerminalLayoutControls
                     key={activeTerminalGroup.id}
                     layout={activeTerminalGroup.layout}
@@ -3576,8 +3486,7 @@ export function App() {
                     }}
                   />
                 )}
-                {!settingsOpen &&
-                  activeTerminalGroup &&
+                {activeTerminalGroup &&
                   getTerminalDividerHandles(
                     activeTerminalGroup.layout,
                     terminalGeometry.dividers,
@@ -3656,26 +3565,7 @@ export function App() {
           </section>
         )}
 
-        {settingsOpen ? (
-          <SettingsPane
-            settings={settings}
-            defaults={settingsContract.defaults}
-            logTailOptions={settingsContract.logTailOptions}
-            localShells={localShells}
-            environment={environment}
-            appVersion={updater.currentVersion}
-            onCheckForUpdates={updater.checkNow}
-            updateState={updater.state}
-            onDownloadUpdate={() => void updater.download()}
-            onRestartToUpdate={requestUpdateInstall}
-            onSaved={(saved) => {
-              setSettingsContract({ ...settingsContract, current: saved });
-              setSettingsDirty(false);
-            }}
-            onClose={closeSettings}
-            onDirtyChange={setSettingsDirty}
-          />
-        ) : activeWorkspace ? null : bootError ? (
+        {activeWorkspace ? null : bootError ? (
           <ErrorState message={bootError} />
         ) : (
           <section className="empty-workspace">
@@ -3719,6 +3609,38 @@ export function App() {
         )}
       </main>
 
+      {settingsOpen && (
+        <SettingsPane
+          settings={settings}
+          defaults={settingsContract.defaults}
+          logTailOptions={settingsContract.logTailOptions}
+          localShells={localShells}
+          environment={environment}
+          appVersion={updater.currentVersion}
+          onCheckForUpdates={updater.checkNow}
+          updateState={updater.state}
+          onDownloadUpdate={() => void updater.download()}
+          onRestartToUpdate={requestUpdateInstall}
+          onSaved={(saved) => {
+            setSettingsContract({ ...settingsContract, current: saved });
+            setSettingsDirty(false);
+          }}
+          organization={{
+            groups: connectionGroups,
+            tags: knownTags,
+            onGroupsChange: setConnectionGroups,
+            onTagsChange: setKnownTags,
+            onGroupDeleted: handleGroupDeleted,
+            onTagUpdated: handleTagUpdated,
+            onTagDeleted: handleTagDeleted,
+          }}
+          panelsResized={Object.keys(panelSizes).length > 0}
+          onResetPanelSizes={() => setPanelSizes({})}
+          onClose={closeSettings}
+          onDirtyChange={setSettingsDirty}
+        />
+      )}
+
       {dialogConnection && (
         <ConnectionDialog
           connection={dialogConnection === "new" ? undefined : dialogConnection}
@@ -3761,19 +3683,6 @@ export function App() {
           connection={keySignInTarget}
           onClose={() => setKeySignInTarget(null)}
           onSuccess={keySignInSucceeded}
-        />
-      )}
-
-      {connectionGroupsOpen && (
-        <ConnectionGroupsDialog
-          groups={connectionGroups}
-          tags={knownTags}
-          onGroupsChange={setConnectionGroups}
-          onTagsChange={setKnownTags}
-          onGroupDeleted={handleGroupDeleted}
-          onTagUpdated={handleTagUpdated}
-          onTagDeleted={handleTagDeleted}
-          onClose={() => setConnectionGroupsOpen(false)}
         />
       )}
 

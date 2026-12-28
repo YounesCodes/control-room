@@ -2,7 +2,8 @@ import "./isolation";
 import { $, browser, expect } from "@wdio/globals";
 
 describe("Documentation in the native app", () => {
-  it("opens the default browser from the help button and stays available in Settings", async () => {
+  it("opens the default browser from Settings", async () => {
+    await $("aria/Open Settings").click();
     const docs = $("aria/Open documentation");
     await expect(docs).toBeDisplayed();
     await expect(docs).toHaveAttribute("title", "Documentation (opens in your browser)");
@@ -40,8 +41,6 @@ describe("Documentation in the native app", () => {
     );
     await expect(docs).toBeEnabled();
     await expect($("[role=alert]")).not.toExist();
-    await $("aria/Open Settings").click();
-    await expect(docs).toBeDisplayed();
     await expect($(".settings-page")).toBeDisplayed();
     await browser.saveScreenshot("test-results/desktop/documentation-settings.png");
   });

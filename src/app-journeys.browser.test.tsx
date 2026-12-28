@@ -1290,7 +1290,9 @@ describe("complete app journeys with typed IPC fixtures", () => {
         await expect.poll(() => sidebar.clientWidth).toBe(199);
         await page.viewport(1440, 900);
         await expect.poll(() => bar.clientWidth).toBe(1440);
-        await page.getByRole("button", { name: "Reset layout", exact: true }).click();
+        await page.getByRole("button", { name: "Open Settings", exact: true }).click();
+        await page.getByRole("button", { name: "Reset panel sizes", exact: true }).click();
+        await page.getByRole("button", { name: "Close Settings", exact: true }).click();
         await expect.poll(() => sidebar.clientWidth).toBe(243);
         await page.viewport(960, 640);
         await expect.poll(() => bar.clientWidth).toBe(960);
@@ -1592,7 +1594,11 @@ describe("complete app journeys with typed IPC fixtures", () => {
       metrics: ["cpu", "ram", "diskIo", "uptime"],
     });
     await page.getByRole("button", { name: "Open Settings" }).click();
-    expect(element.querySelector(".host-metrics")).toBeNull();
+    const sampled = () =>
+      native.invoke.mock.calls.filter(([name]) => name === "sample_header_metrics").length;
+    const beforePause = sampled();
+    await new Promise((resolve) => setTimeout(resolve, 2300));
+    expect(sampled()).toBe(beforePause);
     await page.getByRole("checkbox", { name: "Show host metrics in header" }).click();
     await page.getByRole("button", { name: "Save settings" }).click();
     await page.getByRole("button", { name: "Close Settings", exact: true }).click();
@@ -2057,11 +2063,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
       const settings = element
         .querySelector('[aria-label="Open Settings"]')!
         .getBoundingClientRect();
-      const docs = element
-        .querySelector('[aria-label="Open documentation"]')!
-        .getBoundingClientRect();
-      expect(metrics.right).toBeLessThanOrEqual(docs.left);
-      expect(docs.right).toBeLessThanOrEqual(settings.left);
+      expect(metrics.right).toBeLessThanOrEqual(settings.left);
       expect(settings.right).toBeLessThanOrEqual(width);
       expect(element.scrollWidth).toBeLessThanOrEqual(width);
       const result = await runAxe(element.querySelector(".app-bar")!);
@@ -2090,58 +2092,39 @@ describe("complete app journeys with typed IPC fixtures", () => {
       }
     });
   }
-  it("opens documentation in normal and Settings modes and hides it in terminal focus at minimum width", async () => {
+  it("opens documentation from Settings and keeps window controls reachable above it", async () => {
     await page.viewport(960, 640);
     await mount();
     const docs = page.getByRole("button", { name: "Open documentation", exact: true });
-    expect(docs.element().querySelector("svg.lucide-book-open")).toBeTruthy();
+    await expect.element(docs).not.toBeInTheDocument();
+    await page.getByRole("button", { name: "Open Settings" }).click();
+    await expect.element(docs).toBeVisible();
     await expect.element(docs).toHaveAttribute("title", "Documentation (opens in your browser)");
-    const settingsButton = page.getByRole("button", { name: "Open Settings" }).element();
-    expect(docs.element().nextElementSibling).toBe(settingsButton);
-    for (const mode of ["normal", "focus", "settings"]) {
-      if (mode === "focus")
-        await page.getByRole("button", { name: "Focus terminal", exact: true }).click();
-      if (mode === "settings") {
-        await page.getByRole("button", { name: "Exit terminal focus", exact: true }).click();
-        await page.getByRole("button", { name: "Open Settings" }).click();
-      }
-      let documentationRight = 0;
-      if (mode === "focus") {
-        await expect.element(docs).not.toBeInTheDocument();
-        expect(element.querySelectorAll('[aria-label="Open documentation"]')).toHaveLength(0);
-      } else {
-        await expect.element(docs).toBeVisible();
-        expect(element.querySelectorAll('[aria-label="Open documentation"]')).toHaveLength(1);
-        (docs.element() as HTMLButtonElement).focus();
-        await userEvent.keyboard("{Enter}");
-        await expect
-          .poll(
-            () =>
-              native.invoke.mock.calls.filter(([command]) => command === "open_documentation")
-                .length,
-          )
-          .toBe(mode === "normal" ? 1 : 2);
-        await expect.element(docs).toBeEnabled();
-        const bounds = docs.element().getBoundingClientRect();
-        expect(bounds.left).toBeGreaterThanOrEqual(0);
-        expect(bounds.right).toBeLessThanOrEqual(960);
-        documentationRight = bounds.right;
-      }
-      for (const name of ["Minimize window", "Maximize or restore window", "Close window"]) {
-        const control = page.getByRole("button", { name, exact: true });
-        await expect.element(control).toBeVisible();
-        const controlBounds = control.element().getBoundingClientRect();
-        expect(controlBounds.left).toBeGreaterThanOrEqual(documentationRight);
-        expect(controlBounds.right).toBeLessThanOrEqual(960);
-        expect(controlBounds.top).toBeGreaterThanOrEqual(0);
-        expect(controlBounds.bottom).toBeLessThanOrEqual(640);
-      }
-      const toolbar = mode === "focus" ? ".session-tab-actions" : ".app-bar";
-      const result = await runAxe(element.querySelector(toolbar)!, {
-        runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },
-      });
-      expect(result.violations.map(({ id }) => id)).toEqual([]);
+    (docs.element() as HTMLButtonElement).focus();
+    await userEvent.keyboard("{Enter}");
+    await expect
+      .poll(
+        () =>
+          native.invoke.mock.calls.filter(([command]) => command === "open_documentation").length,
+      )
+      .toBe(1);
+    await expect.element(docs).toBeEnabled();
+    const panel = element.querySelector(".settings-page")!.getBoundingClientRect();
+    for (const name of ["Minimize window", "Maximize or restore window", "Close window"]) {
+      const control = page.getByRole("button", { name, exact: true });
+      await expect.element(control).toBeVisible();
+      const bounds = control.element().getBoundingClientRect();
+      expect(bounds.bottom).toBeLessThanOrEqual(panel.top);
+      expect(
+        document
+          .elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2)
+          ?.closest("button"),
+      ).toBe(control.element());
     }
+    const result = await runAxe(element.querySelector(".settings-page")!, {
+      runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },
+    });
+    expect(result.violations.map(({ id }) => id)).toEqual([]);
     await page.screenshot({ path: "../test-results/documentation-settings.png" });
   });
 
@@ -2175,7 +2158,6 @@ describe("complete app journeys with typed IPC fixtures", () => {
             .toBe(40);
         const buttons = [
           ".update-indicator-button",
-          '[aria-label="Open documentation"]',
           '[aria-label="Open Settings"]',
           ...(view === "Terminal" ? [".app-focus-toggle"] : []),
         ].map((selector) => element.querySelector(selector)!);
@@ -2427,7 +2409,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
   });
 
   it.each([960])(
-    "gives Settings the full window at %s pixels and restores its workspace",
+    "lays Settings over the app at %s pixels and returns to the same place",
     async (width) => {
       await page.viewport(width, 640);
       await mount();
@@ -2438,17 +2420,15 @@ describe("complete app journeys with typed IPC fixtures", () => {
       ).length;
       await page.getByRole("button", { name: "Open Settings", exact: true }).click();
       await expect.element(page.getByRole("button", { name: "Close Settings" })).toBeVisible();
-      const shell = element.querySelector(".app-shell")!.getBoundingClientRect();
-      const titlebar = element.querySelector(".app-bar")!.getBoundingClientRect();
       const settings = element.querySelector(".settings-page")!.getBoundingClientRect();
-      const form = element.querySelector(".settings-form")!.getBoundingClientRect();
-      expect(settings.left).toBe(shell.left);
-      expect(settings.right).toBe(shell.right);
-      expect(settings.top).toBe(titlebar.bottom);
-      expect(settings.bottom).toBe(shell.bottom);
-      expect(form.width).toBeGreaterThan(width - 450);
-      expect(getComputedStyle(element.querySelector(".sidebar")!).display).toBe("none");
-      expect(getComputedStyle(workspace).display).toBe("none");
+      const titlebar = element.querySelector(".app-bar")!.getBoundingClientRect();
+      expect(settings.top).toBeGreaterThanOrEqual(titlebar.bottom);
+      expect(settings.left).toBeGreaterThan(0);
+      expect(settings.right).toBeLessThan(width);
+      expect(settings.bottom).toBeLessThan(640);
+      expect(element.querySelector(".sidebar")!.getClientRects().length).toBeGreaterThan(0);
+      expect(element.querySelector(".workspace-shell")).toHaveAttribute("inert");
+      expect(workspace.getClientRects().length).toBeGreaterThan(0);
       for (const name of ["Minimize window", "Maximize or restore window", "Close window"]) {
         await expect.element(page.getByRole("button", { name })).toBeVisible();
       }
@@ -2464,6 +2444,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
         .toBeVisible();
       await expect.element(page.getByRole("navigation", { name: "Open Workspaces" })).toBeVisible();
       expect(page.getByRole("navigation", { name: "Open Workspaces" }).element()).toBe(workspace);
+      await expect.element(page.getByRole("button", { name: "Open Settings" })).toHaveFocus();
       expect(
         native.invoke.mock.calls.filter(([command]) => command === "start_session"),
       ).toHaveLength(sessionCount);

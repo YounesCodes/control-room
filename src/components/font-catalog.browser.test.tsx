@@ -34,21 +34,23 @@ function Fixture() {
   return (
     <section className="feature-page settings-page">
       <form className="settings-form" onSubmit={(e) => e.preventDefault()}>
-        <fieldset>
+        <fieldset id="settings-appearance">
           <legend>Terminal font</legend>
-          <FontCatalogPicker
-            value={value}
-            onChange={setValue}
-            onPreview={setFamily}
-            onBusyChange={() => {}}
-            onUse={async () => {}}
-          />
-          <div
-            className="ansi-preview"
-            style={{ fontFamily: family ?? "Consolas, monospace" }}
-            aria-label="Terminal font preview"
-          >
-            user@host:~$ echo 0O1Il
+          <div className="settings-card">
+            <FontCatalogPicker
+              value={value}
+              onChange={setValue}
+              onPreview={setFamily}
+              onBusyChange={() => {}}
+              onUse={async () => {}}
+            />
+            <div
+              className="ansi-preview"
+              style={{ fontFamily: family ?? "Consolas, monospace" }}
+              aria-label="Terminal font preview"
+            >
+              user@host:~$ echo 0O1Il
+            </div>
           </div>
         </fieldset>
       </form>
@@ -64,6 +66,7 @@ it("renders temporary faces, supports keyboard selection, and passes accessibili
   root.render(<Fixture />);
   const input = page.getByRole("combobox", { name: "Font family" });
   await expect.element(input).toBeVisible();
+  for (const animation of document.getAnimations()) animation.finish();
   const previewTop = container.querySelector(".ansi-preview")!.getBoundingClientRect().top;
   await input.click();
   const fieldInput = input.element() as HTMLInputElement;

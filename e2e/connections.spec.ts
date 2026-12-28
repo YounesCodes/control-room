@@ -1,6 +1,12 @@
 import "./isolation";
 import { $, expect } from "@wdio/globals";
-import { addConnection, chooseConnectionAction, ipc, restartApp } from "./helpers";
+import {
+  addConnection,
+  chooseConnectionAction,
+  ipc,
+  openGroupsAndTags,
+  restartApp,
+} from "./helpers";
 import type { ConnectionGroup, SavedConnection } from "../src/types";
 
 describe("Saved Connections through real SQLite", () => {
@@ -32,7 +38,7 @@ describe("Saved Connections through real SQLite", () => {
   });
 
   it("organizes connections with groups and tags and preserves members when a group is deleted", async () => {
-    await $("aria/Manage groups and tags").click();
+    await openGroupsAndTags();
     const groupInput = $("//label[span[normalize-space()='New group']]/input");
     await groupInput.setValue("Production");
     await $("button=Add group").click();
@@ -43,7 +49,7 @@ describe("Saved Connections through real SQLite", () => {
     await $("//label[span[normalize-space()='New tag']]/input").setValue("database");
     await $("button=Add tag").click();
     await expect($("aria/Rename database")).toBeDisplayed();
-    await $("[role=dialog]").$("[aria-label='Close']").click();
+    await $("aria/Close Settings").click();
     await addConnection("Grouped fixture");
     await chooseConnectionAction("Grouped fixture", "Edit connection");
     const groupSelect = await $("//label[span[normalize-space()='Group']]/select");
@@ -75,10 +81,10 @@ describe("Saved Connections through real SQLite", () => {
         (group) => group.name === "Production",
       )?.collapsed,
     ).toBe(true);
-    await $("aria/Manage groups and tags").click();
+    await openGroupsAndTags();
     await $("aria/Delete Production").click();
     await $("button=Delete group").click();
-    await $("[role=dialog]").$("[aria-label='Close']").click();
+    await $("aria/Close Settings").click();
     await expect($(".host-main*=Grouped fixture")).toBeDisplayed();
     expect((await ipc<SavedConnection[]>("list_connections"))[0].groupId).toBeNull();
   });

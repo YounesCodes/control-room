@@ -11,10 +11,6 @@
   flex-direction: column;
 }
 
-.workspace-view-hidden {
-  display: none;
-}
-
 .session-tabs {
   position: relative;
   z-index: 10;

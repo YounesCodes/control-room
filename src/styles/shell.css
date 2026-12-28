@@ -43,6 +43,18 @@
   background: var(--topbar-bg);
 }
 
+/* The window can still be moved, minimized, and closed while Settings is open. */
+.app-shell[data-settings-open] .app-window-actions {
+  z-index: 901;
+  border-bottom-color: transparent;
+  background: transparent;
+}
+
+.app-shell[data-settings-open] .app-window-actions .app-focus-toggle {
+  visibility: hidden;
+  opacity: 0;
+}
+
 .app-window-actions > .window-controls {
   grid-column: 2;
 }

@@ -338,7 +338,7 @@
       },
       "motion": {
         "description": "Settings category reveal, General to Terminal",
-        "target": ".settings-form",
+        "target": ".settings-view",
         "button": "Terminal",
         "select": "Settings category",
         "option": "terminal"
@@ -587,22 +587,36 @@
         ],
         "groups": [
           {
-            "selector": ".compact-navigation-toggle",
-            "optional": true
+            "role": "button",
+            "name": "Open Settings"
           },
           {
             "role": "button",
-            "name": "Manage groups and tags"
+            "name": "Connections & Permissions",
+            "optional": true
+          },
+          {
+            "role": "combobox",
+            "name": "Settings category",
+            "option": "connections",
+            "optional": true
           }
         ],
         "groups-no-tags": [
           {
-            "selector": ".compact-navigation-toggle",
-            "optional": true
+            "role": "button",
+            "name": "Open Settings"
           },
           {
             "role": "button",
-            "name": "Manage groups and tags"
+            "name": "Connections & Permissions",
+            "optional": true
+          },
+          {
+            "role": "combobox",
+            "name": "Settings category",
+            "option": "connections",
+            "optional": true
           }
         ],
         "rename": [
@@ -931,8 +945,8 @@
         "connection-error": ".connection-form .inline-error",
         "connection-test": ".connection-form [role='status']",
         "connection-test-error": ".connection-form .inline-error",
-        "groups-no-tags": ".connection-groups-dialog .connection-tag-create",
-        "groups": ".connection-groups-dialog .connection-tag-manage-list:not(:empty)",
+        "groups-no-tags": "#settings-tags .connection-tag-create",
+        "groups": "#settings-tags .connection-tag-manage-list:not(:empty)",
         "rename": ".modal.prompt-dialog",
         "metrics": ".host-metrics-panel",
         "mac-shell-picker": "[role='dialog'] .remote-shell-option.selected",
@@ -1034,7 +1048,7 @@
         "find-none": ".terminal-search",
         "notice-error": ".terminal-notice",
         "notice-ended": ".terminal-notice",
-        "running-command": ".session-tab-main[title^='htop \u00b7 ']",
+        "running-command": ".session-tab-main[title^='htop · ']",
         "menu": ".context-menu",
         "menu-keyboard": ".context-menu button:focus",
         "tab-menu": ".context-menu",

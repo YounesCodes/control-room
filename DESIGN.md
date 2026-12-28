@@ -205,6 +205,13 @@ required markers, and lay its fields on one grid. Size a dialog to its content.
 When a hint points to a control elsewhere, show that control's icon beside its
 exact name.
 
+Settings is a large overlay with its own navigation, and the app stays in place
+behind it. Close every overlay from its top right corner. Group options into
+cards under a short heading: one row per option, its name and explanation on the
+left and its control on the right. Use a switch for a setting that is on or off,
+and a checkbox to pick several items from a list. App-wide management and rare
+actions belong in Settings, not in the titlebar or the sidebar.
+
 ### Canvas and inspector
 
 Graph views share one pan-and-zoom canvas, its camera controls, its selection

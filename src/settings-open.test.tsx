@@ -131,6 +131,7 @@ describe("Opening Settings", () => {
     );
     const user = userEvent.setup();
     render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Open Settings" }));
     const docs = (await screen.findByRole("button", {
       name: "Open documentation",
     })) as HTMLButtonElement;
@@ -157,6 +158,7 @@ describe("Opening Settings", () => {
     render(<App />);
     const workspaceError = "Could not restore Workspaces: Workspace database unavailable";
     await screen.findByText(workspaceError);
+    await user.click(screen.getByRole("button", { name: "Open Settings" }));
     const docs = screen.getByRole("button", { name: "Open documentation" });
     await user.click(docs);
     expect(screen.getByText(workspaceError)).toBeTruthy();
@@ -176,10 +178,7 @@ describe("Opening Settings", () => {
   it("opens documentation and keeps unsaved Settings changes when browser launch fails", async () => {
     const user = userEvent.setup();
     render(<App />);
-    const docs = await screen.findByRole("button", { name: "Open documentation" });
-    await user.click(docs);
-    expect(api.openDocumentation).toHaveBeenCalledTimes(1);
-    await user.click(screen.getByRole("button", { name: "Open Settings" }));
+    await user.click(await screen.findByRole("button", { name: "Open Settings" }));
     await user.click(await screen.findByLabelText("Offer Git Bash"));
     api.openDocumentation.mockRejectedValueOnce("Default browser unavailable");
     await user.click(screen.getByRole("button", { name: "Open documentation" }));
@@ -189,7 +188,7 @@ describe("Opening Settings", () => {
       (screen.getByRole("button", { name: "Save settings" }) as HTMLButtonElement).disabled,
     ).toBe(false);
     await user.click(screen.getByRole("button", { name: "Open documentation" }));
-    expect(api.openDocumentation).toHaveBeenCalledTimes(3);
+    expect(api.openDocumentation).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("alert")).toBeNull();
     expect(api.saveSettings).not.toHaveBeenCalled();
   });

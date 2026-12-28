@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const api = vi.hoisted(() => ({
   saveSettings: vi.fn(),
   openBugReport: vi.fn(),
+  openDocumentation: vi.fn(),
   openReleases: vi.fn(),
   writeClipboard: vi.fn(),
   listCatalogFonts: vi.fn(),
@@ -101,6 +102,17 @@ function renderPane(overrides: Partial<Parameters<typeof SettingsPane>[0]> = {})
     onDownloadUpdate: vi.fn(),
     onRestartToUpdate: vi.fn(),
     onSaved: vi.fn(),
+    organization: {
+      groups: [],
+      tags: [],
+      onGroupsChange: vi.fn(),
+      onTagsChange: vi.fn(),
+      onGroupDeleted: vi.fn(),
+      onTagUpdated: vi.fn(),
+      onTagDeleted: vi.fn(),
+    },
+    panelsResized: false,
+    onResetPanelSizes: vi.fn(),
     onClose: vi.fn(() => true),
     onDirtyChange: vi.fn(),
     ...overrides,
@@ -380,12 +392,48 @@ describe("Settings actions", () => {
     expect(screen.getByRole("option", { name: "PowerShell 7" })).toBeTruthy();
   });
 
-  it("keeps Back and Save reachable without scrolling to the end of the form", () => {
+  it("keeps Close and Save reachable without scrolling to the end of the form", () => {
     renderPane();
 
     const header = screen.getByRole("banner");
     expect(header.contains(screen.getByRole("button", { name: "Close Settings" }))).toBe(true);
     expect(header.contains(saveButton())).toBe(true);
+  });
+
+  it("closes from the backdrop and Escape but not from a press inside the panel", () => {
+    const { onClose, container } = renderPane();
+    fireEvent.mouseDown(screen.getByRole("dialog", { name: "Settings" }));
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.mouseDown(container.querySelector(".settings-overlay")!);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it("resets panel sizes only when a panel was resized", () => {
+    const props = renderPane();
+    fireEvent.click(screen.getByRole("button", { name: "General & Monitoring" }));
+    const reset = () =>
+      screen.getByRole("button", { name: "Reset panel sizes" }) as HTMLButtonElement;
+    expect(reset().disabled).toBe(true);
+    props.rerender(<SettingsPane {...props} panelsResized />);
+    fireEvent.click(reset());
+    expect(props.onResetPanelSizes).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows groups and tags with connections and finds them by search", () => {
+    renderPane();
+    const hidden = () =>
+      document.querySelector<HTMLElement>("#settings-groups")!.closest("[hidden]");
+    expect(hidden()).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Connections & Permissions" }));
+    expect(hidden()).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Terminal" }));
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search settings" }), {
+      target: { value: "tags" },
+    });
+    expect(document.querySelector<HTMLElement>("#settings-tags")!.closest("[hidden]")).toBeNull();
+    expect(hidden()).not.toBeNull();
   });
 
   it("offers Save only once something has actually changed", async () => {
@@ -452,7 +500,7 @@ describe("Settings actions", () => {
 
   it("uses swatches without hex fields or contrast numbers", () => {
     renderPane();
-    expect(document.querySelectorAll('input[type="color"]')).toHaveLength(7);
+    expect(document.querySelectorAll('#settings-appearance input[type="color"]')).toHaveLength(7);
     for (const label of [
       "Default text and cursor",
       "ANSI 1",

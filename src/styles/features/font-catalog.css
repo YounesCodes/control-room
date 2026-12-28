@@ -4,7 +4,8 @@
   gap: 9px;
 }
 
-.font-catalog > small {
+.font-catalog > small,
+.font-family-control > small {
   color: var(--text-muted);
   line-height: 1.5;
 }

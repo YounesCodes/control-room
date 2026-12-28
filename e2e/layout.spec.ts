@@ -13,6 +13,7 @@ import {
   focusElement,
   pressBoundaryKey,
   openScratchpad,
+  resetPanelSizes,
 } from "./helpers";
 import type { PersistedWorkspaceState } from "../src/types";
 
@@ -81,7 +82,7 @@ describe("Resizable panels in the native app", () => {
       "aria-valuenow",
       String(chosen),
     );
-    await $("aria/Reset layout").click();
+    await resetPanelSizes();
     await browser.waitUntil(async () => {
       const state = (await browser.tauri.execute(({ core }) =>
         core.invoke("get_workspace_state"),
@@ -151,7 +152,7 @@ describe("Resizable panels in the native app", () => {
       await browser.keys("Enter");
     } else await content.doubleClick();
     await browser.waitUntil(async () => !("content:services" in (await saved()).panelSizes));
-    await $("aria/Reset layout").click();
+    await resetPanelSizes();
     await browser.waitUntil(async () => Object.keys((await saved()).panelSizes).length === 0);
     for (const name of ["Layout host A", "Layout host B"]) {
       await chooseConnectionAction(name, "Delete connection");
@@ -229,7 +230,7 @@ describe("Resizable panels in the native app", () => {
     await expect(divider).toHaveAttribute("aria-valuenow", String(original));
     await focusElement(await divider);
     await pressBoundaryKey("Home");
-    await $("aria/Reset layout").click();
+    await resetPanelSizes();
     await browser.waitUntil(async () => Object.keys((await saved()).panelSizes ?? {}).length === 0);
     await restartApp();
     divider = $("aria/Resize Hosts and Capabilities");

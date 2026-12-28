@@ -30,31 +30,52 @@
         }
       ],
       "entryPoints": [
-        { "kind": "sidebar", "role": "button", "name": "Files" },
+        {
+          "kind": "sidebar",
+          "role": "button",
+          "name": "Files"
+        },
         {
           "kind": "page",
           "role": "combobox",
           "name": "Remote folder path",
-          "open": [{ "role": "button", "name": "Edit path" }],
-          "fixture": { "scenario": "files", "state": "idle" }
+          "open": [
+            {
+              "role": "button",
+              "name": "Edit path"
+            }
+          ],
+          "fixture": {
+            "scenario": "files",
+            "state": "idle"
+          }
         },
         {
           "kind": "page",
           "role": "button",
           "name": "Upload files",
-          "fixture": { "scenario": "files", "state": "idle" }
+          "fixture": {
+            "scenario": "files",
+            "state": "idle"
+          }
         },
         {
           "kind": "page",
           "role": "button",
           "name": "Upload folder",
-          "fixture": { "scenario": "files", "state": "idle" }
+          "fixture": {
+            "scenario": "files",
+            "state": "idle"
+          }
         },
         {
           "kind": "page",
           "role": "button",
           "name": "Download folder reports",
-          "fixture": { "scenario": "files", "state": "idle" }
+          "fixture": {
+            "scenario": "files",
+            "state": "idle"
+          }
         }
       ]
     },
@@ -365,9 +386,15 @@
       "capture": null,
       "entryPoints": [
         {
-          "kind": "toolbar",
+          "kind": "settings",
           "role": "button",
-          "name": "Open documentation"
+          "name": "Open documentation",
+          "open": [
+            {
+              "role": "button",
+              "name": "Open Settings"
+            }
+          ]
         }
       ]
     },
@@ -1029,9 +1056,15 @@
               "name": "Open actions for Example host",
               "key": "Enter"
             },
-            { "role": "menuitem", "name": "Check SSH security" }
+            {
+              "role": "menuitem",
+              "name": "Check SSH security"
+            }
           ],
-          "fixture": { "scenario": "dialogs", "state": "security-files" }
+          "fixture": {
+            "scenario": "dialogs",
+            "state": "security-files"
+          }
         }
       ]
     },
@@ -1064,13 +1097,19 @@
           "kind": "page",
           "role": "button",
           "name": "Set up key sign-in",
-          "fixture": { "scenario": "pages", "state": "key-sign-in" }
+          "fixture": {
+            "scenario": "pages",
+            "state": "key-sign-in"
+          }
         },
         {
           "kind": "page",
           "role": "button",
           "name": "Set up key sign-in",
-          "fixture": { "scenario": "terminal", "state": "key-sign-in-notice" }
+          "fixture": {
+            "scenario": "terminal",
+            "state": "key-sign-in-notice"
+          }
         }
       ]
     },
@@ -1208,9 +1247,19 @@
       ],
       "entryPoints": [
         {
-          "kind": "sidebar",
+          "kind": "settings",
           "role": "button",
-          "name": "Manage groups and tags"
+          "name": "Add group",
+          "open": [
+            {
+              "role": "button",
+              "name": "Open Settings"
+            },
+            {
+              "role": "button",
+              "name": "Connections & Permissions"
+            }
+          ]
         }
       ]
     },
@@ -1220,9 +1269,15 @@
       "capture": null,
       "entryPoints": [
         {
-          "kind": "sidebar",
+          "kind": "settings",
           "role": "button",
-          "name": "Reset layout"
+          "name": "Reset panel sizes",
+          "open": [
+            {
+              "role": "button",
+              "name": "Open Settings"
+            }
+          ]
         },
         {
           "kind": "sidebar",

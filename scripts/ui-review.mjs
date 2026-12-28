@@ -294,9 +294,11 @@ ${JSON.stringify(registry, null, 2)}`);
           );
         if (
           options.scenario === "settings" &&
-          (!settingsBounds || settingsBounds.top < header.bottom - 1)
+          (!settingsBounds ||
+            settingsBounds.top < header.bottom - 1 ||
+            settingsBounds.right > viewport.width)
         )
-          throw new Error("Settings capture must respect the real titlebar");
+          throw new Error("Settings must open below the real titlebar and inside the window");
         if (options.type === "motion") {
           manifest.motion = await motion(page, definition.motion, directory);
           manifest.results = manifest.motion.frames.map((frame) => frame.path);

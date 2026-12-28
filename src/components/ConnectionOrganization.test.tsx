@@ -21,7 +21,7 @@ vi.mock("../lib/api", () => ({
 }));
 
 import type { ConnectionGroup, ConnectionTag } from "../types";
-import { ConnectionGroupsDialog } from "./ConnectionGroupsDialog";
+import { ConnectionOrganization } from "./ConnectionOrganization";
 
 const production: ConnectionGroup = {
   id: "production-id",
@@ -52,7 +52,7 @@ const docker: ConnectionTag = {
   color: "#3a3a3a",
 };
 
-describe("ConnectionGroupsDialog", () => {
+describe("ConnectionOrganization", () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(cleanup);
 
@@ -62,7 +62,7 @@ describe("ConnectionGroupsDialog", () => {
     api.createConnectionGroup.mockResolvedValue(staging);
     api.moveConnectionGroup.mockResolvedValue([homelab, production]);
     render(
-      <ConnectionGroupsDialog
+      <ConnectionOrganization
         groups={[production, homelab]}
         tags={[]}
         onGroupsChange={onGroupsChange}
@@ -70,7 +70,6 @@ describe("ConnectionGroupsDialog", () => {
         onGroupDeleted={vi.fn()}
         onTagUpdated={vi.fn()}
         onTagDeleted={vi.fn()}
-        onClose={vi.fn()}
       />,
     );
 
@@ -91,7 +90,7 @@ describe("ConnectionGroupsDialog", () => {
     const onGroupDeleted = vi.fn();
     api.deleteConnectionGroup.mockResolvedValue(undefined);
     render(
-      <ConnectionGroupsDialog
+      <ConnectionOrganization
         groups={[production, homelab]}
         tags={[]}
         onGroupsChange={onGroupsChange}
@@ -99,7 +98,6 @@ describe("ConnectionGroupsDialog", () => {
         onGroupDeleted={onGroupDeleted}
         onTagUpdated={vi.fn()}
         onTagDeleted={vi.fn()}
-        onClose={vi.fn()}
       />,
     );
 
@@ -113,7 +111,7 @@ describe("ConnectionGroupsDialog", () => {
     expect(onGroupDeleted).toHaveBeenCalledWith(production.id);
   });
 
-  it("creates, edits, recolors, and deletes tags from the organization dialog", async () => {
+  it("creates, edits, recolors, and deletes tags from Settings", async () => {
     const user = userEvent.setup();
     const onTagsChange = vi.fn();
     const onTagUpdated = vi.fn();
@@ -123,7 +121,7 @@ describe("ConnectionGroupsDialog", () => {
     api.deleteConnectionTag.mockResolvedValue(undefined);
     api.setConnectionTagColor.mockResolvedValue({ ...critical, color: "#0969da" });
     render(
-      <ConnectionGroupsDialog
+      <ConnectionOrganization
         groups={[]}
         tags={[critical]}
         onGroupsChange={vi.fn()}
@@ -131,7 +129,6 @@ describe("ConnectionGroupsDialog", () => {
         onGroupDeleted={vi.fn()}
         onTagUpdated={onTagUpdated}
         onTagDeleted={onTagDeleted}
-        onClose={vi.fn()}
       />,
     );
 
