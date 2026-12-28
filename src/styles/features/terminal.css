@@ -249,6 +249,9 @@
 }
 
 .session-tab-menu-filter {
+  position: sticky;
+  z-index: 1;
+  top: 0;
   width: 100%;
   height: 32px;
   margin-bottom: 6px;
@@ -256,6 +259,7 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   background: var(--surface-sunken);
+  box-shadow: 0 0 0 6px var(--surface-overlay);
   color: var(--text);
   font-size: 12.5px;
 }
@@ -275,6 +279,10 @@
 .session-tab-menu-row {
   position: relative;
   display: flex;
+}
+
+.session-tab-overflow-menu:has(.session-tab-menu-filter) {
+  scroll-padding-top: 38px;
 }
 
 .session-tab-overflow-menu:has(.session-tab-menu-footer) {

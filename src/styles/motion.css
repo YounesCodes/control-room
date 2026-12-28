@@ -118,8 +118,8 @@
 
 .host-row:not(.active):active,
 .feature-nav button:not(.active):active,
-.session-tab-wrap:not(.active):active,
-.session-tab-group:not(.active):active,
+.session-tab-wrap:not(.active):active::before,
+.session-tab-group:not(.active):active::before,
 .connection-group-heading:active {
   background: var(--fill-active);
 }
