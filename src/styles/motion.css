@@ -110,10 +110,6 @@
   transform: scale(0.98);
 }
 
-.sidebar-add:active:not(:disabled) {
-  transform: scale(0.93);
-}
-
 .host-row:not(.active):active,
 .feature-nav button:not(.active):active,
 .session-tab-wrap:not(.active):active::before,

@@ -204,9 +204,9 @@ function Fixture() {
           <button onClick={() => setRemote(!remote)}>Toggle remote workspace</button>
           <div className="sidebar-search-row">
             <label className="search-field sidebar-search">
-              <input aria-label="Filter connections" placeholder="Find a connection" />
+              <input aria-label="Filter connections" placeholder="Search" />
             </label>
-            <button className="sidebar-add" aria-label="Add connection">
+            <button className="icon-button sidebar-add" aria-label="Add connection">
               <Plus size={16} />
             </button>
           </div>

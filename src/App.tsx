@@ -2994,12 +2994,12 @@ export function App() {
             <input
               value={hostSearch}
               onChange={(event) => setHostSearch(event.target.value)}
-              placeholder="Find a connection"
+              placeholder="Search"
               aria-label="Filter connections by name, group, or tag"
             />
           </label>
           <button
-            className="sidebar-add"
+            className="icon-button sidebar-add"
             type="button"
             title="Add connection"
             aria-label="Add connection"

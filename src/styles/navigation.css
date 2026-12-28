@@ -153,7 +153,7 @@
 .sidebar-search-row {
   display: flex;
   flex: none;
-  gap: 6px;
+  gap: 4px;
   margin: 2px 10px 10px;
 }
 
@@ -163,19 +163,8 @@
 }
 
 .sidebar-add {
-  display: grid;
   width: 32px;
   height: 32px;
-  flex: none;
-  place-items: center;
-  border-radius: var(--radius-pill);
-  background: var(--search-fill);
-  color: var(--text-muted);
-}
-
-.sidebar-add:hover {
-  background: var(--fill-active);
-  color: var(--text-strong);
 }
 
 .sidebar-search input {
