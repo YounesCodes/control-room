@@ -217,6 +217,9 @@ Menus, panels, and popovers open as anchored overlays with one shared entrance
 and exit motion. They flip above the trigger when the window lacks room, keep
 their edges inside the window gutters, and dismiss after a resize instead of
 floating away from their anchor. Menus support arrow keys, Enter, and Escape.
+A menu of terminals shows its keys along the bottom edge. Its filter and footer
+stay outside the scrolling list, so no row shows around them. The focused row is
+marked by its fill alone.
 Group a long menu under short labels, give each row its icon, and put secondary
 detail such as an address at the end of the row in faint text.
 

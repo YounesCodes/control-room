@@ -1,3 +1,4 @@
+import { MenuKeyHints } from "./MenuKeyHints";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 export interface TerminalTargetOption {
@@ -76,7 +77,7 @@ export function TerminalTargetMenu({
   return (
     <div
       ref={menuRef}
-      className={`terminal-target-menu scroll-popover ${className ?? ""}`.trim()}
+      className={`terminal-target-menu ${className ?? ""}`.trim()}
       style={style}
       role="dialog"
       aria-label={closing ? undefined : label}
@@ -87,42 +88,41 @@ export function TerminalTargetMenu({
       data-keyboard-nav={keyboardNav || undefined}
       onKeyDown={onKeyDown}
     >
-      {children}
-      {sections.map((section) => (
-        <div className="terminal-target-group" key={section.label}>
-          <strong>{section.label}</strong>
-          {section.options.map(({ option, index }) => (
-            <button
-              type="button"
-              key={option.id}
-              data-terminal-target
-              data-active={index === activeIndex ? "true" : undefined}
-              onFocus={() => setActiveIndex(index)}
-              onMouseEnter={(event) => {
-                setActiveIndex(index);
-                setKeyboardNav(false);
-                event.currentTarget.focus({ preventScroll: true });
-              }}
-              onClick={option.onSelect}
-              aria-label={`${section.label}: ${option.label}`}
-            >
-              <span className="terminal-target-icon">{option.icon}</span>
-              <span className="terminal-target-text">
-                <span>{option.label}</span>
-                {option.detail && <small>{option.detail}</small>}
-              </span>
-            </button>
-          ))}
-        </div>
-      ))}
-      {footer}
+      <div className="menu-scroll scroll-popover">
+        {children}
+        {sections.map((section) => (
+          <div className="terminal-target-group" key={section.label}>
+            <strong>{section.label}</strong>
+            {section.options.map(({ option, index }) => (
+              <button
+                type="button"
+                key={option.id}
+                data-terminal-target
+                data-active={index === activeIndex ? "true" : undefined}
+                onFocus={() => setActiveIndex(index)}
+                onMouseEnter={(event) => {
+                  setActiveIndex(index);
+                  setKeyboardNav(false);
+                  event.currentTarget.focus({ preventScroll: true });
+                }}
+                onClick={option.onSelect}
+                aria-label={`${section.label}: ${option.label}`}
+              >
+                <span className="terminal-target-icon">{option.icon}</span>
+                <span className="terminal-target-text">
+                  <span>{option.label}</span>
+                  {option.detail && <small>{option.detail}</small>}
+                </span>
+              </button>
+            ))}
+          </div>
+        ))}
+        {footer}
+      </div>
       {populated.length > 0 && (
-        <p className="terminal-target-hints" aria-hidden="true">
-          <kbd>↑</kbd>
-          <kbd>↓</kbd> Move
-          <kbd>↵</kbd> Open
-          <kbd>Esc</kbd> Close
-        </p>
+        <div className="menu-footer">
+          <MenuKeyHints />
+        </div>
       )}
     </div>
   );

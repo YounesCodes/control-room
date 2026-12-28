@@ -978,16 +978,19 @@ describe("complete app journeys with typed IPC fixtures", () => {
         expect(box.bottom).toBeLessThanOrEqual(row.bottom);
       }
       expect(node.scrollWidth).toBeLessThanOrEqual(node.clientWidth);
-      if (count === 5) expect(node.scrollHeight).toBeLessThanOrEqual(node.clientHeight);
-      else expect(node.scrollHeight).toBeGreaterThan(node.clientHeight);
+      const list = node.querySelector(".menu-scroll")!;
+      if (count === 5) expect(list.scrollHeight).toBeLessThanOrEqual(list.clientHeight);
+      else expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
+      const footer = node.querySelector(".menu-footer")!.getBoundingClientRect();
+      expect(list.getBoundingClientRect().bottom).toBeLessThanOrEqual(footer.top + 0.5);
       await userEvent.keyboard("{ArrowUp}");
       const last = menu.getByRole("button", { name: "Local terminals: Git Bash" });
       await expect.element(last).toHaveFocus();
       await expect
         .poll(
-          () => last.element().getBoundingClientRect().bottom - node.getBoundingClientRect().bottom,
+          () => last.element().getBoundingClientRect().bottom - list.getBoundingClientRect().bottom,
         )
-        .toBeLessThanOrEqual(-5);
+        .toBeLessThanOrEqual(0.5);
       await page.screenshot({ path: `../test-results/terminal-chooser-${count}.png` });
     },
   );

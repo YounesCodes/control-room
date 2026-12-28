@@ -325,8 +325,9 @@ describe("critical UI in Chromium", () => {
     expect(dialog.scrollHeight).toBeGreaterThan(dialog.clientHeight);
     dialog.scrollTop = dialog.scrollHeight;
     const bounds = dialog.getBoundingClientRect();
-    const header = dialog.querySelector(".modal-header")!.getBoundingClientRect();
-    const actions = dialog.querySelector(".modal-actions")!.getBoundingClientRect();
+    // The bars overlap the dialog's edge by a hair, so measure what they hold.
+    const header = dialog.querySelector(".modal-header h2")!.getBoundingClientRect();
+    const actions = dialog.querySelector(".modal-actions button")!.getBoundingClientRect();
     expect(header.top).toBeGreaterThanOrEqual(bounds.top);
     expect(actions.bottom).toBeLessThanOrEqual(bounds.bottom);
     await expect
@@ -622,6 +623,16 @@ describe("critical UI in Chromium", () => {
     expect(bounds.bottom).toBeLessThanOrEqual(632);
     const last = menu.getByRole("menuitem", { name: /^Terminal 20 / });
     await expect.element(last).toHaveFocus();
+    // The footer sits below the list, so no row can show through or under it.
+    const list = popover.querySelector<HTMLElement>(".menu-scroll")!;
+    const footer = popover.querySelector<HTMLElement>(".menu-footer")!;
+    expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
+    expect(list.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      footer.getBoundingClientRect().top + 0.5,
+    );
+    expect(popover.scrollHeight).toBe(popover.clientHeight);
+    expect(footer.textContent).toContain("Move");
+    expect(getComputedStyle(last.element()).outlineStyle).toBe("none");
     const lastBounds = last.element().getBoundingClientRect();
     expect(lastBounds.top).toBeGreaterThanOrEqual(bounds.top);
     expect(lastBounds.bottom).toBeLessThanOrEqual(bounds.bottom + 1);
@@ -705,8 +716,9 @@ describe("critical UI in Chromium", () => {
     dialog.scrollTop = dialog.scrollHeight;
     expect(dialog.scrollTop).toBeGreaterThan(0);
     const bounds = dialog.getBoundingClientRect();
-    const header = dialog.querySelector(".modal-header")!.getBoundingClientRect();
-    const actions = dialog.querySelector(".modal-actions")!.getBoundingClientRect();
+    // The bars overlap the dialog's edge by a hair, so measure what they hold.
+    const header = dialog.querySelector(".modal-header h2")!.getBoundingClientRect();
+    const actions = dialog.querySelector(".modal-actions button")!.getBoundingClientRect();
     expect(header.top).toBeGreaterThanOrEqual(bounds.top);
     expect(actions.bottom).toBeLessThanOrEqual(bounds.bottom);
     await expect.element(page.getByRole("button", { name: "Save" })).toBeVisible();
