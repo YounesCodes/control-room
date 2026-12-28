@@ -162,20 +162,23 @@ function npmHolders(manifest) {
 
 export function npmComponents(root) {
   const lock = JSON.parse(readFileSync(join(root, "package-lock.json"), "utf8"));
-  return Object.entries(lock.packages)
-    .filter(([path, entry]) => path && !entry.dev && !entry.devOptional)
-    .map(([path, entry]) => {
-      const folder = join(root, path);
-      const manifest = JSON.parse(readFileSync(join(folder, "package.json"), "utf8"));
-      const repository = manifest.repository?.url ?? manifest.repository;
-      const component = {
-        name: path.slice(path.lastIndexOf("node_modules/") + "node_modules/".length),
-        license: entry.license ?? manifest.license,
-        holders: npmHolders(manifest),
-        repository,
-      };
-      return { ...component, texts: componentTexts(component, folder) };
-    });
+  return (
+    Object.entries(lock.packages)
+      // npm never marks links as dev; the linked folder has its own entry, which it does mark.
+      .filter(([path, entry]) => path && !entry.dev && !entry.devOptional && !entry.link)
+      .map(([path, entry]) => {
+        const folder = join(root, path);
+        const manifest = JSON.parse(readFileSync(join(folder, "package.json"), "utf8"));
+        const repository = manifest.repository?.url ?? manifest.repository;
+        const component = {
+          name: path.slice(path.lastIndexOf("node_modules/") + "node_modules/".length),
+          license: entry.license ?? manifest.license,
+          holders: npmHolders(manifest),
+          repository,
+        };
+        return { ...component, texts: componentTexts(component, folder) };
+      })
+  );
 }
 
 function renderSection(title, components) {
