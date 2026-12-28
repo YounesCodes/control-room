@@ -34,12 +34,19 @@
   padding: 0 10px;
   color: var(--text-faint);
   transition:
+    background-color var(--motion-fast) var(--ease),
     border-color var(--motion-fast) var(--ease),
-    box-shadow var(--motion-fast) var(--ease);
+    color var(--motion-fast) var(--ease);
 }
 
 .search-field:hover {
   border-color: var(--border-strong);
+}
+
+/* Matches icon button hover. A focused field keeps its fill so typing stays calm. */
+.search-field:hover:not(:focus-within) {
+  background: var(--fill-active);
+  color: var(--text-strong);
 }
 
 .search-field:focus-within {

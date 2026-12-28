@@ -361,6 +361,12 @@
   border-color: transparent;
 }
 
+/* Closed, it is only an icon button, which has its own hover fill. */
+.systemd-search-control:hover:not(:focus-within, :has(.systemd-inline-search)) {
+  border-color: transparent;
+  background: transparent;
+}
+
 .systemd-search-control:has(.systemd-inline-search):focus-within {
   border-color: var(--text-muted);
 }
