@@ -1909,10 +1909,7 @@
   top: 8px;
   right: 16px;
   width: min(400px, calc(100% - 24px));
-  border-color: var(--border-overlay);
-  border-radius: var(--radius-md);
   background: var(--surface-overlay);
-  padding-left: 10px;
   box-shadow: var(--shadow-popover);
   animation: popover-in var(--motion-fast) var(--ease);
 }

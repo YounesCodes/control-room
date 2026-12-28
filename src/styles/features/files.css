@@ -55,10 +55,7 @@
   min-width: 0;
 }
 .file-path-field {
-  border-color: var(--border-subtle);
-  border-radius: var(--radius-sm);
   background: var(--surface-sunken);
-  padding-left: 10px;
 }
 .file-breadcrumbs {
   overflow-x: auto;

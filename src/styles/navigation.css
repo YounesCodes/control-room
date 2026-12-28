@@ -28,18 +28,22 @@
   min-height: 32px;
   align-items: center;
   gap: 8px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
   background: var(--search-fill);
-  padding: 0 13px;
+  padding: 0 10px;
   color: var(--text-faint);
   transition:
     border-color var(--motion-fast) var(--ease),
     box-shadow var(--motion-fast) var(--ease);
 }
 
-.search-field:focus-within {
+.search-field:hover {
   border-color: var(--border-strong);
+}
+
+.search-field:focus-within {
+  border-color: var(--text-muted);
   box-shadow: none;
   color: var(--text-muted);
 }
@@ -78,7 +82,6 @@
   height: 24px;
   flex: none;
   place-items: center;
-  border-radius: var(--radius-pill);
   color: var(--text-faint);
 }
 

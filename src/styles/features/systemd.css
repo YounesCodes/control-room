@@ -349,6 +349,7 @@
 }
 
 .systemd-search-control:has(.systemd-inline-search) {
+  border-color: var(--border);
   background: var(--search-fill);
 }
 
@@ -361,7 +362,7 @@
 }
 
 .systemd-search-control:has(.systemd-inline-search):focus-within {
-  border-color: var(--border-strong);
+  border-color: var(--text-muted);
 }
 
 .systemd-search-control:has(.systemd-inline-search) > .icon-button {
@@ -390,9 +391,8 @@
 
 .systemd-inline-search .icon-button {
   flex: none;
-  width: 26px;
-  height: 26px;
-  border-radius: var(--radius-pill);
+  width: 28px;
+  height: 28px;
 }
 
 .systemd-presence:not([data-leaving]) > .systemd-inline-search {
@@ -478,7 +478,7 @@
 }
 
 .systemd-tools-panel .search-field {
-  padding: 4px 6px 4px 13px;
+  padding: 4px 6px 4px 10px;
 }
 
 .systemd-filter-fields {

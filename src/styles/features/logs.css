@@ -49,14 +49,7 @@
 
 .log-source-field {
   gap: 7px;
-  border-color: var(--border-subtle);
-  border-radius: var(--radius-sm);
   background: var(--surface-sunken);
-  padding-left: 10px;
-}
-
-.log-source-field:hover {
-  border-color: var(--border-strong);
 }
 
 .log-source-field input {
@@ -291,7 +284,7 @@
   max-width: 420px;
   min-height: 31px;
   flex: 1 1 240px;
-  padding: 0 4px 0 13px;
+  padding: 0 4px 0 9px;
 }
 
 .log-match-count {
@@ -309,7 +302,7 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-muted);
 }

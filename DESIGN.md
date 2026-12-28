@@ -137,10 +137,9 @@ float above the app. A nested corner is never rounder than the one around it.
 
 Use the existing spacing, radius, and motion tokens. Prefer layout gaps over
 one-off margins. Search fields, form inputs, and selectors share one compact
-height and a single focus border without an extra glow. Inputs and selectors
-have a quiet border. Search fields are black pills with no border until focused;
-the terminal find bar, the folder path, and the log source picker keep the input
-shape. Selected text uses a neutral gray highlight, never the system blue.
+height, a quiet border, and a single focus border without an extra glow. Search
+fields are black, so they stand apart from the gray sidebar and from inputs.
+Selected text uses a neutral gray highlight, never the system blue.
 
 Transitions clarify a state change without delaying work. Compact controls dip
 slightly when pressed. Dense rows, tabs, and list items deepen their fill
