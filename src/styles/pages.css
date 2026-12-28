@@ -163,7 +163,6 @@ dd {
 .list-panel > .search-field {
   min-height: 32px;
   margin-bottom: 12px;
-  padding: 0 10px;
 }
 
 .systemd-list-controls {

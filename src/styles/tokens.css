@@ -55,6 +55,7 @@
 
   --surface-base: #090909;
   --surface-sunken: #0c0c0c;
+  --search-fill: #000;
   --surface-chrome: #111;
   --surface-card: #101010;
   --surface-raised: #171717;
@@ -95,6 +96,7 @@
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-xl: 16px;
+  --radius-pill: 99px;
   --radius-window: 10px;
   --scrollbar-size: 8px;
   --scrollbar-thin: 6px;

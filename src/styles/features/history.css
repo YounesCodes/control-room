@@ -156,7 +156,6 @@
 
 .history-search-row .search-field {
   width: min(460px, 100%);
-  padding: 0 10px;
 }
 
 .history-opt-in + .history-search-row {
