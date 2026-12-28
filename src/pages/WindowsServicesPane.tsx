@@ -11,6 +11,7 @@ import {
   SkeletonRows,
   SkeletonText,
 } from "../components/PanelState";
+import { ServiceIcon } from "../components/ServiceIcon";
 import { ResizableSplit } from "../components/ResizablePanels";
 import type { SavedConnection, WindowsService } from "../types";
 
@@ -147,15 +148,18 @@ export function WindowsServicesPane({ connection }: { connection: SavedConnectio
               className={`dense-row${selectedId === service.id ? " selected-row" : ""}`}
               onClick={() => setSelectedId(service.id)}
             >
-              <span
-                className={`service-indicator service-${service.state === "running" ? "active" : "inactive"}`}
-                aria-hidden="true"
-              />
+              <ServiceIcon />
               <span className="row-main">
                 <strong>{service.displayName}</strong>
                 <small>{service.id}</small>
               </span>
-              <span className="row-state">{service.state}</span>
+              <span className="row-state">
+                <span
+                  className={`service-indicator service-${service.state === "running" ? "active" : "inactive"}`}
+                  aria-hidden="true"
+                />
+                {service.state}
+              </span>
             </button>
           ))}
           {!filtered.length && (

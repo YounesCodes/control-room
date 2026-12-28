@@ -1,12 +1,16 @@
+.history-page > * {
+  max-width: 1040px;
+  margin-inline: auto;
+}
+
 .skeleton .history-command {
-  padding-block: 14px;
+  padding-block: 7px;
 }
 
 .history-opt-in {
-  max-width: 780px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-card);
   padding: 20px;
 }
 
@@ -147,8 +151,7 @@
 }
 
 .history-search-row {
-  max-width: 980px;
-  margin-bottom: 16px;
+  margin-bottom: 8px;
 }
 
 .history-search-row .search-field {
@@ -161,7 +164,7 @@
 }
 
 .history-list {
-  max-width: 980px;
+  padding-bottom: 8px;
 }
 
 .history-list:not([data-loading]) {
@@ -180,14 +183,25 @@
 
 .history-group > h3 {
   position: sticky;
-  top: -26px;
+  z-index: 1;
+  top: -24px;
   margin: 0;
-  border-bottom: 1px solid var(--border);
-  padding: 8px 5px;
+  padding: 8px 4px;
   background: var(--app-bg);
   color: var(--text-muted);
   font-size: 11.5px;
   font-weight: 500;
+}
+
+.history-day {
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-card);
+}
+
+.history-row + .history-row .history-row-inner {
+  border-top: 1px solid var(--border-subtle);
 }
 
 .history-row {
@@ -206,25 +220,24 @@
 
 .history-row-inner {
   display: grid;
-  grid-template-columns: 70px 40px minmax(0, 1fr) auto;
+  grid-template-columns: 76px 34px minmax(0, 1fr) auto;
   grid-template-areas:
     "time status command actions"
     ". . cwd .";
   align-items: center;
-  gap: 5px 10px;
+  gap: 3px 14px;
   min-height: 0;
   overflow: hidden;
-  border-bottom: 1px solid var(--border-subtle);
-  padding: 10px 5px;
+  padding: 11px 12px 11px 16px;
   transition:
     background-color var(--motion-fast) var(--ease),
     padding-block var(--motion-med) var(--ease),
-    border-bottom-width var(--motion-med) var(--ease);
+    border-top-width var(--motion-med) var(--ease);
 }
 
 .history-row[data-removing] .history-row-inner {
   padding-block: 0;
-  border-bottom-width: 0;
+  border-top-width: 0;
 }
 
 .history-row:hover .history-row-inner,
@@ -242,7 +255,7 @@
 .exit-status {
   grid-area: status;
   display: inline-flex;
-  justify-content: flex-end;
+  justify-content: center;
   font-size: 11px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
@@ -253,7 +266,10 @@
 }
 
 .exit-failure {
-  color: var(--failure);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--failure) 13%, transparent);
+  padding: 2px 6px;
+  color: color-mix(in srgb, var(--failure) 70%, var(--text-strong));
 }
 
 .exit-unknown {
@@ -268,12 +284,9 @@
   max-width: 100%;
   max-height: 220px;
   overflow: auto;
-  border-radius: var(--radius-md);
-  background: var(--surface-raised);
-  padding: 8px 10px;
   color: var(--text);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 400;
   line-height: 1.65;
   user-select: text;
@@ -291,7 +304,7 @@
   grid-area: cwd;
   min-width: 0;
   color: var(--text-faint);
-  font-size: 10.5px;
+  font-size: 11px;
   overflow-wrap: anywhere;
   user-select: text;
 }

@@ -897,6 +897,10 @@
         {
           "scenario": "loading",
           "states": ["windows-services"]
+        },
+        {
+          "scenario": "services",
+          "states": ["windows", "macos"]
         }
       ],
       "entryPoints": [

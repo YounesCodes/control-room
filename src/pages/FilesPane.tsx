@@ -569,7 +569,9 @@ export function FilesPane({
                           isFolder ? openFolder(join(folder.path, entry.name)) : void pick(entry)
                         }
                       >
-                        <Icon size={17} />
+                        <span className="row-tile" data-kind={entry.kind} aria-hidden="true">
+                          <Icon size={15} />
+                        </span>
                         <span onMouseEnter={showOverflowTitle}>
                           {matchedName(entry.name, match)}
                         </span>

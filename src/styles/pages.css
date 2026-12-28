@@ -5,7 +5,7 @@
 
 .history-page,
 .logs-page {
-  padding: 26px 30px;
+  padding: 24px 28px;
 }
 
 .page-heading {
@@ -20,7 +20,7 @@
 .detail-panel h2 {
   margin: 0 0 5px;
   color: var(--text);
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 650;
   letter-spacing: -0.01em;
 }
@@ -36,10 +36,6 @@
 .compact-heading {
   align-items: center;
   margin-bottom: 15px;
-}
-
-.compact-heading h2 {
-  font-size: 17px;
 }
 
 .definition-grid {
@@ -150,11 +146,19 @@ dd {
 .detail-panel {
   min-height: 0;
   overflow: auto;
-  padding: 22px 24px;
+  padding: 20px;
+}
+
+/* The inspector beside a list floats like the ones over the graphs. */
+.split-page > .detail-panel {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-card);
+  margin: 12px 12px 12px 4px;
 }
 
 .list-panel {
-  border-right: 1px solid var(--border);
+  padding-inline: 16px;
 }
 
 .detail-panel:focus-visible,
@@ -170,7 +174,7 @@ dd {
 
 .systemd-list-controls {
   display: grid;
-  grid-template-columns: minmax(120px, 1fr) repeat(2, minmax(0, 92px));
+  grid-template-columns: minmax(120px, 1fr) repeat(2, minmax(0, 116px));
   gap: 8px;
   margin-bottom: 12px;
 }
@@ -197,7 +201,7 @@ dd {
 }
 
 .windows-service-list-controls {
-  grid-template-columns: minmax(120px, 1fr) minmax(0, 110px);
+  grid-template-columns: minmax(120px, 1fr) minmax(0, 116px);
 }
 
 .port-list-controls .search-field {
@@ -214,8 +218,6 @@ dd {
 
 .systemd-list-controls select {
   width: 100%;
-  min-height: 32px;
-  padding-top: 0;
-  padding-bottom: 0;
-  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

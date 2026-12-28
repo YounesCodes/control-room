@@ -98,6 +98,10 @@ things and never imply state.
 
 ### Marks and icons
 
+Rows of services, files, and units start with an icon tile that names their
+kind, so a list can be scanned down its left edge. A healthy state is a dot and
+quiet text. Only a problem gets a tinted badge.
+
 OS, shell, and image marks stay gray at rest and reveal their brand color on
 hover, keyboard focus, or selection. Menus and pickers show the color at once,
 because there it is what tells the items apart. A connection shows the icon its
@@ -223,6 +227,7 @@ actions belong in Settings, not in the titlebar or the sidebar.
 
 Graph views share one pan-and-zoom canvas, its camera controls, its selection
 behavior, and its inspector layout. Fit the whole graph on load and reset.
+Toolbars float over the canvas in one elevated style.
 Selecting a node opens a closable inspector from the right. Close, Escape, and
 clicking empty canvas close it and return focus to the node. Inspectors have a
 fixed heading and fixed actions around a separately scrolling body. Route

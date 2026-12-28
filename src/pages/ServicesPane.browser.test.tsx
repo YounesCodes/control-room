@@ -596,7 +596,10 @@ it.each([900, 1000, 1280])(
       expect(heading.getBoundingClientRect().height).toBe(height);
       const mode = screen.getByRole("group", { name: "Systemd view" });
       const actions = document.querySelector<HTMLElement>(".systemd-toolbar-actions")!;
-      expect(actions.getBoundingClientRect().top).toBeLessThan(mode.getBoundingClientRect().bottom);
+      const tools = document.querySelector<HTMLElement>(".systemd-mode-tools")!;
+      expect(actions.getBoundingClientRect().top).toBeLessThan(
+        Math.max(mode.getBoundingClientRect().bottom, tools.getBoundingClientRect().bottom),
+      );
       expect(actions.getBoundingClientRect().right).toBeLessThanOrEqual(
         heading.getBoundingClientRect().right,
       );

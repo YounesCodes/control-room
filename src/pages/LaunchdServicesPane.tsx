@@ -1,3 +1,4 @@
+import { ServiceIcon } from "../components/ServiceIcon";
 import { ResizableSplit } from "../components/ResizablePanels";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FileClock, RefreshCw, Search } from "lucide-react";
@@ -192,14 +193,18 @@ export function LaunchdServicesPane({
               key={unit.id}
               onClick={() => setSelectedId(unit.id)}
             >
-              <span className={`service-indicator service-${unit.activeState}`} />
+              <ServiceIcon kind={unit.unitType} />
               <span className="row-main">
                 <strong>{unit.id}</strong>
                 <small>{unit.description || "No description"}</small>
               </span>
-              <span className="row-state unit-row-state">
-                <span className="unit-type-label">{unit.unitType}</span>
-                <span>{unit.subState}</span>
+              <span className="unit-type-label">{unit.unitType}</span>
+              <span className="row-state" data-state={unit.activeState}>
+                <span
+                  className={`service-indicator service-${unit.activeState}`}
+                  aria-hidden="true"
+                />
+                {unit.subState}
               </span>
             </button>
           ))}

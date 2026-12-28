@@ -3783,7 +3783,9 @@ describe("complete app journeys with typed IPC fixtures", () => {
     expect(page.getByLabelText("Command failed, exit code 130").element().textContent).toBe("130");
     const statuses = panel.querySelectorAll<HTMLElement>(".exit-status");
     for (const status of statuses) {
-      expect(getComputedStyle(status).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+      // Only a failed command draws attention with a tint.
+      const tinted = getComputedStyle(status).backgroundColor !== "rgba(0, 0, 0, 0)";
+      expect(tinted).toBe(status.textContent === "130");
       expect(getComputedStyle(status).borderTopWidth).toBe("0px");
     }
     if (width <= 640) {

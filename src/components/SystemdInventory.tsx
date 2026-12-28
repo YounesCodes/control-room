@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { ServiceIcon } from "./ServiceIcon";
 import { EmptyState } from "./PanelState";
 import type { SystemdExplorerState, SystemdUnit } from "../types";
 import { systemdStateLabel } from "../lib/systemd-units";
@@ -176,11 +177,12 @@ export function SystemdInventory({
             title={unit.id + "\n" + unit.description}
             onClick={() => onSelect(unit.id)}
           >
+            <ServiceIcon kind={unit.id.slice(unit.id.lastIndexOf(".") + 1)} />
             <span className="row-main">
               <strong>{unit.id}</strong>
               <small>{unit.description || "No description"}</small>
             </span>
-            <span className="row-state unit-row-state">
+            <span className="row-state unit-row-state" data-state={unit.activeState}>
               <span
                 className={"service-indicator service-" + unit.activeState}
                 aria-hidden="true"

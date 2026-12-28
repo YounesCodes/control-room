@@ -3,6 +3,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  scrollbar-gutter: auto;
   container-type: inline-size;
 }
 
@@ -10,7 +11,6 @@
   --systemd-switch-ease: cubic-bezier(0.4, 0, 0.6, 1);
   --search-layout-duration: 180ms;
   --search-layout-ease: ease-in;
-  --search-actions-min-width: 280px;
   position: relative;
   flex: none;
   z-index: 5;
@@ -57,9 +57,9 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  min-height: 50px;
-  padding: 8px 14px;
-  border-bottom: 1px solid var(--border);
+  min-height: 52px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .systemd-heading h2 {
@@ -158,8 +158,8 @@
 .systemd-view-switch {
   margin-left: 8px;
   padding: 2px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
+  background: var(--fill-control);
 }
 
 .systemd-view-switch button,
@@ -310,22 +310,23 @@
   }
 }
 
-@container (min-width: 641px) and (max-width: 960px) {
-  .systemd-mode-tools {
-    order: 4;
-    flex-basis: 100%;
-  }
-}
-
+/* A second row holds the tools: what to list on the left, actions on the right. */
 @container (max-width: 960px) {
   .systemd-toolbar-tools {
-    display: contents;
+    min-width: 0;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+  }
+  .systemd-mode-tools > .systemd-presence > * {
+    justify-self: start;
+  }
+  .systemd-mode-tools > .systemd-presence[data-leaving] > * {
+    right: auto;
+    left: 2px;
   }
   .systemd-toolbar .systemd-toolbar-actions {
-    order: 2;
-    min-width: min(100%, var(--search-actions-min-width));
+    min-width: 0;
     flex: 1 1 90px;
-    margin-left: auto;
   }
 }
 
@@ -547,7 +548,6 @@
 .systemd-inventory .dense-list {
   min-height: 0;
   flex: 1;
-  border-top: 0;
   overflow-x: hidden;
 }
 
@@ -560,9 +560,7 @@
   min-height: 44px;
   min-width: 0;
   max-width: 100%;
-  padding: 5px 9px;
-  border-bottom-color: transparent;
-  border-radius: var(--radius-lg);
+  padding: 5px 12px 5px 8px;
 }
 
 .systemd-inventory-rows {
@@ -578,9 +576,9 @@
   left: 0;
   right: 0;
   height: 44px;
-  border: 1.5px solid var(--accent);
-  border-radius: var(--radius-lg);
-  background: var(--fill-selected);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--fill-current);
   pointer-events: none;
 }
 
@@ -595,14 +593,11 @@
 .systemd-inventory .selected-row,
 .systemd-inventory .selected-row:hover {
   background: transparent;
+  box-shadow: none;
 }
 
 .systemd-inventory .selected-row:focus-visible {
   outline: none;
-}
-
-.systemd-inventory .selected-row::before {
-  content: none;
 }
 
 .systemd-inventory .row-main {
@@ -1228,21 +1223,8 @@
   .systemd-unit-count {
     display: none;
   }
-  .systemd-mode-tools {
-    order: 4;
-    flex-basis: 100%;
-  }
-  .systemd-toolbar .systemd-toolbar-actions {
-    order: 5;
-  }
-  .systemd-mode-tools > .systemd-presence > * {
-    justify-self: center;
-  }
-  .systemd-mode-tools > .systemd-presence[data-leaving] > * {
-    left: 0;
-    right: 0;
-    width: max-content;
-    margin-inline: auto;
+  .systemd-inspector.arch-detail {
+    width: calc(100% - 24px);
   }
   .systemd-explorer-stage.inspecting .systemd-inventory {
     padding-right: 12px;

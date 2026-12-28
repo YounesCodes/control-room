@@ -180,8 +180,8 @@
   flex: 1;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
   background: var(--terminal-bg);
 }
 
@@ -191,8 +191,8 @@
   align-items: center;
   gap: 8px 10px;
   border-bottom: 1px solid var(--border-subtle);
-  background: var(--surface-chrome);
-  padding: 7px 8px;
+  background: var(--surface-card);
+  padding: 8px 10px;
 }
 
 .log-range-button {
@@ -317,8 +317,8 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
+  background: var(--fill-control);
   margin-right: 6px;
   padding: 2px;
 }
@@ -449,12 +449,7 @@
 }
 
 .log-stamp {
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--text) 8%, transparent);
-  padding-inline: 0.5ch;
   margin-right: 0.5ch;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
 }
 
 .log-separator {
