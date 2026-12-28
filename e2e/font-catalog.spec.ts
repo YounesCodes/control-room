@@ -10,7 +10,7 @@ import { join } from "node:path";
 const liveFonts = isLinux || process.env.CONTROL_ROOM_LIVE_FONTS === "1" ? describe : describe.skip;
 
 liveFonts("public font catalog in the native WebView", () => {
-  it("renders a font preview without installing or changing the saved font", async () => {
+  it("renders a font preview without installing the font", async () => {
     const localData = process.env.LOCALAPPDATA;
     if (!isMac && !isLinux && !localData)
       throw new Error("LOCALAPPDATA is required to inspect user-installed fonts.");
@@ -41,10 +41,14 @@ liveFonts("public font catalog in the native WebView", () => {
           family,
         ),
       );
-      expect((await savedSettings()).terminalFontFamily).toBe(settings.terminalFontFamily);
       expect(snapshot()).toEqual(before);
+      // Settings save on their own here, so put the original font back.
+      const saved = async (expected: string) =>
+        browser.waitUntil(async () => (await savedSettings()).terminalFontFamily === expected);
+      await saved(family);
+      await current.setValue(settings.terminalFontFamily);
+      await saved(settings.terminalFontFamily);
       await $("aria/Close Settings").click();
-      await $("button=Discard").click();
       return;
     }
     const current = $("[role=combobox][aria-controls=font-suggestions]");

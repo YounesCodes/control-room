@@ -355,7 +355,7 @@ export function HostMetrics({
         ref={trigger}
         onClick={() => setOpen((value) => !value)}
         aria-label={`${status}: Host metrics for ${name}`}
-        title={status === "Live" ? `Readings for ${name}` : statusDescription}
+        title={status === "Live" ? `Host metrics for ${name}` : statusDescription}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
       >
