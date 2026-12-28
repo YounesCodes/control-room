@@ -13,6 +13,7 @@ import {
   focusElement,
   openScratchpad,
   resetPanelSizes,
+  resizeWindow,
 } from "./helpers";
 import type { PersistedWorkspaceState } from "../src/types";
 
@@ -44,19 +45,22 @@ describe("Resizable panels in the native app", () => {
         label: "main",
       });
     // The Mac traffic-light action enters full screen; AppKit zoom has different standard-frame semantics.
-    if (isMac) await browser.fullscreenWindow();
-    else await $("aria/Maximize or restore window").click();
+    await resizeWindow(() =>
+      isMac ? browser.fullscreenWindow() : $("aria/Maximize or restore window").click(),
+    );
     await browser.waitUntil(expanded);
     await openScratchpad();
     await browser.waitUntil(fitsWindow);
-    if (isMac)
-      await browser.setWindowRect(
-        originalWindow.x,
-        originalWindow.y,
-        originalWindow.width,
-        originalWindow.height,
-      );
-    else await $("aria/Maximize or restore window").click();
+    await resizeWindow(() =>
+      isMac
+        ? browser.setWindowRect(
+            originalWindow.x,
+            originalWindow.y,
+            originalWindow.width,
+            originalWindow.height,
+          )
+        : $("aria/Maximize or restore window").click(),
+    );
     await browser.waitUntil(async () => !(await expanded()));
     await openScratchpad();
     await browser.waitUntil(fitsWindow);

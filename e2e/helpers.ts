@@ -194,16 +194,29 @@ async function waitForSettledLinuxWindow() {
     },
     { timeout: 20_000, timeoutMsg: "The window manager did not manage the app window" },
   );
-  let previous = "";
+  await waitForSettledViewport();
+}
+
+const viewportSize = () => browser.execute(() => `${innerWidth}x${innerHeight}`);
+
+async function waitForSettledViewport(before = "") {
+  let previous = before;
   await browser.waitUntil(
     async () => {
-      const viewport = await browser.execute(() => `${innerWidth}x${innerHeight}`);
-      const settled = viewport === previous;
+      const viewport = await viewportSize();
+      const settled = viewport !== before && viewport === previous;
       previous = viewport;
       return settled;
     },
-    { timeout: 20_000, interval: 250, timeoutMsg: "The app viewport kept resizing after launch" },
+    { timeout: 20_000, interval: 250, timeoutMsg: "The app viewport did not settle at a new size" },
   );
+}
+
+/** Change the window's size and wait for the page to follow; its controls move with it. */
+export async function resizeWindow(resize: () => Promise<unknown>) {
+  const before = await viewportSize();
+  await resize();
+  await waitForSettledViewport(before);
 }
 
 export async function cleanRuntime() {
