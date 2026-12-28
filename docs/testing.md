@@ -116,7 +116,7 @@ unit inspector), `sidebar` (`short`, `long`, and open host menu), `logs` (stoppe
 streaming, level filters, search, source filtering, and time ranges), `loading`
 (first-read skeletons held open across views and dialogs), `splits` (Focus Mode and
 one-, two-, and three-pane groups, where `three-pane` scrolls inside the terminal
-area at compact width), `metrics` (manual-clock host readings across live, reading,
+area at compact width, and `pane-swap` holds a pane drag open), `metrics` (manual-clock host readings across live, reading,
 stale, unavailable, and short-history states), and `tabs` (overflowing tab row,
 All terminals menu, New terminal menu, Local shells settings, and stopped
 administrator shells). Data is synthetic and network requests outside the fixture

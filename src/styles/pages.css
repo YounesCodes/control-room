@@ -75,7 +75,7 @@ dd {
 .primary-button,
 .secondary-button,
 .danger-button,
-.panel-state button {
+.panel-state button:not(.secondary-button) {
   display: inline-flex;
   min-height: 34px;
   align-items: center;
@@ -96,18 +96,18 @@ dd {
 }
 
 .primary-button,
-.panel-state button {
+.panel-state button:not(.secondary-button) {
   background: var(--button-primary);
   color: var(--text-strong);
 }
 
 .primary-button:hover:not(:disabled),
-.panel-state button:hover:not(:disabled) {
+.panel-state button:not(.secondary-button):hover:not(:disabled) {
   background: var(--button-primary-hover);
 }
 
 .primary-button:disabled {
-  background: var(--fill-control);
+  background: var(--button-fill);
   color: var(--text-faint);
   opacity: 1;
 }

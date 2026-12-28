@@ -70,6 +70,10 @@
   --fill-text-selection: #474747;
   --fill-current: #202020;
   /* Button fills are translucent so they stay one step above any surface. */
+  /* Where a dragged tab, pane, or file will land. */
+  --drop-fill: rgb(255 255 255 / 9%);
+  --drop-border: rgb(255 255 255 / 26%);
+  --drop-backdrop: rgb(9 9 9 / 86%);
   --button-fill: rgb(255 255 255 / 8%);
   --button-fill-hover: rgb(255 255 255 / 13%);
   --button-primary: rgb(255 255 255 / 20%);
@@ -83,6 +87,7 @@
   --on-accent: #000;
 
   --border-strong: #444;
+  --pane-active-border: #7a7a7a;
   --border: #2b2b2b;
   --border-subtle: #212121;
   --border-faint: #181818;

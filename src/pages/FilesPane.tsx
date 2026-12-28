@@ -439,6 +439,7 @@ export function FilesPane({
       className="feature-page files-page"
       data-file-workspace={canUpload ? workspaceId : undefined}
       data-upload-folder={folder?.path}
+      data-drop-label={folder ? `Upload to ${folder.path}` : undefined}
     >
       <header className="page-heading compact-heading">
         <h2>Files</h2>
@@ -633,9 +634,16 @@ export function FilesPane({
       ) : (
         <div className="file-scroll">
           {activity}
-          <Skeleton label="Reading remote folder">
-            <Bone shape="control" width="100%" />
-            <SkeletonRows count={6} />
+          <Skeleton label="Reading remote folder" className="file-browser">
+            <div className="file-location">
+              <Bone width="180px" />
+            </div>
+            <div className="file-filter">
+              <Bone shape="control" width="340px" />
+            </div>
+            <div className="file-list">
+              <SkeletonRows count={6} lead />
+            </div>
           </Skeleton>
         </div>
       )}

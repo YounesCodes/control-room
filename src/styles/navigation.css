@@ -132,7 +132,13 @@
 .sidebar-top-heading {
   min-height: var(--titlebar-height);
   flex: none;
-  padding: 0 20px 0 18px;
+  padding: 0 6px 0 18px;
+}
+
+/* The count sits centered above the add button. */
+.sidebar-top-heading span:last-of-type {
+  width: 31px;
+  text-align: center;
 }
 
 .sidebar-top-heading > * {
@@ -157,7 +163,9 @@
   align-self: stretch;
   min-height: 0;
   gap: 8px;
-  padding: 0 16px 0 0;
+  /* Ends where the rail does, so the count lines up with the add button below. */
+  width: calc(var(--connection-rail-width) - var(--mac-window-controls-space));
+  padding: 0 6px 0 0;
 }
 
 .sidebar-search-row {

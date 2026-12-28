@@ -19,7 +19,7 @@ export function InspectorDisclosure({
       open={open}
       onToggle={onToggle ? (event) => onToggle(event.currentTarget.open) : undefined}
     >
-      <summary>{title}</summary>
+      <summary className="inspector-disclosure-summary">{title}</summary>
       <div className="inspector-disclosure-body">{children}</div>
     </details>
   );

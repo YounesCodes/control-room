@@ -197,6 +197,10 @@ function Fixture() {
         <aside className="sidebar workspace-open">
           <button onClick={() => setSizes({})}>Reset layout</button>
           <button onClick={() => setRemote(!remote)}>Toggle remote workspace</button>
+          <div className="sidebar-heading sidebar-top-heading">
+            <span>Connections</span>
+            <span>26</span>
+          </div>
           <div className="sidebar-search-row">
             <label className="search-field sidebar-search">
               <input aria-label="Filter connections" placeholder="Search" />
@@ -392,7 +396,7 @@ describe("resizable connection panels in Chromium", () => {
     }
   });
 
-  it("keeps the sidebar at one width and centers the add button beside the search", async () => {
+  it("keeps the sidebar at one width and lines up the count, add button and search", async () => {
     mount();
     for (const width of [900, 1100, 1440]) {
       await page.viewport(width, 640);
@@ -401,6 +405,10 @@ describe("resizable connection panels in Chromium", () => {
       const search = document.querySelector(".sidebar-search")!.getBoundingClientRect();
       const icon = document.querySelector(".sidebar-add svg")!.getBoundingClientRect();
       expect(icon.left - search.right).toBeCloseTo(rail.right - icon.right, 1);
+      const count = document.createRange();
+      count.selectNodeContents(document.querySelector(".sidebar-top-heading > span:last-child")!);
+      const { left, width: textWidth } = count.getBoundingClientRect();
+      expect(Math.abs(left + textWidth / 2 - (icon.left + icon.width / 2))).toBeLessThan(0.6);
     }
     expect(document.querySelector(".sidebar [role=separator]")).toBeNull();
     const result = await runAxe(mountNode!, {

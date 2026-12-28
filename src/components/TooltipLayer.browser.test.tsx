@@ -57,7 +57,7 @@ describe("tooltip viewport bounds", () => {
     await page.viewport(320, 240);
     mount("left", "a".repeat(1000));
     await expect.element(page.getByRole("button", { name: "Target" })).toBeVisible();
-    await page.getByRole("button", { name: "Target" }).click();
+    await userEvent.tab();
     await expect.element(page.getByRole("tooltip")).toBeVisible();
     const tooltip = page.getByRole("tooltip").element();
     expect(tooltip.scrollWidth).toBeLessThanOrEqual(304);

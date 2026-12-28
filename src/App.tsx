@@ -89,7 +89,7 @@ import {
   type TabDragOut,
   type WorkspaceTabOption,
 } from "./components/WorkspaceTabScroller";
-import { TerminalLayoutControls } from "./components/TerminalLayoutControls";
+import { TerminalDropCaption, TerminalLayoutControls } from "./components/TerminalLayoutControls";
 import { useTerminalLayoutMotion } from "./hooks/use-terminal-layout-motion";
 import { useWorkspacePersistence } from "./hooks/use-workspace-persistence";
 import { useWorkspaceSession } from "./hooks/use-workspace-session";
@@ -1103,7 +1103,7 @@ export function App() {
       const button = scratchpadButtonRef.current;
       const rect = button ? unscaledRect(button) : null;
       if (rect)
-        setScratchpadAt(anchoredPopoverAt(rect, Math.min(320, window.innerWidth - 40), 380));
+        setScratchpadAt(anchoredPopoverAt(rect, Math.min(360, window.innerWidth - 40), 460));
     };
     position();
     window.addEventListener("resize", position);
@@ -2607,7 +2607,9 @@ export function App() {
       <div className="terminal-drop-layer" aria-hidden="true">
         {landing ? (
           <div className="terminal-drop-preview" style={pixels(landing)}>
-            <span>{tabSplitCaption[split.zone](label(split.target))}</span>
+            <TerminalDropCaption zone={split.zone}>
+              {tabSplitCaption[split.zone](label(split.target))}
+            </TerminalDropCaption>
           </div>
         ) : (
           <div

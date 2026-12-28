@@ -364,7 +364,7 @@ export function ScratchpadEditor({
                 }
               }}
             >
-              <RefreshCw size={13} />
+              <RefreshCw size={15} />
             </button>
           )}
           <button
@@ -375,7 +375,7 @@ export function ScratchpadEditor({
             disabled={!undoRef.current.length}
             onClick={undoEdit}
           >
-            <Undo2 size={13} />
+            <Undo2 size={15} />
           </button>
           <button
             type="button"
@@ -385,7 +385,7 @@ export function ScratchpadEditor({
             disabled={!redoRef.current.length}
             onClick={redoEdit}
           >
-            <Redo2 size={13} />
+            <Redo2 size={15} />
           </button>
           <button
             type="button"
@@ -395,7 +395,7 @@ export function ScratchpadEditor({
             disabled={!text}
             onClick={() => setEditedText("")}
           >
-            <Eraser size={13} />
+            <Eraser size={15} />
           </button>
           <button
             type="button"
@@ -405,7 +405,7 @@ export function ScratchpadEditor({
             disabled={!hasRecord && !text}
             onClick={() => setDeleteOpen(true)}
           >
-            <Trash2 size={13} />
+            <Trash2 size={15} />
           </button>
         </div>
       </div>

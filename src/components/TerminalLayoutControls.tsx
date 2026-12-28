@@ -7,7 +7,15 @@ import {
   type RefObject,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { Columns2, Rows2 } from "lucide-react";
+import {
+  ArrowLeftRight,
+  Columns2,
+  PanelBottom,
+  PanelLeft,
+  PanelRight,
+  PanelTop,
+  Rows2,
+} from "lucide-react";
 import { createPortal } from "react-dom";
 import {
   getTerminalPanePixels,
@@ -53,6 +61,31 @@ const dropCaption: Record<TerminalDropZone, (target: string) => string> = {
   top: (target) => `Dock above ${target}`,
   bottom: (target) => `Dock below ${target}`,
 };
+
+const dropIcon = {
+  center: ArrowLeftRight,
+  left: PanelLeft,
+  right: PanelRight,
+  top: PanelTop,
+  bottom: PanelBottom,
+};
+
+/** Says where a dragged tab or pane will land, with the side it takes. */
+export function TerminalDropCaption({
+  zone,
+  children,
+}: {
+  zone: TerminalDropZone;
+  children: ReactNode;
+}) {
+  const Icon = dropIcon[zone];
+  return (
+    <span>
+      <Icon size={15} aria-hidden="true" />
+      <span>{children}</span>
+    </span>
+  );
+}
 
 const ARRANGE_WIDTH = 288;
 const ARRANGE_MAP_WIDTH = 264;
@@ -332,7 +365,9 @@ export function TerminalLayoutControls({
               className="terminal-drop-preview"
               style={getTerminalPanePixels(preview, viewport) ?? undefined}
             >
-              <span>{dropCaption[drop.zone](labels[drop.target])}</span>
+              <TerminalDropCaption zone={drop.zone}>
+                {dropCaption[drop.zone](labels[drop.target])}
+              </TerminalDropCaption>
             </div>
           )}
         </div>

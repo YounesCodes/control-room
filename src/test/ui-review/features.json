@@ -589,7 +589,7 @@
       "capture": [
         {
           "scenario": "splits",
-          "states": ["two-pane", "three-pane"]
+          "states": ["two-pane", "three-pane", "pane-swap"]
         }
       ],
       "entryPoints": [
@@ -639,7 +639,7 @@
       "capture": [
         {
           "scenario": "splits",
-          "states": ["two-pane", "three-pane"]
+          "states": ["two-pane", "three-pane", "pane-swap"]
         }
       ],
       "entryPoints": [

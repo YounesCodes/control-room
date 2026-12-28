@@ -214,18 +214,30 @@
 .log-range-presets {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 2px;
+  border-radius: var(--radius-md);
+  background: var(--button-fill);
+  padding: 3px;
 }
 
 .log-range-presets button {
+  min-height: 28px;
   flex: 1 0 auto;
+  border-radius: var(--radius-sm);
+  background: transparent;
   padding-inline: 10px;
+  color: var(--text-muted);
+  font-size: 12px;
   white-space: nowrap;
 }
 
-.log-range-presets [aria-pressed="true"] {
-  border-color: var(--text-muted);
-  background: var(--fill-active);
+.log-range-presets button:hover:not(:disabled) {
+  background: transparent;
+  color: var(--text-strong);
+}
+
+.log-range-presets button[aria-pressed="true"]:not(:disabled) {
+  background: var(--button-primary);
   color: var(--text-strong);
 }
 
@@ -526,7 +538,7 @@
   min-height: 34px;
   align-items: center;
   gap: 7px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-overlay);
   border-radius: 999px;
   background: var(--surface-overlay);
   padding: 0 13px;

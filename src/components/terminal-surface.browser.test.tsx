@@ -1003,10 +1003,10 @@ it("puts the reconnect action on the ended-session notice", async () => {
       const text = message.getBoundingClientRect();
       const recovery = button.getBoundingClientRect();
       expect(Math.abs(text.y + text.height / 2 - recovery.y - recovery.height / 2)).toBeLessThan(1);
-      expect(recovery.right).toBeCloseTo(banner.right, 0);
-      expect(recovery.top).toBeCloseTo(banner.top, 0);
-      expect(recovery.bottom).toBeCloseTo(banner.bottom - 1, 0);
-      expect(text.right).toBeCloseTo(recovery.left, 0);
+      expect(banner.right - recovery.right).toBeCloseTo(8, 0);
+      expect(recovery.top - banner.top).toBeGreaterThanOrEqual(4);
+      expect(banner.bottom - recovery.bottom).toBeGreaterThanOrEqual(4);
+      expect(text.right).toBeLessThanOrEqual(recovery.left);
       const icon = button.querySelector("svg")!.getBoundingClientRect();
       const label = button.querySelector("span")!.getBoundingClientRect();
       expect(Math.abs(icon.y + icon.height / 2 - label.y - label.height / 2)).toBeLessThan(1);

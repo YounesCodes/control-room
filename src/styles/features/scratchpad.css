@@ -8,12 +8,9 @@
 }
 
 .scratchpad-save-state {
-  color: var(--text-faint);
-  font-size: 11px;
-}
-
-.scratchpad-save-state {
   flex: none;
+  color: var(--text-muted);
+  font-size: 11.5px;
 }
 
 .scratchpad-save-error,
@@ -60,10 +57,8 @@
 }
 
 .scratchpad-edit-actions .icon-button {
-  width: 24px;
-  height: 24px;
-  min-height: 24px;
-  border-radius: var(--radius-sm);
+  width: 28px;
+  height: 28px;
 }
 
 .scratchpad-popover {
@@ -73,12 +68,13 @@
   right: auto;
   bottom: auto;
   display: flex;
-  width: min(320px, calc(100vw - 40px));
+  --popover-padding: 12px;
+  width: min(360px, calc(100vw - 40px));
   max-height: calc(100vh - 76px);
   flex-direction: column;
   overscroll-behavior: contain;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--border-overlay);
+  border-radius: var(--radius-lg);
   background: var(--surface-overlay);
   box-shadow: var(--shadow-popover);
   animation: popover-in var(--motion-fast) var(--ease);
@@ -90,11 +86,10 @@
   display: flex;
   flex: none;
   gap: 2px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: var(--surface-sunken);
-  margin-bottom: 6px;
-  padding: 2px;
+  border-radius: var(--radius-md);
+  background: var(--button-fill);
+  margin-bottom: 8px;
+  padding: 3px;
 }
 
 .scratchpad-popover-scope button {
@@ -105,12 +100,13 @@
   justify-content: center;
   gap: 6px;
   border: 0;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   background: transparent;
-  padding: 4px 8px;
+  padding: 5px 8px;
   color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
   transition:
     background-color var(--motion-fast) var(--ease),
     color var(--motion-fast) var(--ease);
@@ -120,18 +116,14 @@
   color: var(--text-strong);
 }
 
-.scratchpad-popover-scope button:active {
-  background: var(--fill-hover);
-}
-
 .scratchpad-popover-scope::before {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 2px auto 2px 2px;
-  width: calc(50% - 3px);
-  border-radius: 3px;
-  background: var(--fill-active);
+  inset: 3px auto 3px 3px;
+  width: calc(50% - 4px);
+  border-radius: var(--radius-sm);
+  background: var(--button-primary);
   transition: transform var(--motion-med) var(--ease);
 }
 
@@ -150,35 +142,41 @@
 }
 
 .scratchpad-editor-compact .scratchpad-save-state {
-  display: block;
-  padding: 1px 2px 5px;
+  padding-left: 2px;
 }
 
 .scratchpad-editor-compact textarea {
-  min-height: 116px;
-  max-height: 220px;
+  height: 168px;
+  min-height: 0;
   flex: none;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: var(--surface-sunken);
-  padding: 8px;
+  margin-top: 6px;
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+}
+
+.scratchpad-editor-compact .inline-error {
+  margin: 10px 0 0;
+}
+
+/* The caret shows focus, so opening the popover does not light up the field. */
+.scratchpad-editor-compact textarea:focus-visible {
+  border-color: var(--border-strong);
+  outline: none;
 }
 
 .scratchpad-popover-actions {
   display: grid;
   flex: none;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  padding-top: 6px;
+  gap: 8px;
+  padding-top: 10px;
 }
 
 .scratchpad-popover-actions .secondary-button {
   min-width: 0;
-  min-height: 27px;
-  justify-content: center;
-  gap: 6px;
-  padding: 0 9px;
-  font-size: 11px;
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 12px;
   white-space: nowrap;
 }
 

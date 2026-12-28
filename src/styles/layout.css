@@ -50,12 +50,12 @@
   transition: background-color var(--motion-fast) var(--ease);
 }
 
-.resize-divider:hover::after {
-  background: var(--text-muted);
+.resize-divider:hover::after,
+.resize-divider.dragging::after {
+  background: var(--pane-active-border);
 }
 
-.resize-divider:focus-visible::after,
-.resize-divider.dragging::after {
+.resize-divider:focus-visible::after {
   background: var(--accent);
 }
 

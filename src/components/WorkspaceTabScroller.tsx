@@ -14,7 +14,7 @@ import {
   type ReactNode,
 } from "react";
 import { flushSync } from "react-dom";
-import { ChevronLeft, ChevronRight, GalleryVerticalEnd, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, GalleryVerticalEnd, Search, X } from "lucide-react";
 import { usePopoverExit } from "../hooks/use-popover-exit";
 import { isContextClick } from "../lib/context-menu";
 
@@ -861,17 +861,20 @@ export function WorkspaceTabScroller({
             <span className="session-tab-menu-heading-count">{count} open</span>
           </div>
           {(count >= MENU_FILTER_MIN_ITEMS || filter) && (
-            <input
-              ref={filterRef}
-              className="session-tab-menu-filter"
-              type="search"
-              value={filter}
-              onChange={(event) => setFilter(event.target.value)}
-              placeholder="Filter terminals"
-              aria-label="Filter terminals"
-              spellCheck={false}
-              autoComplete="off"
-            />
+            <label className="search-field session-tab-menu-search">
+              <Search aria-hidden="true" />
+              <input
+                ref={filterRef}
+                className="session-tab-menu-filter"
+                type="search"
+                value={filter}
+                onChange={(event) => setFilter(event.target.value)}
+                placeholder="Filter terminals"
+                aria-label="Filter terminals"
+                spellCheck={false}
+                autoComplete="off"
+              />
+            </label>
           )}
           <div role="menu" aria-label={`${menuLabel} menu`}>
             {sections.map((section) => {

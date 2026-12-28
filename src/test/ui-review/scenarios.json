@@ -1431,7 +1431,7 @@
       }
     },
     "splits": {
-      "states": ["before-focus", "focus", "two-pane", "three-pane"],
+      "states": ["before-focus", "focus", "two-pane", "three-pane", "pane-swap"],
       "ready": ".app-shell",
       "prepare": {
         "focus": [
@@ -1451,13 +1451,32 @@
             "role": "button",
             "name": "Focus terminal"
           }
+        ],
+        "pane-swap": [
+          {
+            "role": "button",
+            "name": "Focus terminal"
+          },
+          {
+            "selector": ".terminal-workspace-pane-visible >> nth=0",
+            "hover": true
+          },
+          {
+            "selector": ".terminal-pane-grip >> nth=0",
+            "dragTo": {
+              "selector": ".terminal-workspace-pane-visible >> nth=1",
+              "x": 0.5,
+              "y": 0.5
+            }
+          }
         ]
       },
       "settled": {
         "before-focus": ".terminal-pane.terminal-visible .xterm-rows",
         "focus": ".app-shell.terminal-focus-mode .terminal-pane.terminal-visible",
         "two-pane": ".app-shell.terminal-focus-mode .terminal-layout-divider",
-        "three-pane": ".app-shell.terminal-focus-mode .terminal-layout-divider >> nth=1"
+        "three-pane": ".app-shell.terminal-focus-mode .terminal-layout-divider >> nth=1",
+        "pane-swap": ".terminal-drop-preview:has-text('Swap with')"
       },
       "motion": {
         "description": "Focus Mode entry with a three-pane group, sidebar departing",

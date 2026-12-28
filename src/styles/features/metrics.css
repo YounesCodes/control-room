@@ -533,7 +533,7 @@
 }
 
 .step-slider-label > .step-slider-label-unit {
-  color: var(--text-faint);
+  color: var(--text-muted);
   font-weight: 500;
 }
 
@@ -544,9 +544,9 @@
   align-self: flex-start;
   white-space: nowrap;
   margin-top: -1px;
-  color: var(--text-muted);
+  color: var(--text);
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 550;
   line-height: 18px;
 }
 

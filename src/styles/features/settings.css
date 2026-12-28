@@ -283,6 +283,7 @@
 
 .settings-empty {
   color: var(--text-muted);
+  font-size: 13px;
   margin: 0;
 }
 
@@ -391,6 +392,12 @@
   border-top: 1px solid var(--border-subtle);
 }
 
+.settings-form .settings-card > :is(.inline-error, .inline-warning) {
+  margin: 0 12px 12px;
+  border: 0;
+  padding: 9px 12px;
+}
+
 /* A note belongs to the row above it. */
 .settings-card > small {
   display: block;
@@ -416,7 +423,9 @@
 }
 
 .settings-row strong,
-.settings-form .settings-card > .checkbox-label {
+.settings-form .settings-card > label > span,
+.settings-form .settings-card > .checkbox-label,
+.settings-form .local-terminal-mode-option .checkbox-label {
   color: var(--text);
   font-size: 13px;
   font-weight: 550;
@@ -592,9 +601,9 @@
 }
 
 .ansi-preview {
-  --scroll-inset: var(--radius-sm);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  --scroll-inset: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
   background: var(--terminal-bg);
   padding: 12px 14px;
   font-family: "Cascadia Mono", Consolas, Menlo, Monaco, monospace;
@@ -633,14 +642,23 @@
 }
 
 .settings-form .terminal-color-grid label.terminal-color-control input[type="color"] {
-  width: 32px;
-  height: 27px;
+  width: 18px;
+  height: 18px;
   flex: none;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
+  border: 0;
+  border-radius: 50%;
   background: transparent;
-  padding: 2px;
+  padding: 0;
   cursor: pointer;
+}
+
+.terminal-color-control input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.terminal-color-control input::-webkit-color-swatch {
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
 }
 
 .settings-form .terminal-color-grid label.terminal-color-control span {

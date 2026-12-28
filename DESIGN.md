@@ -89,7 +89,9 @@ Reserve built-in hues for status, and pair each with a shape, label, or
 other cue. Do not add a new accent color for an individual screen or action.
 
 Use borders and restrained fills to separate controls and surfaces. Selected
-rows get an outline around the whole box, never only a left edge. Persistent
+rows get an outline around the whole box, never only a left edge. Keep the
+bright accent outline for keyboard focus: a selected item, an active pane, or a
+handle being dragged uses the softer pane border instead. Persistent
 navigation selection uses a quiet neutral fill with a hairline border, never the bright accent. Avoid heavy shadows and reserve stronger elevation for
 menus and dialogs.
 
@@ -217,6 +219,9 @@ their edges inside the window gutters, and dismiss after a resize instead of
 floating away from their anchor. Menus support arrow keys, Enter, and Escape.
 Group a long menu under short labels, give each row its icon, and put secondary
 detail such as an address at the end of the row in faint text.
+
+While something is dragged, show where it will land as a softly filled, rounded
+panel inset from the edges, with a tooltip-style caption naming the result.
 
 Use app dialogs for confirmation and editing. Give them an accessible title,
 move keyboard focus in, keep it there, and return it on close. Keep the title

@@ -108,12 +108,13 @@ export function WindowsServicesPane({ connection }: { connection: SavedConnectio
             </p>
           </div>
           <button
-            className="secondary-button"
+            className="icon-button"
             type="button"
+            aria-label="Refresh"
             disabled={loading}
             onClick={() => setAttempt((value) => value + 1)}
           >
-            <RefreshCw size={15} className={loading ? "spinning" : ""} /> Refresh
+            <RefreshCw size={16} className={loading ? "spinning" : ""} />
           </button>
         </header>
         {error && (

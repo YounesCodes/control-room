@@ -1261,6 +1261,9 @@ describe("complete app journeys with typed IPC fixtures", () => {
       expect(header.getBoundingClientRect().top).toBeCloseTo(0, 2);
       expect(header.getBoundingClientRect().height).toBe(46);
       expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
+      const count = header.querySelectorAll("span")[1].getBoundingClientRect();
+      const add = element.querySelector(".sidebar-add svg")!.getBoundingClientRect();
+      expect(count.left + count.width / 2).toBeCloseTo(add.left + add.width / 2, 0);
       if (platform === "macos") {
         const bar = element.querySelector<HTMLElement>(".app-bar")!;
         const sidebar = element.querySelector<HTMLElement>(".sidebar")!;
