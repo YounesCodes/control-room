@@ -29,7 +29,7 @@ export function formatUptime(seconds: number | null | undefined): string {
 }
 export function formatByteRate(bytes: number | null | undefined): string {
   if (bytes == null || !Number.isFinite(bytes) || bytes < 0) return "Unavailable";
-  const units = ["B/s", "KiB/s", "MiB/s", "GiB/s", "TiB/s"];
+  const units = ["B/s", "KB/s", "MB/s", "GB/s", "TB/s"];
   let unit = 0;
   while (bytes >= 1024 && unit < units.length - 1) {
     bytes /= 1024;

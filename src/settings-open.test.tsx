@@ -175,7 +175,7 @@ describe("Opening Settings", () => {
     expect(screen.getByText(workspaceError)).toBeTruthy();
   });
 
-  it("opens documentation and keeps unsaved Settings changes when browser launch fails", async () => {
+  it("opens documentation and keeps Settings changes when browser launch fails", async () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(await screen.findByRole("button", { name: "Open Settings" }));
@@ -184,13 +184,9 @@ describe("Opening Settings", () => {
     await user.click(screen.getByRole("button", { name: "Open documentation" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Default browser unavailable");
     expect((screen.getByLabelText("Offer Git Bash") as HTMLInputElement).checked).toBe(false);
-    expect(
-      (screen.getByRole("button", { name: "Save settings" }) as HTMLButtonElement).disabled,
-    ).toBe(false);
     await user.click(screen.getByRole("button", { name: "Open documentation" }));
     expect(api.openDocumentation).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(api.saveSettings).not.toHaveBeenCalled();
   });
 
   it("shows the pane with its local terminal toggles", async () => {
@@ -223,11 +219,10 @@ describe("Opening Settings", () => {
     expect(toggle).toBeTruthy();
 
     await user.click(toggle);
-    const save = screen.getByRole("button", { name: "Save settings" }) as HTMLButtonElement;
-    expect(save.disabled).toBe(false);
-    await user.click(save);
-    expect(api.saveSettings).toHaveBeenCalledWith(
-      expect.objectContaining({ hiddenLocalShells: ["git-bash"] }),
+    await waitFor(() =>
+      expect(api.saveSettings).toHaveBeenCalledWith(
+        expect.objectContaining({ hiddenLocalShells: ["git-bash"] }),
+      ),
     );
   });
 

@@ -54,6 +54,40 @@ describe("TooltipLayer", () => {
     expect(screen.getByRole("tooltip").textContent).toBe("Search");
   });
 
+  it("stays quiet when a click hands focus back, and still helps keyboard users", () => {
+    render(
+      <>
+        <button title="Host metrics">Target</button>
+        <TooltipLayer />
+      </>,
+    );
+    const target = screen.getByRole("button");
+    document.documentElement.dataset.input = "pointer";
+    fireEvent.focusIn(target);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    delete document.documentElement.dataset.input;
+    fireEvent.focusIn(target);
+    expect(screen.getByRole("tooltip").textContent).toBe("Host metrics");
+  });
+
+  it("goes away when its target is pressed and stays away through a drag", () => {
+    render(
+      <>
+        <button title="Drag to move">Target</button>
+        <TooltipLayer />
+      </>,
+    );
+    const target = screen.getByRole("button");
+    fireEvent.focusIn(target);
+    expect(screen.getByRole("tooltip")).toBeTruthy();
+    fireEvent.pointerDown(target);
+    fireEvent.pointerOver(target);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    expect(target.title).toBe("");
+    fireEvent.pointerOut(target);
+    expect(target.title).toBe("Drag to move");
+  });
+
   it("dismisses stale help when a renamed target changes its title without restoring the old name", async () => {
     const view = render(
       <>

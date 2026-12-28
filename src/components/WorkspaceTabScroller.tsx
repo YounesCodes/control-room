@@ -14,9 +14,10 @@ import {
   type ReactNode,
 } from "react";
 import { flushSync } from "react-dom";
-import { ChevronLeft, ChevronRight, GalleryVerticalEnd, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, GalleryVerticalEnd, Search, X } from "lucide-react";
 import { usePopoverExit } from "../hooks/use-popover-exit";
 import { isContextClick } from "../lib/context-menu";
+import { MenuKeyHints } from "./MenuKeyHints";
 
 export type WorkspaceTabKind = "local" | "remote" | "group";
 
@@ -339,7 +340,12 @@ export function WorkspaceTabScroller({
     const above = anchor.top - gap - 8;
     const useAbove = below < 128 && above > below;
     const maxHeight = Math.min(480, Math.max(0, useAbove ? above : below));
-    const height = Math.min(menuRef.current.scrollHeight, maxHeight);
+    // Only the list scrolls, so measure the menu with its limit lifted.
+    const menu = menuRef.current;
+    const limit = menu.style.maxHeight;
+    menu.style.maxHeight = "none";
+    const height = Math.min(menu.offsetHeight, maxHeight);
+    menu.style.maxHeight = limit;
     setMenuPosition({
       left: Math.max(
         MENU_WINDOW_GUTTER_PX,
@@ -856,97 +862,108 @@ export function WorkspaceTabScroller({
           data-app-popover=""
           onKeyDown={handleMenuKey}
         >
-          <div className="session-tab-menu-heading" aria-hidden="true">
-            <span>{menuLabel}</span>
-            <span className="session-tab-menu-heading-count">{count} open</span>
-          </div>
-          {(count >= MENU_FILTER_MIN_ITEMS || filter) && (
-            <input
-              ref={filterRef}
-              className="session-tab-menu-filter"
-              type="search"
-              value={filter}
-              onChange={(event) => setFilter(event.target.value)}
-              placeholder="Filter terminals"
-              aria-label="Filter terminals"
-              spellCheck={false}
-              autoComplete="off"
-            />
-          )}
-          <div role="menu" aria-label={`${menuLabel} menu`}>
-            {sections.map((section) => {
-              const rows = section.rows.map(({ item, index }) => {
-                const match = matches.findIndex((entry) => entry.index === index);
-                const side =
-                  index < visibleStart ? "left" : index >= visibleStart + pageSize ? "right" : null;
-                return (
-                  <div className="session-tab-menu-row" role="none" key={item.id}>
-                    <button
-                      role="menuitem"
-                      type="button"
-                      data-match={match}
-                      aria-current={item.active ? "page" : undefined}
-                      aria-keyshortcuts={item.onClose ? "Delete" : undefined}
-                      onClick={() => selectFromMenu(item, index)}
-                    >
-                      {item.icon && (
-                        <span className="session-tab-menu-icon" aria-hidden="true">
-                          {item.icon}
-                        </span>
-                      )}
-                      <span className="session-tab-menu-name">
-                        {item.label}
-                        {item.detail && <small> {item.detail}</small>}
-                      </span>
-                      {item.status && (
-                        <span
-                          className="session-tab-menu-status"
-                          data-attention={item.attention || undefined}
-                        >
-                          <span className="sr-only">, </span>
-                          {item.status}
-                        </span>
-                      )}
-                      {side && (
-                        <span className="session-tab-menu-side" title={`Hidden to the ${side}`}>
-                          <span className="sr-only">, hidden to the {side}</span>
-                          {side === "left" ? (
-                            <ChevronLeft size={13} aria-hidden="true" />
-                          ) : (
-                            <ChevronRight size={13} aria-hidden="true" />
-                          )}
-                        </span>
-                      )}
-                    </button>
-                    {item.onClose && (
-                      <span
-                        className="session-tab-menu-close"
-                        aria-hidden="true"
-                        title={`Close ${item.label}`}
-                        onClick={() => closeFromMenu(item, Math.max(0, match))}
-                      >
-                        <X size={13} />
-                      </span>
-                    )}
-                  </div>
-                );
-              });
-              return section.label ? (
-                <div role="group" aria-label={section.label} key={section.kind}>
-                  <div className="session-tab-menu-section" aria-hidden="true">
-                    {section.label}
-                  </div>
-                  {rows}
-                </div>
-              ) : (
-                rows
-              );
-            })}
-            {matches.length === 0 && (
-              <p className="session-tab-menu-empty">No matching terminals</p>
+          <div className="session-tab-menu-top">
+            <div className="session-tab-menu-heading" aria-hidden="true">
+              <span>{menuLabel}</span>
+              <span className="session-tab-menu-heading-count">{count} open</span>
+            </div>
+            {(count >= MENU_FILTER_MIN_ITEMS || filter) && (
+              <label className="search-field session-tab-menu-search">
+                <Search aria-hidden="true" />
+                <input
+                  ref={filterRef}
+                  className="session-tab-menu-filter"
+                  type="search"
+                  value={filter}
+                  onChange={(event) => setFilter(event.target.value)}
+                  placeholder="Filter terminals"
+                  aria-label="Filter terminals"
+                  spellCheck={false}
+                  autoComplete="off"
+                />
+              </label>
             )}
-            {onCloseAll && (
-              <div className="session-tab-menu-footer" role="none">
+          </div>
+          <div className="session-tab-menu-body" role="menu" aria-label={`${menuLabel} menu`}>
+            <div className="menu-scroll scroll-popover" role="none">
+              {sections.map((section) => {
+                const rows = section.rows.map(({ item, index }) => {
+                  const match = matches.findIndex((entry) => entry.index === index);
+                  const side =
+                    index < visibleStart
+                      ? "left"
+                      : index >= visibleStart + pageSize
+                        ? "right"
+                        : null;
+                  return (
+                    <div className="session-tab-menu-row" role="none" key={item.id}>
+                      <button
+                        role="menuitem"
+                        type="button"
+                        data-match={match}
+                        aria-current={item.active ? "page" : undefined}
+                        aria-keyshortcuts={item.onClose ? "Delete" : undefined}
+                        onClick={() => selectFromMenu(item, index)}
+                      >
+                        {item.icon && (
+                          <span className="session-tab-menu-icon" aria-hidden="true">
+                            {item.icon}
+                          </span>
+                        )}
+                        <span className="session-tab-menu-name">
+                          {item.label}
+                          {item.detail && <small> {item.detail}</small>}
+                        </span>
+                        {item.status && (
+                          <span
+                            className="session-tab-menu-status"
+                            data-attention={item.attention || undefined}
+                          >
+                            <span className="sr-only">, </span>
+                            {item.status}
+                          </span>
+                        )}
+                        {side && (
+                          <span className="session-tab-menu-side" title={`Hidden to the ${side}`}>
+                            <span className="sr-only">, hidden to the {side}</span>
+                            {side === "left" ? (
+                              <ChevronLeft size={13} aria-hidden="true" />
+                            ) : (
+                              <ChevronRight size={13} aria-hidden="true" />
+                            )}
+                          </span>
+                        )}
+                      </button>
+                      {item.onClose && (
+                        <span
+                          className="session-tab-menu-close"
+                          aria-hidden="true"
+                          title={`Close ${item.label}`}
+                          onClick={() => closeFromMenu(item, Math.max(0, match))}
+                        >
+                          <X size={13} />
+                        </span>
+                      )}
+                    </div>
+                  );
+                });
+                return section.label ? (
+                  <div role="group" aria-label={section.label} key={section.kind}>
+                    <div className="session-tab-menu-section" aria-hidden="true">
+                      {section.label}
+                    </div>
+                    {rows}
+                  </div>
+                ) : (
+                  rows
+                );
+              })}
+              {matches.length === 0 && (
+                <p className="session-tab-menu-empty">No matching terminals</p>
+              )}
+            </div>
+            <div className="menu-footer session-tab-menu-footer" role="none">
+              {onCloseAll && (
                 <button
                   role="menuitem"
                   type="button"
@@ -958,8 +975,9 @@ export function WorkspaceTabScroller({
                 >
                   Close all terminals
                 </button>
-              </div>
-            )}
+              )}
+              <MenuKeyHints remove={items.some((item) => item.onClose)} />
+            </div>
           </div>
         </div>
       )}

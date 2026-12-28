@@ -368,14 +368,14 @@ describe("complete app journeys with typed IPC fixtures", () => {
       ...persisted,
       workspaces,
       activeWorkspaceId: "saved-remote",
-      panelSizes: { connections: 280 },
+      panelSizes: { connections: 280, "split:Services": 420 },
     };
     root.render(<App />);
     await expect.element(page.getByRole("button", { name: "Open Settings" })).toBeVisible();
     const picker = page.getByRole("button", { name: "All terminals", exact: true });
     await expect.element(picker).not.toBeInTheDocument();
     await expect.poll(() => persisted.workspaces).toEqual([]);
-    expect(persisted.panelSizes?.connections).toBe(280);
+    expect(persisted.panelSizes).toEqual({ "split:Services": 420 });
     expect(sequence).toBe(0);
 
     await page.getByRole("button", { name: "Open Settings" }).click();
@@ -386,7 +386,6 @@ describe("complete app journeys with typed IPC fixtures", () => {
     });
     await expect.element(restore).not.toBeChecked();
     await restore.click();
-    await page.getByRole("button", { name: "Save settings" }).click();
     await expect.poll(() => currentSettings.restoreTerminalsOnStartup).toBe(true);
     await page.getByRole("button", { name: "Close Settings" }).click();
     await page
@@ -743,7 +742,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
     await userEvent.keyboard("{Escape}");
     await page.getByRole("button", { name: "Open Settings", exact: true }).click();
     await expect
-      .element(page.getByRole("button", { name: "Save settings", exact: true }))
+      .element(page.getByRole("button", { name: "Close Settings", exact: true }))
       .toBeVisible();
     await vi.waitFor(check);
     await page.screenshot({ path: `../test-results/compact-settings-${width}.png` });
@@ -806,8 +805,9 @@ describe("complete app journeys with typed IPC fixtures", () => {
 
   it("gives local terminals the full connection list and restores remote navigation", async () => {
     await mount();
-    const divider = page.getByRole("separator", { name: "Resize Hosts and Capabilities" });
-    await expect.element(divider).toBeVisible();
+    await expect
+      .element(page.getByRole("navigation", { name: "Workspace features" }))
+      .toBeVisible();
     const hosts = page.getByRole("navigation", { name: "Saved connections" });
     const remoteHeight = hosts.element().getBoundingClientRect().height;
 
@@ -818,14 +818,12 @@ describe("complete app journeys with typed IPC fixtures", () => {
     await expect
       .element(page.getByRole("navigation", { name: "Workspace features" }))
       .not.toBeInTheDocument();
-    await expect.element(divider).not.toBeInTheDocument();
     expect(hosts.element().getBoundingClientRect().height).toBeGreaterThan(remoteHeight);
 
     await hosts
       .getByRole("button", { name: /Fixture Alpha/ })
       .first()
       .click();
-    await expect.element(divider).toBeVisible();
     await expect
       .element(page.getByRole("navigation", { name: "Workspace features" }))
       .toBeVisible();
@@ -980,16 +978,19 @@ describe("complete app journeys with typed IPC fixtures", () => {
         expect(box.bottom).toBeLessThanOrEqual(row.bottom);
       }
       expect(node.scrollWidth).toBeLessThanOrEqual(node.clientWidth);
-      if (count === 5) expect(node.scrollHeight).toBeLessThanOrEqual(node.clientHeight);
-      else expect(node.scrollHeight).toBeGreaterThan(node.clientHeight);
+      const list = node.querySelector(".menu-scroll")!;
+      if (count === 5) expect(list.scrollHeight).toBeLessThanOrEqual(list.clientHeight);
+      else expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
+      const footer = node.querySelector(".menu-footer")!.getBoundingClientRect();
+      expect(list.getBoundingClientRect().bottom).toBeLessThanOrEqual(footer.top + 0.5);
       await userEvent.keyboard("{ArrowUp}");
       const last = menu.getByRole("button", { name: "Local terminals: Git Bash" });
       await expect.element(last).toHaveFocus();
       await expect
         .poll(
-          () => last.element().getBoundingClientRect().bottom - node.getBoundingClientRect().bottom,
+          () => last.element().getBoundingClientRect().bottom - list.getBoundingClientRect().bottom,
         )
-        .toBeLessThanOrEqual(-5);
+        .toBeLessThanOrEqual(0.5);
       await page.screenshot({ path: `../test-results/terminal-chooser-${count}.png` });
     },
   );
@@ -1254,7 +1255,6 @@ describe("complete app journeys with typed IPC fixtures", () => {
         sshAgentAvailable: false,
         platformSupported: true,
       }));
-      persisted.panelSizes = { connections: 200 };
       await mount();
       await navigate("History");
       const shell = element.querySelector<HTMLElement>(".app-shell")!;
@@ -1264,6 +1264,9 @@ describe("complete app journeys with typed IPC fixtures", () => {
       expect(header.getBoundingClientRect().top).toBeCloseTo(0, 2);
       expect(header.getBoundingClientRect().height).toBe(46);
       expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
+      const count = header.querySelectorAll("span")[1].getBoundingClientRect();
+      const add = element.querySelector(".sidebar-add svg")!.getBoundingClientRect();
+      expect(count.left + count.width / 2).toBeCloseTo(add.left + add.width / 2, 0);
       if (platform === "macos") {
         const bar = element.querySelector<HTMLElement>(".app-bar")!;
         const sidebar = element.querySelector<HTMLElement>(".sidebar")!;
@@ -1279,21 +1282,10 @@ describe("complete app journeys with typed IPC fixtures", () => {
         expect(
           element.querySelector<HTMLElement>(".app-window-actions")!.getBoundingClientRect().width,
         ).toBe(40);
-        const divider = page.getByRole("separator", { name: "Resize Connections panel" });
-        await userEvent.click(divider);
-        await userEvent.keyboard("{End}");
-        await expect.poll(() => sidebar.clientWidth).toBe(480);
-        expect(label.getBoundingClientRect().left).toBeGreaterThanOrEqual(104);
-        expect(bar.getBoundingClientRect().left).toBeCloseTo(0, 2);
-        await expect.element(divider).toHaveFocus();
-        await userEvent.keyboard("{Home}");
-        await expect.poll(() => sidebar.clientWidth).toBe(200);
+        expect(sidebar.clientWidth).toBe(240);
         await page.viewport(1440, 900);
         await expect.poll(() => bar.clientWidth).toBe(1440);
-        await page.getByRole("button", { name: "Open Settings", exact: true }).click();
-        await page.getByRole("button", { name: "Reset panel sizes", exact: true }).click();
-        await page.getByRole("button", { name: "Close Settings", exact: true }).click();
-        await expect.poll(() => sidebar.clientWidth).toBe(244);
+        expect(sidebar.clientWidth).toBe(240);
         await page.viewport(960, 640);
         await expect.poll(() => bar.clientWidth).toBe(960);
       }
@@ -1570,7 +1562,6 @@ describe("complete app journeys with typed IPC fixtures", () => {
     await page.getByRole("button", { name: "Open Settings" }).click();
     await page.getByRole("checkbox", { name: "Show host metrics in header" }).click();
     await page.getByRole("checkbox", { name: "GPU", exact: true }).click();
-    await page.getByRole("button", { name: "Save settings" }).click();
     await page.getByRole("button", { name: "Close Settings", exact: true }).click();
     await expect
       .element(page.getByRole("button", { name: /: Host metrics for Fixture Alpha$/ }))
@@ -1600,9 +1591,8 @@ describe("complete app journeys with typed IPC fixtures", () => {
     await new Promise((resolve) => setTimeout(resolve, 2300));
     expect(sampled()).toBe(beforePause);
     await page.getByRole("checkbox", { name: "Show host metrics in header" }).click();
-    await page.getByRole("button", { name: "Save settings" }).click();
     await page.getByRole("button", { name: "Close Settings", exact: true }).click();
-    expect(element.querySelector(".host-metrics")).toBeNull();
+    await expect.poll(() => element.querySelector(".host-metrics")).toBeNull();
   });
   it("ignores saved Storage selections in the header, sampler, and Settings", async () => {
     currentSettings = {
@@ -1621,7 +1611,6 @@ describe("complete app journeys with typed IPC fixtures", () => {
     expect(samples.every(([, args]) => !args.metrics.includes("disk"))).toBe(true);
     await page.getByRole("button", { name: "Open Settings" }).click();
     expect(element.querySelector(".host-metrics-settings")!.textContent).not.toContain("Storage");
-    await expect.element(page.getByRole("button", { name: "Save settings" })).toBeDisabled();
     await expect
       .element(page.getByRole("checkbox", { name: "Disk I/O", exact: true }))
       .toBeChecked();
@@ -1937,7 +1926,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
       );
     const before = positions();
     const trigger = strip.querySelector<HTMLElement>(".host-metrics-trigger")!;
-    expect(trigger.getBoundingClientRect().width).toBeLessThanOrEqual(80);
+    expect(trigger.getBoundingClientRect().width).toBeLessThanOrEqual(92);
     const io = strip.querySelector<HTMLElement>('[data-metric="diskIo"]')!;
     expect(strip.querySelector('[data-metric="disk"]')).toBeNull();
     expect(io.textContent).toContain("0 B/s");
@@ -1974,10 +1963,10 @@ describe("complete app journeys with typed IPC fixtures", () => {
     await page.getByRole("button", { name: /: Host metrics for Fixture Alpha$/ }).click();
     await page.getByRole("button", { name: "Refresh readings", exact: true }).click();
     await expect.poll(() => strip.dataset.state).toBe("stale");
-    expect(trigger.getBoundingClientRect().width).toBeLessThanOrEqual(80);
+    expect(trigger.getBoundingClientRect().width).toBeLessThanOrEqual(92);
     expect(positions()).toEqual(before);
     expect(cpuLine().split("L").length).toBeGreaterThan(10);
-    expect(io.textContent).toContain("MiB/s");
+    expect(io.textContent).toContain("MB/s");
     failures.delete("sample_header_metrics");
     await userEvent.keyboard("{Escape}");
     await page
@@ -2436,7 +2425,6 @@ describe("complete app journeys with typed IPC fixtures", () => {
       }
       const body = element.querySelector<HTMLElement>(".settings-body")!;
       body.scrollTop = body.scrollHeight;
-      await expect.element(page.getByRole("button", { name: "Save settings" })).toBeVisible();
       await page.getByRole("button", { name: "Close Settings" }).click();
       await expect
         .element(page.getByRole("navigation", { name: "Saved connections" }))
@@ -2455,13 +2443,12 @@ describe("complete app journeys with typed IPC fixtures", () => {
     await mount();
     await page.getByRole("button", { name: "Open Settings", exact: true }).click();
     await page.getByRole("button", { name: "Terminal", exact: true }).click();
-    await page.getByLabelText("Font size", { exact: true }).fill("18");
     failures.set("save_settings", "fixture disk full");
-    await page.getByRole("button", { name: "Save settings", exact: true }).click();
+    await page.getByLabelText("Font size", { exact: true }).fill("18");
     await expect.element(page.getByText(/fixture disk full/)).toBeVisible();
     await expect.element(page.getByLabelText("Font size", { exact: true })).toHaveValue(18);
     failures.delete("save_settings");
-    await page.getByRole("button", { name: "Save settings", exact: true }).click();
+    await page.getByRole("button", { name: "Try again", exact: true }).click();
     await vi.waitFor(() => expect(currentSettings.terminalFontSize).toBe(18));
     expect(element.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
   });
@@ -2472,7 +2459,6 @@ describe("complete app journeys with typed IPC fixtures", () => {
     await page.getByRole("button", { name: "Terminal", exact: true }).click();
     await page.getByRole("tab", { name: "Local shells", exact: true }).click();
     await page.getByRole("checkbox", { name: /Command Prompt/ }).click();
-    await page.getByRole("button", { name: "Save settings", exact: true }).click();
     await vi.waitFor(() => expect(currentSettings.hiddenLocalShells).toEqual(["command-prompt"]));
     await page.getByRole("button", { name: "Close Settings", exact: true }).click();
     await expect

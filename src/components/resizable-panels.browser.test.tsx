@@ -7,7 +7,6 @@ import { Plus } from "lucide-react";
 import {
   ConnectionSection,
   PanelLayoutContext,
-  ResizeDivider,
   ResizableSplit,
   SidebarSections,
 } from "./ResizablePanels";
@@ -32,7 +31,7 @@ function TestContent() {
 }
 import { DockerPane } from "../pages/DockerPane";
 import { PortsPane } from "../pages/PortsPane";
-import { clampPanelSize, type PanelSizes } from "../lib/panel-layout";
+import type { PanelSizes } from "../lib/panel-layout";
 import type {
   CachedList,
   DockerContainer,
@@ -192,18 +191,25 @@ function Fixture() {
       else next[key] = size;
       return next;
     });
-  const rail = clampPanelSize(sizes.connections ?? 244, 200, 480);
   return (
     <PanelLayoutContext.Provider value={{ sizes, setSize }}>
-      <div
-        className="app-shell"
-        style={{ height: "100vh", gridTemplateColumns: `${rail}px minmax(0, 1fr)` }}
-      >
+      <div className="app-shell" style={{ height: "100vh" }}>
         <aside className="sidebar workspace-open">
           <button onClick={() => setSizes({})}>Reset layout</button>
           <button onClick={() => setRemote(!remote)}>Toggle remote workspace</button>
+          <div className="sidebar-heading sidebar-top-heading">
+            <span>Connections</span>
+            <span>26</span>
+          </div>
+          <div className="sidebar-search-row">
+            <label className="search-field sidebar-search">
+              <input aria-label="Filter connections" placeholder="Search" />
+            </label>
+            <button className="icon-button sidebar-add" aria-label="Add connection">
+              <Plus size={16} />
+            </button>
+          </div>
           <SidebarSections
-            layout={{ sizes, setSize }}
             hosts={
               <nav className="host-list" aria-label="Saved connections">
                 {Array.from({ length: 20 }, (_, index) => (
@@ -236,20 +242,6 @@ function Fixture() {
                 </div>
               )
             }
-          />
-          <div className="sidebar-footer">
-            <button className="sidebar-primary">
-              <Plus size={16} /> Add connection
-            </button>
-          </div>
-          <ResizeDivider
-            label="Resize Connections panel"
-            className="connections-divider"
-            value={rail}
-            min={200}
-            max={480}
-            onChange={(next) => setSize("connections", next)}
-            onReset={() => setSize("connections", null)}
           />
         </aside>
         <header className="app-bar" />
@@ -357,14 +349,9 @@ describe("resizable connection panels in Chromium", () => {
     async (selector) => {
       await page.viewport(960, 640);
       mount();
-      await expect
-        .element(page.getByRole("separator", { name: "Resize Connections panel" }))
-        .toBeVisible();
+      await expect.element(page.getByRole("button", { name: "Open example" })).toBeVisible();
+      if (selector === ".workspace-navigation") await page.viewport(960, 420);
       const section = document.querySelector<HTMLElement>(selector)!;
-      if (selector === ".workspace-navigation") {
-        await page.getByRole("separator", { name: "Resize Hosts and Capabilities" }).click();
-        await userEvent.keyboard("{End}");
-      }
       await vi.waitFor(() => expect(section.scrollHeight).toBeGreaterThan(section.clientHeight));
       const bounds = section.getBoundingClientRect();
       for (const y of [bounds.top + 5, bounds.top + bounds.height / 2, bounds.bottom - 5]) {
@@ -393,8 +380,7 @@ describe("resizable connection panels in Chromium", () => {
     try {
       await page.viewport(960, 640);
       mount();
-      const divider = page.getByRole("separator", { name: "Resize Connections panel" });
-      await expect.element(divider).toBeVisible();
+      await expect.element(page.getByRole("button", { name: "Open example" })).toBeVisible();
       for (const [list, row] of [
         [".host-list", ".host-row"],
         [".workspace-navigation", ".feature-nav button"],
@@ -410,173 +396,45 @@ describe("resizable connection panels in Chromium", () => {
     }
   });
 
-  it("drags the Connections divider and supports limits, keyboard access, and reset", async () => {
-    await page.viewport(960, 640);
+  it("keeps the sidebar at one width and lines up the count, add button and search", async () => {
     mount();
-    const divider = page.getByRole("separator", { name: "Resize Connections panel" });
-    await expect.element(divider).toHaveAttribute("aria-valuenow", "244");
-    await userEvent.dragAndDrop(divider, page.getByRole("main"), {
-      targetPosition: { x: 120, y: 150 },
-    });
-    await vi.waitFor(() =>
-      expect(Number(divider.element().getAttribute("aria-valuenow"))).toBeGreaterThan(300),
-    );
-    await vi.waitFor(() =>
-      expect(document.querySelector(".sidebar")!.getBoundingClientRect().width).toBeGreaterThan(
-        300,
-      ),
-    );
-    await divider.click();
-    await userEvent.keyboard("{End}");
-    await expect.element(divider).toHaveAttribute("aria-valuenow", "480");
-    await userEvent.keyboard("{Home}");
-    await expect.element(divider).toHaveAttribute("aria-valuenow", "200");
-    const rail = document.querySelector(".sidebar")!.getBoundingClientRect();
-    for (const button of document.querySelectorAll<HTMLElement>(".sidebar-footer button")) {
-      expect(button.getBoundingClientRect().right).toBeLessThanOrEqual(rail.right);
-      expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth + 1);
+    for (const width of [900, 1100, 1440]) {
+      await page.viewport(width, 640);
+      const rail = document.querySelector(".sidebar")!.getBoundingClientRect();
+      expect(rail.width).toBe(240);
+      const search = document.querySelector(".sidebar-search")!.getBoundingClientRect();
+      const icon = document.querySelector(".sidebar-add svg")!.getBoundingClientRect();
+      expect(icon.left - search.right).toBeCloseTo(rail.right - icon.right, 1);
+      const count = document.createRange();
+      count.selectNodeContents(document.querySelector(".sidebar-top-heading > span:last-child")!);
+      const { left, width: textWidth } = count.getBoundingClientRect();
+      expect(Math.abs(left + textWidth / 2 - (icon.left + icon.width / 2))).toBeLessThan(0.6);
     }
-    await userEvent.keyboard("{ArrowRight}");
-    await expect.element(divider).toHaveAttribute("aria-valuenow", "210");
-    await userEvent.keyboard("{Shift>}{ArrowRight}{/Shift}");
-    await expect.element(divider).toHaveAttribute("aria-valuenow", "260");
-    await userEvent.keyboard("{Enter}");
-    await expect.element(divider).toHaveAttribute("aria-valuenow", "244");
+    expect(document.querySelector(".sidebar [role=separator]")).toBeNull();
     const result = await runAxe(mountNode!, {
       runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },
     });
     expect(result.violations.map(({ id }) => id)).toEqual([]);
   });
 
-  it("keeps a thin hover line at the sidebar edge with its drag target outside the scrollbars", async () => {
-    await page.viewport(960, 640);
-    mount();
-    const divider = page.getByRole("separator", { name: "Resize Connections panel" });
-    await userEvent.hover(divider);
-    const highlight = getComputedStyle(divider.element(), "::after");
-    expect(highlight.width).toBe("2px");
-    await vi.waitFor(() => expect(highlight.backgroundColor).toBe("rgb(168, 168, 168)"));
-    const handle = divider.element().getBoundingClientRect();
-    const edge = document.querySelector(".sidebar")!.getBoundingClientRect().right;
-    expect(Math.abs(handle.left - edge)).toBeLessThanOrEqual(1);
-    expect(handle.width).toBe(12);
-    await divider.click();
-    expect(getComputedStyle(divider.element()).outlineStyle).toBe("none");
-    expect(getComputedStyle(divider.element(), "::after").width).toBe("2px");
-  });
-
-  it("sizes Capabilities to fit its items by default and keeps that fit on reset", async () => {
+  it("fits the page list to its items and leaves hosts the rest", async () => {
     await page.viewport(960, 900);
     mount();
-    const divider = page.getByRole("separator", { name: "Resize Hosts and Capabilities" });
-    await expect.element(divider).toBeVisible();
-    const features = document.querySelector<HTMLElement>(".workspace-navigation")!;
-    const items = features.querySelectorAll<HTMLElement>(".feature-nav button");
-    const fits = () => {
-      expect(features.scrollHeight).toBe(features.clientHeight);
-      const last = items[items.length - 1].getBoundingClientRect();
-      const padding = parseFloat(getComputedStyle(features).paddingBottom);
-      expect(
-        Math.abs(features.getBoundingClientRect().bottom - padding - last.bottom),
-      ).toBeLessThan(1);
-    };
-    await vi.waitFor(fits);
-    const fitted = divider.element().getAttribute("aria-valuenow");
-    await divider.click();
-    await userEvent.keyboard("{Home}");
-    await expect.element(divider).toHaveAttribute("aria-valuenow", "96");
-    await userEvent.keyboard("{Enter}");
-    await expect.element(divider).toHaveAttribute("aria-valuenow", fitted!);
-    await vi.waitFor(fits);
-    await page.viewport(960, 1000);
-    await vi.waitFor(() =>
-      expect(Number(divider.element().getAttribute("aria-valuenow"))).toBeGreaterThan(
-        Number(fitted),
-      ),
-    );
-    await vi.waitFor(fits);
-  });
-
-  it("resizes Hosts and Capabilities vertically and scrolls each bounded section", async () => {
-    await page.viewport(960, 640);
-    mount();
-    const divider = page.getByRole("separator", { name: "Resize Hosts and Capabilities" });
-    await expect.element(divider).toHaveAttribute("aria-orientation", "horizontal");
-    const original = Number(divider.element().getAttribute("aria-valuenow"));
-    await userEvent.dragAndDrop(
-      divider,
-      page.getByRole("navigation", { name: "Saved connections" }),
-      {
-        targetPosition: { x: 80, y: 25 },
-      },
-    );
-    await vi.waitFor(() =>
-      expect(Number(divider.element().getAttribute("aria-valuenow"))).toBeLessThan(original),
-    );
-    await divider.click();
-    await userEvent.keyboard("{Home}");
-    await expect.element(divider).toHaveAttribute("aria-valuenow", "96");
+    await expect.element(page.getByRole("button", { name: "Open example" })).toBeVisible();
     const hosts = document.querySelector<HTMLElement>(".host-list")!;
     const features = document.querySelector<HTMLElement>(".workspace-navigation")!;
-    expect(hosts.scrollHeight).toBeGreaterThan(hosts.clientHeight);
-    expect(getComputedStyle(hosts).overflowY).toBe("auto");
-    hosts.scrollTop = hosts.scrollHeight;
-    await expect
-      .element(page.getByRole("button", { name: "Sample host 20", exact: true }))
-      .toBeVisible();
-    await userEvent.keyboard("{ArrowDown}");
-    await expect.element(divider).toHaveAttribute("aria-valuenow", "106");
-    await userEvent.keyboard("{Shift>}{ArrowDown}{/Shift}");
-    await expect.element(divider).toHaveAttribute("aria-valuenow", "156");
-    await userEvent.keyboard("{ArrowUp}");
-    await expect.element(divider).toHaveAttribute("aria-valuenow", "146");
-    await userEvent.keyboard("{End}");
-    await vi.waitFor(() => {
-      expect(features.clientHeight).toBe(96);
-      expect(features.scrollHeight).toBeGreaterThan(features.clientHeight);
-      expect(getComputedStyle(features).overflowY).toBe("auto");
-      const hostBounds = hosts.getBoundingClientRect();
-      const featureBounds = features.getBoundingClientRect();
-      expect(featureBounds.top).toBeGreaterThanOrEqual(hostBounds.bottom + 5);
-      expect(featureBounds.bottom).toBeLessThanOrEqual(
-        document.querySelector(".sidebar-footer")!.getBoundingClientRect().top + 1,
-      );
-    });
-    features.scrollTop = features.scrollHeight;
-    await page.getByRole("button", { name: "Open scratchpad" }).click();
-    await divider.click();
-    await userEvent.keyboard("{Enter}");
-    await expect.element(divider).toHaveAttribute("aria-valuenow", String(original));
-    await userEvent.keyboard("{Home}");
-    await userEvent.dblClick(divider);
-    await expect.element(divider).toHaveAttribute("aria-valuenow", String(original));
-    await userEvent.keyboard("{Home}");
-    await page.getByRole("button", { name: "Reset layout", exact: true }).click();
-    await expect.element(divider).toHaveAttribute("aria-valuenow", String(original));
-    await divider.click();
-    await userEvent.keyboard("{End}");
-    const chosen = divider.element().getAttribute("aria-valuenow");
-    await page.viewport(960, 540);
-    await vi.waitFor(() =>
-      expect(Number(divider.element().getAttribute("aria-valuenow"))).toBeLessThan(Number(chosen)),
-    );
-    await page.viewport(960, 640);
-    await expect.element(divider).toHaveAttribute("aria-valuenow", chosen!);
+    const sections = document.querySelector<HTMLElement>(".sidebar-sections")!;
+    expect(features.scrollHeight).toBe(features.clientHeight);
+    expect(hosts.clientHeight + features.clientHeight + 6).toBe(sections.clientHeight);
+    const fitted = features.clientHeight;
+    await page.viewport(960, 1000);
+    expect(features.clientHeight).toBe(fitted);
+    await page.viewport(960, 420);
+    await vi.waitFor(() => expect(hosts.clientHeight).toBe(96));
+    expect(features.scrollHeight).toBeGreaterThan(features.clientHeight);
+    expect(features.getBoundingClientRect().bottom).toBeLessThanOrEqual(420);
     await page.getByRole("button", { name: "Toggle remote workspace" }).click();
-    await expect.element(divider).not.toBeInTheDocument();
-    await vi.waitFor(() =>
-      expect(document.querySelector<HTMLElement>(".host-list")!.clientHeight).toBe(
-        document.querySelector<HTMLElement>(".sidebar-sections")!.clientHeight,
-      ),
-    );
-    const allHostsHeight = document.querySelector<HTMLElement>(".host-list")!.clientHeight;
-    await page.getByRole("button", { name: "Toggle remote workspace" }).click();
-    await expect.element(divider).toHaveAttribute("aria-valuenow", chosen!);
-    await vi.waitFor(() =>
-      expect(document.querySelector<HTMLElement>(".host-list")!.clientHeight).toBeLessThan(
-        allHostsHeight,
-      ),
-    );
+    await vi.waitFor(() => expect(hosts.clientHeight).toBe(sections.clientHeight));
   });
 
   it("resizes Example content and reflows long host facts without horizontal overflow", async () => {
@@ -697,8 +555,6 @@ describe("resizable connection panels in Chromium", () => {
     await expect
       .element(page.getByRole("separator", { name: "Resize Ports content" }))
       .not.toBeInTheDocument();
-    await page.getByRole("separator", { name: "Resize Connections panel" }).click();
-    await userEvent.keyboard("{End}");
     expect(document.querySelector(".resizable-split")).toBeNull();
     const workspace = document.querySelector(".ports-page")!.getBoundingClientRect();
     const canvas = document.querySelector(".arch-viewport")!.getBoundingClientRect();

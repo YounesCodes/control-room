@@ -338,7 +338,7 @@ export function FontCatalogPicker({
           id="font-suggestions"
           role="listbox"
           aria-label="Font suggestions"
-          className="font-suggestions"
+          className="font-suggestions scroll-popover"
           hidden={!open || !results.length}
         >
           {results.map((font) => (
@@ -370,7 +370,7 @@ export function FontCatalogPicker({
           ))}
         </ul>
         {open && loading && !results.length && (
-          <Skeleton label="Loading font catalog…" className="font-suggestions">
+          <Skeleton label="Loading font catalog…" className="font-suggestions scroll-popover">
             <ul className="skeleton-list">
               {Array.from({ length: 5 }, (_, index) => (
                 <li className="skeleton-row" key={index} style={wave(index)}>
@@ -417,7 +417,7 @@ export function FontCatalogPicker({
           >
             Use typed font
           </button>
-          <small>Enter keeps the typed value. Save settings applies it.</small>
+          <small>Press Enter to use the typed font.</small>
         </div>
       )}
       {picked && (

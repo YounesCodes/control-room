@@ -5,7 +5,7 @@ description: Change terminal appearance, local shells, host metrics, logs, and u
 
 import settingsScreenshot from "../../../assets/screenshots/settings.png";
 
-Settings opens on top of your terminals, which keep running. Changes apply when you select **Save settings**. Close Settings with the button at the top right, or press `Escape`.
+Settings opens on top of your terminals, which keep running. Changes save and apply on their own. If a change cannot be saved, Settings shows why and offers **Try again**. Close Settings with the button at the top right, or press `Escape`.
 
 **Documentation** opens these pages in your browser.
 
@@ -22,9 +22,9 @@ Settings opens on top of your terminals, which keep running. Changes apply when 
 
 Turns on [host metrics](/control-room/tools/metrics/) in the title bar, and sets which readings they show and how often.
 
-**Launch Control Room when you sign in** opens the app each time you sign in to your computer. It's off by default and applies right away, without **Save settings**. On Windows, you can also turn it off under **Startup apps** in Task Manager. On Linux, it adds `~/.config/autostart/control-room.desktop`. It isn't available on macOS yet.
+**Launch Control Room when you sign in** opens the app each time you sign in to your computer. It's off by default. On Windows, you can also turn it off under **Startup apps** in Task Manager. On Linux, it adds `~/.config/autostart/control-room.desktop`. It isn't available on macOS yet.
 
-**Reset panel sizes** puts the sidebar and every panel you resized back to its default size.
+**Reset panel sizes** puts every panel you resized back to its default size.
 
 ## Terminal
 
@@ -44,7 +44,7 @@ Choose how many log lines load by default. The History switch turns [command sav
 
 ## Connections & Permissions
 
-Add, rename, order, and delete the [groups and tags](/control-room/connections/#groups-tags-and-deleting) for your hosts. These changes apply right away, without **Save settings**.
+Add, rename, order, and delete the [groups and tags](/control-room/connections/#groups-tags-and-deleting) for your hosts.
 
 **Elevated commands** lets the host views use [sudo](/control-room/reference/security/#sudo) without a password, on every host or on one host.
 

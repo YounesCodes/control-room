@@ -728,7 +728,6 @@ describe("Local Terminal", () => {
     expect(container.querySelector("aside.sidebar")?.className).not.toContain("workspace-open");
     expect(container.querySelector(".workspace-navigation")).toBeNull();
     expect(container.querySelector(".sidebar-sections.with-capabilities")).toBeNull();
-    expect(screen.queryByRole("separator", { name: "Resize Hosts and Capabilities" })).toBeNull();
   });
 
   it("never runs host capability discovery for a local shell", async () => {

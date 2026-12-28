@@ -1504,7 +1504,7 @@ fn validate_history_input(input: &HistoryInput) -> Result<(), String> {
         return Err("History session identifiers are invalid".into());
     }
     if input.command.len() > MAX_HISTORY_COMMAND_BYTES {
-        return Err("History command exceeds the 1 MiB limit".into());
+        return Err("History command exceeds the 1 MB limit".into());
     }
     if input
         .cwd

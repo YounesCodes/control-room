@@ -28,18 +28,25 @@
   min-height: 32px;
   align-items: center;
   gap: 8px;
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: var(--surface-sunken);
+  background: var(--search-fill);
   padding: 0 10px;
   color: var(--text-faint);
   transition:
+    background-color var(--motion-fast) var(--ease),
     border-color var(--motion-fast) var(--ease),
-    box-shadow var(--motion-fast) var(--ease);
+    color var(--motion-fast) var(--ease);
 }
 
 .search-field:hover {
   border-color: var(--border-strong);
+}
+
+/* Matches icon button hover. A focused field keeps its fill so typing stays calm. */
+.search-field:hover:not(:focus-within) {
+  background: var(--fill-active);
+  color: var(--text-strong);
 }
 
 .search-field:focus-within {
@@ -125,7 +132,13 @@
 .sidebar-top-heading {
   min-height: var(--titlebar-height);
   flex: none;
-  padding: 0 20px 0 18px;
+  padding: 0 6px 0 18px;
+}
+
+/* The count sits centered above the add button. */
+.sidebar-top-heading span:last-of-type {
+  width: 31px;
+  text-align: center;
 }
 
 .sidebar-top-heading > * {
@@ -150,14 +163,28 @@
   align-self: stretch;
   min-height: 0;
   gap: 8px;
-  padding: 0 16px 0 0;
+  /* Ends where the rail does, so the count lines up with the add button below. */
+  width: calc(var(--connection-rail-width) - var(--mac-window-controls-space));
+  padding: 0 6px 0 0;
+}
+
+.sidebar-search-row {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  /* Equal space on both sides of the plus icon centers it beside the search. */
+  margin: 2px 6px 10px 10px;
 }
 
 .sidebar-search {
-  min-height: 32px;
-  flex: none;
-  margin: 2px 10px 10px;
-  padding: 0 9px;
+  min-width: 0;
+  flex: 1;
+}
+
+.sidebar-add {
+  width: 28px;
+  height: 28px;
 }
 
 .sidebar-search input {
@@ -583,46 +610,6 @@
 .feature-nav button:hover .docker-icon,
 .feature-nav button:focus-visible .docker-icon {
   color: var(--docker-blue);
-}
-
-.sidebar-footer {
-  flex: none;
-  padding: 6px 10px 10px;
-}
-
-.sidebar-primary {
-  display: flex;
-  width: 100%;
-  min-height: 36px;
-  align-items: center;
-  gap: 12px;
-  border-radius: var(--radius-md);
-  background: transparent;
-  padding: 0 11px;
-  color: var(--text-muted);
-  font-size: 12.5px;
-  font-weight: 500;
-  text-align: left;
-}
-
-.sidebar-action-label {
-  white-space: nowrap;
-}
-
-.sidebar-primary svg {
-  transition:
-    color var(--motion-fast) var(--ease),
-    transform var(--motion-fast) var(--ease);
-}
-
-.sidebar-primary:hover {
-  background: var(--fill-hover);
-  color: var(--text-strong);
-}
-
-.sidebar-primary:hover svg,
-.sidebar-primary:focus-visible svg {
-  color: var(--text-strong);
 }
 
 .local-shell-mark {

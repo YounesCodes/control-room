@@ -28,9 +28,9 @@ function resources(overrides: Partial<HostResources> = {}): HostResources {
 
 describe("formatKib", () => {
   it("climbs binary units and keeps the reading short", () => {
-    expect(formatKib(512)).toBe("512 KiB");
-    expect(formatKib(2048)).toBe("2.0 MiB");
-    expect(formatKib(3_884_504)).toBe("3.7 GiB");
+    expect(formatKib(512)).toBe("512 KB");
+    expect(formatKib(2048)).toBe("2.0 MB");
+    expect(formatKib(3_884_504)).toBe("3.7 GB");
   });
 
   it("reports a missing reading as missing", () => {

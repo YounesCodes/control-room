@@ -51,3 +51,24 @@ it("reveals only the hovered scroll section without changing its layout or scrol
     await hidden(section);
   }
 });
+
+it("keeps popover padding equal and the scrollbar clear of rounded corners", () => {
+  fixture = document.createElement("div");
+  document.body.append(fixture);
+  for (const height of [40, 400]) {
+    const popover = document.createElement("div");
+    popover.className = "scroll-popover";
+    popover.style.cssText =
+      "position:fixed;box-sizing:border-box;width:200px;max-height:120px;border-radius:var(--radius-lg)";
+    const content = document.createElement("div");
+    content.style.height = `${height}px`;
+    popover.append(content);
+    fixture.append(popover);
+    const outer = popover.getBoundingClientRect();
+    const inner = content.getBoundingClientRect();
+    expect(outer.right - inner.right).toBe(inner.left - outer.left);
+    expect(getComputedStyle(popover, "::-webkit-scrollbar-track").marginTop).toBe(
+      getComputedStyle(popover).borderTopRightRadius,
+    );
+  }
+});

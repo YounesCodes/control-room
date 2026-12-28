@@ -461,7 +461,7 @@ fn read_limited(
             let _ = first_byte.send(Instant::now());
         }
         if bytes.len() + count > OUTPUT_LIMIT as usize {
-            return Err("Remote command output exceeded 5 MiB".into());
+            return Err("Remote command output exceeded 5 MB".into());
         }
         bytes.extend_from_slice(&buffer[..count]);
     }

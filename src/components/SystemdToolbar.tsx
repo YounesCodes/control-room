@@ -359,7 +359,7 @@ export function SystemdToolbar({
         <div
           ref={filterPanel}
           id="systemd-filters"
-          className="ports-tools-panel systemd-tools-panel"
+          className="ports-tools-panel systemd-tools-panel scroll-popover"
           role="region"
           aria-label="Unit filters"
         >

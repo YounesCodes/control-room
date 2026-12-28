@@ -209,6 +209,7 @@ ${JSON.stringify(registry, null, 2)}`);
           { waitUntil: "networkidle", timeout: 30_000 },
         );
         await page.locator(definition.ready).waitFor();
+        let dragging = false;
         for (const action of definition.prepare?.[options.state] ?? []) {
           if (action.advance !== undefined) {
             await page.clock.runFor(action.advance);
@@ -219,7 +220,21 @@ ${JSON.stringify(registry, null, 2)}`);
             : page.getByRole(action.role, { name: action.name, exact: true });
           if (action.last) locator = locator.last();
           if (action.optional && !(await locator.isVisible())) continue;
-          if (action.wait) await locator.first().waitFor();
+          if (action.dragTo) {
+            // Hold the drag open so the drop preview is in the capture.
+            const from = await locator.boundingBox();
+            const over = await page.locator(action.dragTo.selector).boundingBox();
+            const start = [from.x + from.width / 2, from.y + from.height / 2];
+            await page.mouse.move(...start);
+            await page.mouse.down();
+            await page.mouse.move(start[0], start[1] + 8, { steps: 2 });
+            await page.mouse.move(
+              over.x + over.width * action.dragTo.x,
+              over.y + over.height * action.dragTo.y,
+              { steps: 6 },
+            );
+            dragging = true;
+          } else if (action.wait) await locator.first().waitFor();
           else if (action.hover) await locator.hover();
           else if (action.contextMenu)
             await locator.click({ button: "right", ...action.contextMenu });
@@ -241,7 +256,7 @@ ${JSON.stringify(registry, null, 2)}`);
             );
           }),
         );
-        await page.mouse.move(0, 0);
+        if (!dragging) await page.mouse.move(0, 0);
         manifest.layout = await page.evaluate(() => {
           const box = (selector) => {
             const element = document.querySelector(selector);

@@ -24,13 +24,14 @@ describe("Focus Mode live layout in the native WebView", () => {
           const points = [read()];
           document.querySelector(".app-focus-toggle").click();
           const start = performance.now();
+          // Slow runners can paint their first frame after the 180ms slide is over, so hold it
+          // from the click until that frame has measured its midpoint.
+          const slide = workspace.getAnimations()[0];
+          slide?.pause();
           let sampledMidpoint = false;
           function frame() {
-            // Slow runners can paint less often than the 180ms slide lasts.
-            const slide = workspace.getAnimations()[0];
             if (!sampledMidpoint && slide) {
               sampledMidpoint = true;
-              slide.pause();
               slide.currentTime = slide.effect.getTiming().duration / 2;
               points.push(read());
               slide.play();

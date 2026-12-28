@@ -567,7 +567,7 @@ describe("WorkspaceTabScroller overflow", () => {
   it("shows status only where it carries information and groups local shells apart", () => {
     const { container } = render(<OverflowStrip terminals={terminals} initialActive={5} />);
     openMenu(container);
-    const groups = [...container.querySelectorAll('[role="menu"] > [role="group"]')];
+    const groups = [...container.querySelectorAll('[role="menu"] [role="group"]')];
     expect(groups.map((group) => group.getAttribute("aria-label"))).toEqual([
       "Local shells",
       "Connections",

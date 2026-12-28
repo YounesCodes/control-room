@@ -253,7 +253,7 @@ export function caseDirectory() {
 }
 
 export async function openConnectionDialog() {
-  await $(".sidebar-primary").click();
+  await $(".sidebar-add").click();
   await browser.waitUntil(
     () =>
       browser.execute(() => {
@@ -450,7 +450,6 @@ export async function setRestoreTerminals(enabled: boolean) {
   const setting = $("aria/Reopen terminals from the last app session");
   if ((await setting.isSelected()) !== enabled) {
     await setting.click();
-    await $("button=Save settings").click();
     await expectNativeText(await $(".settings-heading [role=status]"), "Settings saved.");
   }
   await $("aria/Close Settings").click();

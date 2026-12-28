@@ -24,7 +24,9 @@ export async function seedLifecycleData(invoke, session) {
     else await session.$("aria/Settings category").selectByAttribute("value", "terminal");
     await session.$('[role="tab"]=Tabs & naming').click();
     await session.$("aria/Reopen terminals from the last app session").click();
-    await session.$("button=Save settings").click();
+    // Releases before autosave need this button; the upgrade test seeds one of them.
+    const save = await session.$("button=Save settings");
+    if (await save.isExisting()) await save.click();
     await session.waitUntil(
       async () => (await invoke("get_settings_contract")).current.restoreTerminalsOnStartup,
     );

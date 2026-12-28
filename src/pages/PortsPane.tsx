@@ -494,7 +494,7 @@ export function PortsPane({
             {tools && (
               <div
                 id="ports-tools"
-                className="ports-tools-panel"
+                className="ports-tools-panel scroll-popover"
                 role="region"
                 tabIndex={-1}
                 aria-label={

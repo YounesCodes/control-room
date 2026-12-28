@@ -126,11 +126,22 @@ export function TooltipLayer() {
       restoringWindowFocus = false;
     }
 
+    // Pressing dismisses the tooltip. The title stays off until the pointer leaves, so neither
+    // this layer nor the browser shows it again during a click or a drag.
+    function pointerDown() {
+      userInput();
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+      setTooltip(null);
+    }
+
     function focusIn(event: FocusEvent) {
       if (restoringWindowFocus) {
         restoringWindowFocus = false;
         return;
       }
+      // A closing menu or dialog hands focus back; after a click that is not a request for help.
+      if (document.documentElement.dataset.input === "pointer") return;
       const target = titledElement(event.target);
       if (target) show(target, false);
     }
@@ -164,7 +175,7 @@ export function TooltipLayer() {
     document.addEventListener("focusin", focusIn);
     document.addEventListener("focusout", focusOut);
     document.addEventListener("keydown", keyDown, true);
-    document.addEventListener("pointerdown", userInput, true);
+    document.addEventListener("pointerdown", pointerDown, true);
     window.addEventListener("blur", windowBlur);
     window.addEventListener("scroll", restoreTitle, true);
     window.addEventListener("resize", restoreTitle);
@@ -174,7 +185,7 @@ export function TooltipLayer() {
       document.removeEventListener("focusin", focusIn);
       document.removeEventListener("focusout", focusOut);
       document.removeEventListener("keydown", keyDown, true);
-      document.removeEventListener("pointerdown", userInput, true);
+      document.removeEventListener("pointerdown", pointerDown, true);
       observer.disconnect();
       window.removeEventListener("blur", windowBlur);
       window.removeEventListener("scroll", restoreTitle, true);

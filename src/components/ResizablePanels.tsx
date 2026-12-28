@@ -16,98 +16,32 @@ export const PanelLayoutContext = createContext<{
   setSize: (key: string, size: number | null) => void;
 }>({ sizes: {}, setSize: () => undefined });
 
-function usePanelDimension(dimension: "width" | "height") {
+export function usePanelWidth() {
   const [element, ref] = useState<HTMLDivElement | null>(null);
-  const [size, setSize] = useState(0);
+  const [width, setWidth] = useState(0);
   useLayoutEffect(() => {
     if (!element) return;
-    const measure = () =>
-      setSize(dimension === "width" ? element.clientWidth : element.clientHeight);
+    const measure = () => setWidth(element.clientWidth);
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [element, dimension]);
-  return { element, ref, size };
-}
-
-export function usePanelWidth() {
-  const { ref, size } = usePanelDimension("width");
-  return { ref, width: size };
-}
-
-function naturalSectionHeight(section: HTMLElement) {
-  const style = getComputedStyle(section);
-  const chrome = ["paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth"] as const;
-  let height = chrome.reduce((total, name) => total + (parseFloat(style[name]) || 0), 0);
-  for (const child of section.children) height += child.getBoundingClientRect().height;
-  return Math.ceil(height);
-}
-
-function useCapabilitiesHeight(container: HTMLDivElement | null, present: boolean) {
-  const [height, setHeight] = useState(0);
-  useLayoutEffect(() => {
-    const section = present ? container?.lastElementChild : null;
-    if (!(section instanceof HTMLElement)) {
-      setHeight(0);
-      return;
-    }
-    const measure = () => setHeight(naturalSectionHeight(section));
-    measure();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(measure);
-    for (const child of section.children) observer.observe(child);
-    return () => observer.disconnect();
-  }, [container, present]);
-  return height;
+  }, [element]);
+  return { ref, width };
 }
 
 export function SidebarSections({
   hosts,
   capabilities,
-  layout,
 }: {
   hosts: ReactNode;
   capabilities: ReactNode;
-  layout: ContextType<typeof PanelLayoutContext>;
 }) {
-  const { sizes, setSize } = layout;
-  const { element, ref, size: height } = usePanelDimension("height");
-  const capabilitiesHeight = useCapabilitiesHeight(element, !!capabilities);
-  const key = "sidebar:hosts";
-  const max = Math.max(
-    0,
-    Math.min(PANEL_LIMITS.sidebarHosts.max, height - 6 - PANEL_LIMITS.sidebarHosts.min),
-  );
-  const min = Math.min(PANEL_LIMITS.sidebarHosts.min, max);
-  const fitted = capabilitiesHeight ? height - 6 - capabilitiesHeight : height * 0.45;
-  const size = clampPanelSize(sizes[key] ?? fitted, min, max);
   return (
-    <div
-      ref={ref}
-      className={`sidebar-sections${capabilities ? " with-capabilities" : ""}`}
-      style={
-        capabilities && height ? { gridTemplateRows: `${size}px 6px minmax(0, 1fr)` } : undefined
-      }
-    >
+    <div className={`sidebar-sections${capabilities ? " with-capabilities" : ""}`}>
       {hosts}
-      {capabilities && (
-        <>
-          <ResizeDivider
-            label="Resize Hosts and Capabilities"
-            orientation="horizontal"
-            value={size}
-            min={min}
-            max={max}
-            className="sidebar-sections-divider"
-            style={{ top: size + 3 }}
-            onChange={(next) => setSize(key, next)}
-            onReset={() => setSize(key, null)}
-          />
-          {capabilities}
-        </>
-      )}
+      {capabilities}
     </div>
   );
 }

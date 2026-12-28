@@ -27,3 +27,24 @@ export function settingsHaveChanges(saved: AppSettings, draft: AppSettings): boo
     return saved[key] !== draft[key];
   });
 }
+
+export const FONT_SIZE_RANGE = [9, 32] as const;
+export const SCROLLBACK_RANGE = [100, 100_000] as const;
+
+/** Keeps the saved value of a field that is still being typed, so it never reaches disk. */
+export function savableSettings(saved: AppSettings, draft: AppSettings): AppSettings {
+  const within = (value: number, [min, max]: readonly [number, number]) =>
+    Number.isInteger(value) && value >= min && value <= max;
+  return {
+    ...draft,
+    terminalFontFamily: draft.terminalFontFamily.trim()
+      ? draft.terminalFontFamily
+      : saved.terminalFontFamily,
+    terminalFontSize: within(draft.terminalFontSize, FONT_SIZE_RANGE)
+      ? draft.terminalFontSize
+      : saved.terminalFontSize,
+    terminalScrollback: within(draft.terminalScrollback, SCROLLBACK_RANGE)
+      ? draft.terminalScrollback
+      : saved.terminalScrollback,
+  };
+}

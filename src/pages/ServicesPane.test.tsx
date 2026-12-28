@@ -139,18 +139,18 @@ describe("ServicesPane failed units view", () => {
       const row = screen.getByRole("button", { name: /worker.service description/ });
       fireEvent.click(row);
       await act(async () => {});
-      expect(
-        screen.getByText("1 MiB", { selector: ".systemd-memory-value > [aria-hidden]" }),
-      ).toBeTruthy();
+      expect(document.querySelector(".systemd-memory-value > [aria-hidden]")?.textContent).toBe(
+        "1 MB",
+      );
       api.inspectSystemdUnit.mockResolvedValue(
         systemdInspection("worker.service", { MemoryCurrent: "2097152" }),
       );
       await act(async () => {
         await vi.advanceTimersByTimeAsync(3000);
       });
-      expect(
-        screen.getByText("2 MiB", { selector: ".systemd-memory-value > [aria-hidden]" }),
-      ).toBeTruthy();
+      expect(document.querySelector(".systemd-memory-value > [aria-hidden]")?.textContent).toBe(
+        "2 MB",
+      );
       fireEvent.click(screen.getByRole("button", { name: "Close details" }));
       const count = api.inspectSystemdUnit.mock.calls.length;
       await act(async () => {

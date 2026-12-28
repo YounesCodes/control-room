@@ -6,23 +6,16 @@
   max-width: min(320px, calc(100vw - 16px));
   flex-direction: column;
   gap: 2px;
-  overflow-y: auto;
   border: 1px solid var(--border-overlay);
   border-radius: var(--radius-lg);
   background: var(--surface-overlay);
   box-shadow: var(--shadow-popover);
-  padding: 6px;
   animation: popover-in var(--motion-fast) var(--ease);
 }
 
 .context-menu:focus-visible,
 .context-menu > button:focus-visible {
   outline: none;
-}
-
-.context-menu[data-keyboard-nav] > button:focus {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
 }
 
 .context-menu-separator {

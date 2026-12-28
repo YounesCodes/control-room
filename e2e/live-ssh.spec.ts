@@ -41,7 +41,6 @@ describe("read-only Linux SSH journeys with independent native processes", () =>
     await $("aria/Open Settings").click();
     await $("aria/Show host metrics in header").waitForExist();
     await $("aria/Show host metrics in header").click();
-    await $("button=Save settings").click();
     await $("aria/Close Settings").click();
     const io = $('.host-metrics-values [data-metric="diskIo"]');
     const storage = $('.host-metrics-values [data-metric="disk"]');

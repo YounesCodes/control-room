@@ -65,18 +65,21 @@ h3 {
   position: fixed;
   z-index: 1200;
   width: max-content;
-  max-width: min(260px, calc(100vw - 16px));
+  max-width: min(280px, calc(100vw - 16px));
   max-height: calc(100vh - 16px);
   overflow: hidden;
   overflow-wrap: anywhere;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-overlay);
-  box-shadow: var(--shadow-popover);
-  padding: 5px 8px;
+  /* Invisible until forced colors draw it. */
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--tooltip-bg);
+  box-shadow: var(--shadow-tooltip);
+  padding: 5px 9px;
   color: var(--text);
-  font-size: 10px;
-  line-height: 1.35;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  text-wrap: pretty;
   pointer-events: none;
   animation: popover-in var(--motion-fast) var(--ease);
 }
@@ -163,6 +166,12 @@ textarea:focus-visible,
   outline-offset: 1px;
 }
 
+/* Set by input-modality.ts: with the mouse, focus rings only mark what a dialog focused. */
+html[data-input="pointer"] :focus-visible,
+html[data-input="pointer"] :has(> :focus-visible) {
+  outline: none !important;
+}
+
 input,
 select,
 textarea {
@@ -193,6 +202,7 @@ select {
   background-repeat: no-repeat;
   background-size: 8px 5.5px;
   background-position: right 10px center;
+  white-space: nowrap;
 }
 
 @supports (appearance: base-select) {
@@ -214,6 +224,8 @@ select {
     margin-block: 4px;
     padding: 6px;
     overflow: auto;
+    scrollbar-color: var(--scrollbar) transparent;
+    scrollbar-width: thin;
     max-height: min(320px, 60vh);
   }
 
@@ -277,6 +289,59 @@ input[type="checkbox"] {
 
 input[type="number"] {
   appearance: textfield;
+}
+
+input[type="search"]::-webkit-search-cancel-button {
+  width: 14px;
+  height: 14px;
+  appearance: none;
+  background: var(--text-muted);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18'/%3E%3Cpath d='m6 6 12 12'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  cursor: pointer;
+}
+
+input[type="search"]::-webkit-search-cancel-button:hover {
+  background: var(--text-strong);
+}
+
+input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a8a8a8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2v4'/%3E%3Cpath d='M16 2v4'/%3E%3Crect width='18' height='18' x='3' y='4' rx='2'/%3E%3Cpath d='M3 10h18'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  cursor: pointer;
+}
+
+input::-webkit-datetime-edit-month-field:focus {
+  background: var(--fill-text-selection);
+  color: var(--text-strong);
+}
+
+input::-webkit-datetime-edit-day-field:focus {
+  background: var(--fill-text-selection);
+  color: var(--text-strong);
+}
+
+input::-webkit-datetime-edit-year-field:focus {
+  background: var(--fill-text-selection);
+  color: var(--text-strong);
+}
+
+input::-webkit-datetime-edit-hour-field:focus {
+  background: var(--fill-text-selection);
+  color: var(--text-strong);
+}
+
+input::-webkit-datetime-edit-minute-field:focus {
+  background: var(--fill-text-selection);
+  color: var(--text-strong);
+}
+
+input::-webkit-datetime-edit-ampm-field:focus {
+  background: var(--fill-text-selection);
+  color: var(--text-strong);
 }
 
 input[type="number"]::-webkit-inner-spin-button,
@@ -353,6 +418,7 @@ code,
 
 * {
   --scrollbar-thumb: transparent;
+  --scroll-inset: 0px;
   transition: --scrollbar-thumb var(--motion-fast) var(--ease);
 }
 
@@ -369,8 +435,26 @@ code,
   display: none;
 }
 
+/* Rounded containers set --scroll-inset to their radius so the thumb stops before the corners. */
+
 ::-webkit-scrollbar-track {
+  margin: var(--scroll-inset);
   background: transparent;
+}
+
+/* Menus and popovers keep a thin scrollbar inside their right padding, so both sides stay equal
+   whether or not the content scrolls. The scrollbar always takes its space, because WebKit gives
+   scrollbar-gutter no width. Its thumb appears only when there is something to scroll. */
+
+.scroll-popover {
+  --scroll-inset: var(--radius-lg);
+  overflow: hidden scroll;
+  padding: var(--popover-padding, 6px);
+  padding-right: calc(var(--popover-padding, 6px) - var(--scrollbar-thin));
+}
+
+.scroll-popover::-webkit-scrollbar {
+  width: var(--scrollbar-thin);
 }
 
 ::-webkit-scrollbar-thumb {
@@ -378,6 +462,10 @@ code,
   border-radius: var(--scrollbar-size);
   background: var(--scrollbar-thumb);
   background-clip: padding-box;
+}
+
+.scroll-popover::-webkit-scrollbar-thumb {
+  border-width: 1px 2px 1px 1px;
 }
 
 ::-webkit-scrollbar-thumb:hover {

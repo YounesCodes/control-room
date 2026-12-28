@@ -7,10 +7,7 @@
 
 .port-list-controls select {
   width: auto;
-  min-height: 32px;
-  padding-top: 0;
-  padding-bottom: 0;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .ports-page {
@@ -26,6 +23,11 @@
   left: 12px;
   right: 12px;
   pointer-events: none;
+}
+
+/* An open search or filter panel sits above the inspector. */
+.ports-canvas-controls:has(.ports-tools-panel) {
+  z-index: 5;
 }
 
 .ports-controls {
@@ -60,13 +62,12 @@
 }
 
 .ports-tools-panel {
+  --popover-padding: 14px;
   position: absolute;
   top: calc(100% + 8px);
   left: 0;
-  width: min(340px, calc(100cqw - 24px));
+  width: min(380px, calc(100cqw - 24px));
   max-height: min(calc(100cqh - 100px), calc(100dvh - 160px));
-  overflow-y: auto;
-  padding: 14px;
   border: 1px solid var(--border-overlay);
   border-radius: var(--radius-lg);
   background: var(--surface-overlay);
@@ -276,9 +277,8 @@
 .port-inspector-body {
   flex: 1;
   min-height: 0;
-  padding: 16px 18px;
-  overflow: auto;
-  scrollbar-gutter: stable;
+  padding: 16px calc(18px - var(--scrollbar-size)) 16px 18px;
+  overflow: auto scroll;
 }
 
 .port-inspector-body .detail-section-heading {
@@ -528,8 +528,8 @@
 }
 
 .arch-chip.selected {
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
+  border-color: var(--pane-active-border);
+  background: var(--fill-current);
 }
 
 .arch-chip-title {
@@ -620,7 +620,7 @@
   min-width: 0;
 }
 
-.arch-chip:focus-visible {
+html:not([data-input="pointer"]) .arch-chip:focus-visible {
   outline: none;
   border-color: var(--accent);
   box-shadow: inset 0 0 0 1px var(--accent);
@@ -653,7 +653,6 @@
 }
 
 .port-disclosure > summary {
-  cursor: pointer;
   color: var(--text-strong);
   font-weight: 600;
 }

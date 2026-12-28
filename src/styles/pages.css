@@ -5,7 +5,8 @@
 
 .history-page,
 .logs-page {
-  padding: 24px 28px;
+  overflow-y: scroll;
+  padding: 24px calc(28px - var(--scrollbar-size)) 24px 28px;
 }
 
 .page-heading {
@@ -74,58 +75,50 @@ dd {
 .primary-button,
 .secondary-button,
 .danger-button,
-.panel-state button {
+.panel-state button:not(.secondary-button) {
   display: inline-flex;
-  min-height: 33px;
+  min-height: 34px;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 0 13px;
-  font-size: 11.5px;
-  font-weight: 650;
+  gap: 8px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--button-fill);
+  padding: 0 14px;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.secondary-button:hover:not(:disabled) {
+  background: var(--button-fill-hover);
+  color: var(--text-strong);
 }
 
 .primary-button,
-.panel-state button {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
+.panel-state button:not(.secondary-button) {
+  background: var(--button-primary);
+  color: var(--text-strong);
 }
 
 .primary-button:hover:not(:disabled),
-.panel-state button:hover {
-  border-color: var(--accent-hover);
-  background: var(--accent-hover);
-  color: var(--on-accent);
+.panel-state button:not(.secondary-button):hover:not(:disabled) {
+  background: var(--button-primary-hover);
 }
 
 .primary-button:disabled {
-  border-color: var(--border);
-  background: transparent;
+  background: var(--button-fill);
   color: var(--text-faint);
   opacity: 1;
 }
 
-.secondary-button {
-  background: var(--fill-control);
-  color: var(--text);
-}
-
-.secondary-button:hover:not(:disabled) {
-  border-color: var(--border-strong);
-  background: var(--fill-control-hover);
-}
-
 .danger-button {
-  border-color: var(--failure);
-  background: var(--surface-raised);
-  color: var(--failure);
+  background: var(--button-danger);
+  color: var(--button-danger-text);
 }
 
 .danger-button:hover:not(:disabled) {
-  background: var(--fill-active);
+  background: var(--button-danger-hover);
 }
 
 .danger-text {
@@ -145,12 +138,13 @@ dd {
 .list-panel,
 .detail-panel {
   min-height: 0;
-  overflow: auto;
-  padding: 20px;
+  overflow: auto scroll;
+  padding: 20px calc(20px - var(--scrollbar-size)) 20px 20px;
 }
 
 /* The inspector beside a list floats like the ones over the graphs. */
 .split-page > .detail-panel {
+  --scroll-inset: var(--radius-lg);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   background: var(--surface-card);
@@ -158,7 +152,7 @@ dd {
 }
 
 .list-panel {
-  padding-inline: 16px;
+  padding-inline: 16px calc(16px - var(--scrollbar-size));
 }
 
 .detail-panel:focus-visible,
@@ -169,7 +163,6 @@ dd {
 .list-panel > .search-field {
   min-height: 32px;
   margin-bottom: 12px;
-  padding: 0 10px;
 }
 
 .systemd-list-controls {
@@ -181,6 +174,7 @@ dd {
 
 .services-page .list-panel {
   display: flex;
+  padding-right: 16px;
   flex-direction: column;
   overflow: hidden;
 }

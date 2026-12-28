@@ -7,12 +7,7 @@ import {
   SidebarSections,
   usePanelWidth,
 } from "./components/ResizablePanels";
-import {
-  clampPanelSize,
-  PANEL_LIMITS,
-  restorePanelSizes,
-  type PanelSizes,
-} from "./lib/panel-layout";
+import { restorePanelSizes, type PanelSizes } from "./lib/panel-layout";
 import {
   type ComponentType,
   Fragment,
@@ -94,7 +89,7 @@ import {
   type TabDragOut,
   type WorkspaceTabOption,
 } from "./components/WorkspaceTabScroller";
-import { TerminalLayoutControls } from "./components/TerminalLayoutControls";
+import { TerminalDropCaption, TerminalLayoutControls } from "./components/TerminalLayoutControls";
 import { useTerminalLayoutMotion } from "./hooks/use-terminal-layout-motion";
 import { useWorkspacePersistence } from "./hooks/use-workspace-persistence";
 import { useWorkspaceSession } from "./hooks/use-workspace-session";
@@ -666,15 +661,6 @@ export function App() {
   const [navigationOpen, setNavigationOpen] = useState(false);
   const navigationButtonRef = useRef<HTMLButtonElement>(null);
   const sidebarRef = useRef<HTMLElement>(null);
-  const railMax = Math.max(
-    PANEL_LIMITS.connections.min,
-    Math.min(PANEL_LIMITS.connections.max, (shellSize.width || 840) - 360),
-  );
-  const railWidth = clampPanelSize(
-    panelSizes.connections ?? (shellSize.width > 0 && shellSize.width <= 1120 ? 216 : 244),
-    PANEL_LIMITS.connections.min,
-    railMax,
-  );
   const setPanelSize = useCallback((key: string, size: number | null) => {
     setPanelSizes((current) => {
       const next = { ...current };
@@ -1117,7 +1103,7 @@ export function App() {
       const button = scratchpadButtonRef.current;
       const rect = button ? unscaledRect(button) : null;
       if (rect)
-        setScratchpadAt(anchoredPopoverAt(rect, Math.min(320, window.innerWidth - 40), 380));
+        setScratchpadAt(anchoredPopoverAt(rect, Math.min(360, window.innerWidth - 40), 460));
     };
     position();
     window.addEventListener("resize", position);
@@ -2621,7 +2607,9 @@ export function App() {
       <div className="terminal-drop-layer" aria-hidden="true">
         {landing ? (
           <div className="terminal-drop-preview" style={pixels(landing)}>
-            <span>{tabSplitCaption[split.zone](label(split.target))}</span>
+            <TerminalDropCaption zone={split.zone}>
+              {tabSplitCaption[split.zone](label(split.target))}
+            </TerminalDropCaption>
           </div>
         ) : (
           <div
@@ -2889,11 +2877,6 @@ export function App() {
         }
       }}
       className={terminalFocusMode ? "app-shell terminal-focus-mode" : "app-shell"}
-      style={
-        !terminalFocusMode && !compactShell
-          ? { gridTemplateColumns: `${railWidth}px minmax(0, 1fr)` }
-          : undefined
-      }
     >
       {environment?.desktopOs === "linux" && <WindowResizeHandles />}
       <header className="app-bar" data-tauri-drag-region {...behindSettings}>
@@ -2988,17 +2971,27 @@ export function App() {
         className={`${activeRemoteWorkspace ? "sidebar workspace-open" : "sidebar"}${navigationOpen ? " navigation-open" : ""}`}
       >
         {!macToolbarHeading && connectionsHeading}
-        <label className="search-field sidebar-search">
-          <Search size={14} />
-          <input
-            value={hostSearch}
-            onChange={(event) => setHostSearch(event.target.value)}
-            placeholder="Find a connection"
-            aria-label="Filter connections by name, group, or tag"
-          />
-        </label>
+        <div className="sidebar-search-row">
+          <label className="search-field sidebar-search">
+            <Search size={14} />
+            <input
+              value={hostSearch}
+              onChange={(event) => setHostSearch(event.target.value)}
+              placeholder="Search"
+              aria-label="Filter connections by name, group, or tag"
+            />
+          </label>
+          <button
+            className="icon-button sidebar-add"
+            type="button"
+            title="Add connection"
+            aria-label="Add connection"
+            onClick={() => setDialogConnection("new")}
+          >
+            <Plus size={16} />
+          </button>
+        </div>
         <SidebarSections
-          layout={panelLayout}
           hosts={
             <nav className="host-list" aria-label="Saved connections">
               {connectionSections.map((section) => {
@@ -3052,25 +3045,6 @@ export function App() {
               </div>
             )
           }
-        />
-        <div className="sidebar-footer">
-          <button
-            className="sidebar-primary"
-            type="button"
-            onClick={() => setDialogConnection("new")}
-          >
-            <Plus size={16} />
-            <span className="sidebar-action-label">Add connection</span>
-          </button>
-        </div>
-        <ResizeDivider
-          label="Resize Connections panel"
-          value={railWidth}
-          min={PANEL_LIMITS.connections.min}
-          max={railMax}
-          className="connections-divider"
-          onChange={(next) => setPanelSize("connections", next)}
-          onReset={() => setPanelSize("connections", null)}
         />
       </aside>
 
@@ -3612,8 +3586,8 @@ export function App() {
                     ? "Choose a saved connection from the sidebar, or open a local terminal from New terminal in the header."
                     : "Choose a saved connection from the sidebar to open it."
                   : offeredShells.length
-                    ? "Use Add connection in the sidebar to save an SSH destination, or open a local terminal from New terminal in the header."
-                    : "Use Add connection in the sidebar to save an SSH destination."}
+                    ? "Use Add connection (+) in the sidebar to save an SSH destination, or open a local terminal from New terminal in the header."
+                    : "Use Add connection (+) in the sidebar to save an SSH destination."}
               </p>
             )}
             {!connections.length && (

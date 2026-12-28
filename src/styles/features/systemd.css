@@ -349,8 +349,8 @@
 }
 
 .systemd-search-control:has(.systemd-inline-search) {
-  border-color: var(--border-strong);
-  background: var(--surface-sunken);
+  border-color: var(--border);
+  background: var(--search-fill);
 }
 
 .systemd-search-control:focus-within {
@@ -359,6 +359,12 @@
 
 .systemd-search-control:not(:has(.systemd-inline-search)) {
   border-color: transparent;
+}
+
+/* Closed, it is only an icon button, which has its own hover fill. */
+.systemd-search-control:hover:not(:focus-within, :has(.systemd-inline-search)) {
+  border-color: transparent;
+  background: transparent;
 }
 
 .systemd-search-control:has(.systemd-inline-search):focus-within {
@@ -507,9 +513,7 @@
 
 .systemd-page > .inline-warning {
   flex: none;
-  margin: 0;
-  border-radius: 0;
-  padding: 8px 14px;
+  margin: 10px 12px 0;
 }
 
 .systemd-explorer-stage {
@@ -700,7 +704,7 @@
 
 .systemd-inspector .port-inspector-body {
   overflow-anchor: none;
-  padding: 12px 16px;
+  padding: 12px calc(16px - var(--scrollbar-size)) 12px 16px;
 }
 
 .systemd-inspector .detail-list > div {
@@ -770,6 +774,7 @@
 }
 
 .systemd-code {
+  --scroll-inset: var(--radius-sm);
   --syntax-section: #b4befe;
   --syntax-key: #8bc5e8;
   --syntax-string: #c4d7b2;

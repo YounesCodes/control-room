@@ -6,7 +6,7 @@ export interface ResourceUsage {
   percent: number;
 }
 
-const BINARY_UNITS = ["KiB", "MiB", "GiB", "TiB"];
+const BINARY_UNITS = ["KB", "MB", "GB", "TB"];
 
 export function formatKib(kib: number | null): string | null {
   if (kib === null || !Number.isFinite(kib) || kib < 0) return null;

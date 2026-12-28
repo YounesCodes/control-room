@@ -416,7 +416,7 @@ const containerTerminals =
     : [];
 const splitPanes =
   scenario === "splits" && state !== "focus"
-    ? ["worker", "logs", "db"].slice(0, state === "two-pane" ? 2 : 3)
+    ? ["worker", "logs", "db"].slice(0, state === "two-pane" || state === "pane-swap" ? 2 : 3)
     : [];
 const splitTerminals = splitPanes.slice(1).map((label) => ({
   id: `example-${label}`,

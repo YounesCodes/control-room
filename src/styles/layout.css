@@ -13,18 +13,13 @@
 }
 
 @media (max-width: 1120px) {
-  .app-shell {
-    --connection-rail-width: 216px;
-    grid-template-columns: var(--connection-rail-width) minmax(0, 1fr);
-  }
-
   .split-page:not(.resizable-split) {
     grid-template-columns: minmax(300px, 50%) minmax(240px, 1fr);
   }
 
   .history-page,
   .logs-page {
-    padding: 22px;
+    padding: 22px calc(22px - var(--scrollbar-size)) 22px 22px;
   }
 }
 
@@ -55,12 +50,12 @@
   transition: background-color var(--motion-fast) var(--ease);
 }
 
-.resize-divider:hover::after {
-  background: var(--text-muted);
+.resize-divider:hover::after,
+.resize-divider.dragging::after {
+  background: var(--pane-active-border);
 }
 
-.resize-divider:focus-visible::after,
-.resize-divider.dragging::after {
+.resize-divider:focus-visible::after {
   background: var(--accent);
 }
 
@@ -94,6 +89,8 @@ body:has(.resize-divider[aria-orientation="horizontal"].dragging) {
 }
 
 .sidebar-sections > .workspace-navigation {
+  --scroll-inset: var(--radius-lg);
+
   grid-row: 3;
   overflow-y: auto;
   scrollbar-gutter: stable;
@@ -114,39 +111,16 @@ body:has(.resize-divider[aria-orientation="horizontal"].dragging) {
   }
 }
 
+/* The page list takes the height it needs and scrolls only when hosts would get less than 96px. */
+.sidebar-sections.with-capabilities {
+  grid-template-rows: minmax(96px, 1fr) 6px minmax(0, max-content);
+}
+
 .sidebar-sections.with-capabilities::before {
   content: "";
   grid-row: 2;
   border-bottom: 1px solid var(--border-subtle);
   align-self: center;
-}
-
-.sidebar-sections > .sidebar-sections-divider {
-  left: 0;
-  right: 11px;
-  bottom: auto;
-  width: auto;
-  height: 24px;
-  transform: translateY(-50%);
-  cursor: row-resize;
-}
-
-.sidebar-sections-divider::after {
-  left: 0;
-  right: 0;
-  top: calc(50% - 1px);
-  bottom: auto;
-  width: auto;
-  height: 2px;
-}
-
-.connections-divider {
-  right: -12px;
-  width: 12px;
-}
-
-.connections-divider::after {
-  left: -1px;
 }
 
 .connection-section {
@@ -251,7 +225,7 @@ body:has(.resize-divider[aria-orientation="horizontal"].dragging) {
 @container (max-width: 720px) {
   .history-page,
   .logs-page {
-    padding: 20px;
+    padding: 20px calc(20px - var(--scrollbar-size)) 20px 20px;
   }
 
   .page-heading-title {
@@ -292,12 +266,6 @@ body:has(.resize-divider[aria-orientation="horizontal"].dragging) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-@container (max-width: 300px) {
-  .sidebar-footer {
-    grid-template-columns: minmax(0, 1fr) 16px max-content minmax(0, 1fr);
-  }
 }
 
 @container (max-width: 480px) {
@@ -365,14 +333,10 @@ body:has(.resize-divider[aria-orientation="horizontal"].dragging) {
   background: rgb(0 0 0 / 55%);
 }
 
-.app-shell[data-compact] .connections-divider {
-  display: none;
-}
-
 @media (max-width: 859px) {
   .history-page,
   .logs-page {
-    padding: 16px;
+    padding: 16px calc(16px - var(--scrollbar-size)) 16px 16px;
   }
   .history-tools,
   .toolbar-actions {

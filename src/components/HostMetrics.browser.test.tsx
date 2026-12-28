@@ -98,7 +98,7 @@ it("smooths host percentages and rates while keeping evidence exact and resettin
   reading.history = [...reading.history, timed(reading.sample)];
   view.rerender(pane());
   expect(cell("cpu")).toHaveAccessibleName("CPU: 90%");
-  expect(cell("diskIo")).toHaveAccessibleName("Disk I/O: Read 4.0 KiB/s · Write 2.0 KiB/s");
+  expect(cell("diskIo")).toHaveAccessibleName("Disk I/O: Read 4.0 KB/s · Write 2.0 KB/s");
   expect(cell("cpu").hasAttribute("title")).toBe(false);
   expect(cell("cpu").querySelector("svg")).toBeNull();
   const duration = parseFloat(getComputedStyle(visual("cpu")).getPropertyValue("--motion-slow"));
@@ -113,14 +113,14 @@ it("smooths host percentages and rates while keeping evidence exact and resettin
     expect(value).toBeGreaterThan(min);
     expect(value).toBeLessThan(max);
   }
-  expect(visual("diskIo").textContent).not.toContain("4.0 KiB/s");
+  expect(visual("diskIo").textContent).not.toContain("4.0 KB/s");
   expect(
     document.querySelector(".host-metrics-panel .animated-number > [aria-hidden]")!.textContent,
   ).toBe(visual("cpu").textContent);
   expect(reading.history).toHaveLength(2);
   tick(duration / 2);
   expect(visual("cpu").textContent).toBe("90%");
-  expect(visual("diskIo").textContent).toBe("R 4.0 KiB/s W 2.0 KiB/s");
+  expect(visual("diskIo").textContent).toBe("4.0 KB/s 2.0 KB/s");
   expect(document.querySelector(".host-metrics-uptime")!.textContent).toBe("Up 50s");
   expect(frames.size).toBe(0);
   expect(
@@ -131,7 +131,7 @@ it("smooths host percentages and rates while keeping evidence exact and resettin
   view.rerender(pane());
   expect(visual("cpu").textContent).toBe("70%");
   expect(visual("gpu").textContent).toBe("—");
-  expect(visual("diskIo").textContent).toBe("—");
+  expect(visual("diskIo").textContent).toBe("— —");
   expect(frames.size).toBe(0);
   reading.error = null;
   reading.sample = sample(25);
@@ -141,7 +141,7 @@ it("smooths host percentages and rates while keeping evidence exact and resettin
   expect(frames.size).toBe(0);
 });
 
-it("anchors rate labels, neighboring values, and percent signs across animated updates", async () => {
+it("anchors rate labels, neighboring values, and leading digits across animated updates", async () => {
   await page.viewport(900, 650);
   let now = 0,
     id = 0;
@@ -171,7 +171,7 @@ it("anchors rate labels, neighboring values, and percent signs across animated u
   panel.getAnimations({ subtree: true }).forEach((animation) => animation.finish());
   const rates = panel.querySelector('[data-metric="diskIo"] .host-metric-figure')!;
   const fixed = [
-    cell.querySelectorAll(".host-metric-direction")[1],
+    cell.querySelectorAll(".host-metric-label > span")[1],
     cell.querySelectorAll(".animated-number")[1],
     rates.querySelectorAll(".host-metric-direction")[1],
     rates.querySelectorAll(".animated-number")[1],
@@ -181,12 +181,12 @@ it("anchors rate labels, neighboring values, and percent signs across animated u
     const text = document.querySelector(
       '[data-metric="cpu"] .animated-number > [aria-hidden]',
     )!.firstChild!;
-    const suffix = document.createRange();
-    suffix.setStart(text, text.textContent!.length - 1);
-    suffix.setEnd(text, text.textContent!.length);
+    const digit = document.createRange();
+    digit.setStart(text, 0);
+    digit.setEnd(text, 1);
     return [
       ...fixed.map((item) => item.getBoundingClientRect().left),
-      suffix.getBoundingClientRect().right,
+      digit.getBoundingClientRect().left,
     ];
   };
   const before = positions();
@@ -204,6 +204,8 @@ it("anchors rate labels, neighboring values, and percent signs across animated u
       const pending = [...frames.values()];
       frames.clear();
       pending.forEach((callback) => callback(now));
+      for (const value of cell.querySelectorAll<HTMLElement>(".animated-number"))
+        expect(value.scrollWidth).toBeLessThanOrEqual(68);
       positions().forEach((position, index) =>
         index === before.length - 1
           ? expect(Math.abs(position - before[index])).toBeLessThan(1)

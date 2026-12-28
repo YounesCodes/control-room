@@ -221,10 +221,10 @@
 .session-tab-overflow-menu {
   position: fixed;
   z-index: 1200;
+  display: flex;
   width: min(360px, calc(100vw - 24px));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 6px;
+  overflow: hidden;
+  flex-direction: column;
   border: 1px solid var(--border-overlay);
   border-radius: var(--radius-lg);
   background: var(--surface-overlay);
@@ -237,7 +237,6 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 2px;
   padding: 5px 10px 6px;
   color: var(--text-faint);
   font-size: 11.5px;
@@ -248,25 +247,19 @@
   font-variant-numeric: tabular-nums;
 }
 
-.session-tab-menu-filter {
-  position: sticky;
-  z-index: 1;
-  top: 0;
-  width: 100%;
-  height: 32px;
-  margin-bottom: 6px;
-  padding: 0 10px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: var(--surface-sunken);
-  box-shadow: 0 0 0 6px var(--surface-overlay);
-  color: var(--text);
-  font-size: 12.5px;
+.session-tab-menu-top {
+  flex: none;
+  padding: 6px;
 }
 
-.session-tab-menu-filter:focus-visible {
-  border-color: var(--border-strong);
-  outline: none;
+.session-tab-overflow-menu .menu-scroll {
+  padding-top: 0;
+}
+
+.session-tab-menu-body {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
 }
 
 .session-tab-menu-section {
@@ -281,27 +274,57 @@
   display: flex;
 }
 
-.session-tab-overflow-menu:has(.session-tab-menu-filter) {
-  scroll-padding-top: 38px;
+/* Only the list scrolls. A sticky footer would let rows show below it on scaled displays. */
+.menu-scroll {
+  min-height: 0;
+  overscroll-behavior: contain;
 }
 
-.session-tab-overflow-menu:has(.session-tab-menu-footer) {
-  scroll-padding-bottom: 29px;
+.menu-footer {
+  flex: none;
+  margin: 0 6px;
+  border-top: 1px solid var(--border-overlay);
+}
+
+.menu-key-hints {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  padding: 8px 10px 9px;
+  color: var(--text-faint);
+  font-size: 11px;
+}
+
+.menu-key-hints > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.menu-key-hints kbd {
+  min-width: 18px;
+  border-radius: 4px;
+  background: var(--fill-active);
+  padding: 1px 4px;
+  color: var(--text-muted);
+  font: 10.5px var(--font-ui);
+  text-align: center;
 }
 
 .session-tab-menu-footer {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
   display: flex;
-  justify-content: flex-end;
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px solid var(--border-overlay);
-  background: var(--surface-overlay);
+  flex-direction: column;
+}
+
+.session-tab-menu-footer > .menu-key-hints:not(:first-child) {
+  border-top: 1px solid var(--border-subtle);
 }
 
 .session-tab-menu-footer > button {
+  align-self: flex-end;
+  margin: 6px 0;
   min-height: 24px;
   padding: 2px 8px;
   border-radius: var(--radius-sm);
@@ -333,15 +356,15 @@
     padding var(--motion-med) var(--ease);
 }
 
-.session-tab-menu-row > [role="menuitem"]:hover,
-.session-tab-menu-row > [role="menuitem"]:focus,
-.session-tab-menu-row > [role="menuitem"]:focus-visible {
-  background: var(--fill-active);
+.session-tab-menu-row > [role="menuitem"][aria-current="page"] {
+  background: var(--fill-current);
+  color: var(--text-strong);
 }
 
-.session-tab-menu-row > [role="menuitem"][aria-current="page"] {
+/* The fill marks the focused row, so it needs no outline. */
+.session-tab-menu-row > [role="menuitem"]:is(:hover, :focus, :focus-visible) {
+  outline: none;
   background: var(--fill-selected);
-  color: var(--text-strong);
 }
 
 .session-tab-menu-row > [role="menuitem"]:active {
@@ -961,13 +984,11 @@
   width: 300px;
   max-height: 520px;
   flex-direction: column;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  overflow: hidden;
   border: 1px solid var(--border-overlay);
   border-radius: var(--radius-lg);
   background: var(--surface-overlay);
   box-shadow: var(--shadow-popover);
-  padding: 6px;
   animation: popover-in var(--motion-fast) var(--ease);
 }
 
@@ -1006,7 +1027,7 @@
 }
 
 .terminal-open-modes button.active {
-  border-color: var(--accent);
+  border-color: var(--pane-active-border);
 }
 
 .terminal-open-preview {
@@ -1146,33 +1167,8 @@
   text-align: right;
 }
 
-.terminal-target-hints {
-  position: sticky;
-  z-index: 1;
-  bottom: -6px;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin: 6px -6px -6px;
-  border-top: 1px solid var(--border-overlay);
-  background: var(--surface-overlay);
-  padding: 8px 14px 9px;
-  color: var(--text-faint);
-  font-size: 11px;
-}
-
-.terminal-target-hints kbd {
-  min-width: 18px;
-  border-radius: 4px;
-  background: var(--fill-active);
-  padding: 1px 4px;
-  color: var(--text-muted);
-  font: 10.5px var(--font-ui);
-  text-align: center;
-}
-
-.terminal-target-hints kbd:nth-of-type(n + 3) {
-  margin-left: 8px;
+.terminal-target-menu .terminal-target-group > button:focus-visible {
+  outline: none;
 }
 
 .terminal-target-menu .terminal-target-group > button:hover,
@@ -1357,7 +1353,7 @@
 
 .terminal-pane-layout .terminal-workspace-pane.active::after {
   z-index: 6;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--pane-active-border);
 }
 
 .terminal-pane-layout .terminal-workspace-pane.active.edge-left::after {
@@ -1441,8 +1437,13 @@
     0 4px 14px rgb(0 0 0 / 50%);
 }
 
-.terminal-pane-heading.engaged .terminal-pane-grip,
-.terminal-pane-heading .terminal-pane-grip:focus-visible {
+.terminal-pane-heading.engaged .terminal-pane-grip {
+  box-shadow:
+    0 0 0 1px var(--pane-active-border),
+    0 4px 14px rgb(0 0 0 / 50%);
+}
+
+html:not([data-input="pointer"]) .terminal-pane-heading .terminal-pane-grip:focus-visible {
   outline: none;
   box-shadow:
     0 0 0 1px var(--accent),
@@ -1499,6 +1500,7 @@
 .terminal-drop-preview {
   position: absolute;
   display: grid;
+  isolation: isolate;
   place-items: center;
   padding: 12px;
 }
@@ -1507,20 +1509,28 @@
   background: rgb(0 0 0 / 45%);
 }
 
-.terminal-drop-target.hint {
-  border: 2px dashed var(--border-strong);
-  background: rgb(255 255 255 / 3%);
+.terminal-drop-target::before,
+.terminal-drop-preview::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 6px;
+  border: 1px solid var(--drop-border);
+  border-radius: var(--radius-lg);
+  background: var(--drop-fill);
 }
 
-.terminal-drop-target.invalid {
-  border: 2px solid var(--failure);
-  background: color-mix(in srgb, var(--failure) 10%, transparent);
+.terminal-drop-target.hint::before {
+  border-style: dashed;
+  background: transparent;
+}
+
+.terminal-drop-target.invalid::before {
+  border-color: color-mix(in srgb, var(--failure) 45%, transparent);
+  background: color-mix(in srgb, var(--failure) 12%, transparent);
 }
 
 .terminal-drop-preview {
-  border: 2px solid var(--accent);
-  border-radius: var(--radius-sm);
-  background: rgb(255 255 255 / 7%);
   transition:
     left var(--motion-fast) var(--ease),
     top var(--motion-fast) var(--ease),
@@ -1528,18 +1538,27 @@
     height var(--motion-fast) var(--ease);
 }
 
+/* The caption looks like a tooltip. */
 .terminal-drop-target > span,
 .terminal-drop-preview > span {
-  max-width: 100%;
-  padding: 5px 10px;
+  display: inline-flex;
+  max-width: calc(100% - 16px);
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
   overflow-wrap: anywhere;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-overlay);
-  box-shadow: var(--shadow-popover);
-  color: var(--text);
-  font-size: 11.5px;
-  text-align: center;
+  border-radius: var(--radius-md);
+  background: var(--tooltip-bg);
+  box-shadow: var(--shadow-tooltip);
+  color: var(--text-strong);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.terminal-drop-preview > span > svg {
+  flex: none;
+  color: var(--text-muted);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1568,9 +1587,8 @@
 
 .terminal-arrange-map {
   position: relative;
-  border-radius: var(--radius-sm);
-  background: var(--surface-sunken);
-  box-shadow: inset 0 0 0 1px var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: transparent;
 }
 
 .terminal-arrange-tile {
@@ -1578,14 +1596,14 @@
   display: grid;
   overflow: hidden;
   place-items: center;
-  border: 1px solid var(--border-strong);
-  border-radius: 3px;
-  background: var(--fill-control);
+  border: 1px solid var(--border-overlay);
+  border-radius: var(--radius-sm);
+  background: var(--button-fill);
 }
 
 .terminal-arrange-tile.source {
-  border: 1px dashed rgb(255 255 255 / 55%);
-  background: rgb(255 255 255 / 7%);
+  border: 1px dashed var(--drop-border);
+  background: transparent;
 }
 
 .terminal-arrange-tile-name {
@@ -1672,10 +1690,9 @@
 
 .terminal-arrange-result {
   position: absolute;
-  border: 2px solid var(--accent);
-  border-radius: 3px;
-  background: rgb(255 255 255 / 10%);
-  box-shadow: 0 0 0 3px rgb(0 0 0 / 55%);
+  border: 1px solid var(--text-muted);
+  border-radius: var(--radius-sm);
+  background: var(--button-primary);
   pointer-events: none;
   transition:
     left var(--motion-fast) var(--ease),
@@ -1699,10 +1716,9 @@
 .terminal-arrange-orientation {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 3px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: var(--surface-sunken);
+  gap: 2px;
+  border-radius: var(--radius-md);
+  background: var(--button-fill);
   padding: 3px;
 }
 
@@ -1713,23 +1729,21 @@
   justify-content: center;
   gap: 6px;
   border: 0;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: 12px;
   transition:
     background-color var(--motion-fast) var(--ease),
     color var(--motion-fast) var(--ease);
 }
 
 .terminal-arrange-orientation button:hover {
-  background: var(--fill-hover);
   color: var(--text-strong);
 }
 
 .terminal-arrange-orientation button[aria-pressed="true"] {
-  background: var(--fill-active);
-  box-shadow: inset 0 0 0 1px var(--border-strong);
+  background: var(--button-primary);
   color: var(--text-strong);
 }
 
@@ -1837,10 +1851,6 @@
   mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z'/%3E%3Ccircle cx='16.5' cy='7.5' r='.5'/%3E%3C/svg%3E");
 }
 
-.terminal-notice[data-kind="key-sign-in"] .terminal-notice-dismiss {
-  margin-left: 8px;
-}
-
 .terminal-notice-message {
   align-self: center;
   min-width: 0;
@@ -1871,30 +1881,23 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 40px;
-  padding: 0 14px;
+  align-self: center;
+  min-height: 28px;
+  margin-right: 8px;
+  padding: 0 11px;
   border: 0;
-  border-left: 1px solid var(--border-subtle);
-  border-radius: 0;
-  background: transparent;
-  color: var(--text-muted);
+  border-radius: var(--radius-sm);
+  background: var(--button-fill);
+  color: var(--text);
   font-size: inherit;
-  font-weight: 550;
+  font-weight: 500;
   line-height: 18px;
   white-space: nowrap;
 }
 
 .terminal-notice-action:hover {
-  background: var(--fill-control-hover);
+  background: var(--button-fill-hover);
   color: var(--text-strong);
-}
-
-.terminal-notice-action:focus-visible {
-  outline-offset: -3px;
-}
-
-.terminal-notice-action:active {
-  background: var(--fill-active);
 }
 
 .terminal-content {
@@ -1913,9 +1916,22 @@
   top: 8px;
   right: 16px;
   width: min(400px, calc(100% - 24px));
-  background: var(--surface-overlay);
+  min-height: 40px;
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-popover);
+  padding-left: 12px;
   animation: popover-in var(--motion-fast) var(--ease);
+}
+
+.terminal-search.search-field:is(:hover, :focus-within) {
+  border-color: var(--border-overlay);
+  background: var(--surface-overlay);
+}
+
+.terminal-search.search-field {
+  border-color: var(--border-overlay);
+  background: var(--surface-overlay);
+  padding-right: 8px;
 }
 
 .terminal-search-count {

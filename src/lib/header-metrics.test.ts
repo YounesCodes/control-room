@@ -32,7 +32,7 @@ describe("header metric values", () => {
     expect(displayedHeaderMetrics([])).toEqual([]);
   });
   it("separates read/write transfer rates from storage fullness", () => {
-    expect(headerMetricValue("diskIo", sample)).toBe("Read 1.0 MiB/s · Write 512 KiB/s");
+    expect(headerMetricValue("diskIo", sample)).toBe("Read 1.0 MB/s · Write 512 KB/s");
     expect(headerMetricValue("disk", sample)).toBe("50%");
     expect(headerMetricNumber("diskIo", sample)).toBe(1572864);
     expect(headerMetricDetail("diskIo", sample)).toBeNull();
@@ -55,8 +55,8 @@ describe("header metric values", () => {
       expect(formatByteRate(value)).toBe("Unavailable");
     }
     expect(formatByteRate(0)).toBe("0 B/s");
-    expect(formatByteRate(1024)).toBe("1.0 KiB/s");
-    expect(formatByteRate(12 * 1024 * 1024)).toBe("12 MiB/s");
+    expect(formatByteRate(1024)).toBe("1.0 KB/s");
+    expect(formatByteRate(12 * 1024 * 1024)).toBe("12 MB/s");
     for (const invalid of [{ diskFreeKib: -1 }, { diskFreeKib: 4096 }, { diskTotalKib: NaN }])
       expect(headerMetricValue("disk", { ...sample, ...invalid })).toBe("Unavailable");
   });
@@ -69,10 +69,8 @@ describe("header metric values", () => {
   it("shows available-memory and filesystem usage with capacity details", () => {
     expect(headerMetricValue("ram", sample)).toBe("75%");
     expect(headerMetricValue("disk", sample)).toBe("50%");
-    expect(headerMetricDetail("disk", sample)).toBe("/: 1.0 MiB of 2.0 MiB");
-    expect(headerMetricDetail("disk", { ...sample, diskLabel: "C:" })).toBe(
-      "C: 1.0 MiB of 2.0 MiB",
-    );
+    expect(headerMetricDetail("disk", sample)).toBe("/: 1.0 MB of 2.0 MB");
+    expect(headerMetricDetail("disk", { ...sample, diskLabel: "C:" })).toBe("C: 1.0 MB of 2.0 MB");
     expect(headerMetricValue("disk", { ...sample, diskTotalKib: 0 })).toBe("Unavailable");
   });
   it("does not expose an invalid timestamp as a valid reading time", () => {

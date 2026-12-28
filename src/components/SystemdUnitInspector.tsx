@@ -16,7 +16,7 @@ export interface SystemdInspectorViewState {
 }
 
 function formatMemory(bytes: number) {
-  return resource(String(bytes), 1048576, " MiB");
+  return resource(String(bytes), 1048576, " MB");
 }
 
 const runtimeFormats: Record<string, (value: number) => string> = {
@@ -120,7 +120,7 @@ function Evidence({
           {warning}
         </p>
       ))}
-      {result?.value?.truncated && <p className="inline-warning">Showing the first 128 KiB.</p>}
+      {result?.value?.truncated && <p className="inline-warning">Showing the first 128 KB.</p>}
       {result?.value &&
         (result.value.text ? (
           <SystemdCode
@@ -340,7 +340,7 @@ export function SystemdUnitInspector({
         ))}
         {result?.value?.truncated && (
           <p className="inline-warning">
-            Details truncated at 128 KiB. Some relationships may be missing.
+            Details truncated at 128 KB. Some relationships may be missing.
           </p>
         )}
         {pending ? (

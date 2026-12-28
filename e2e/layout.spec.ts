@@ -11,7 +11,6 @@ import {
   restartApp,
   setRestoreTerminals,
   focusElement,
-  pressBoundaryKey,
   openScratchpad,
   resetPanelSizes,
 } from "./helpers";
@@ -62,37 +61,6 @@ describe("Resizable panels in the native app", () => {
     await openScratchpad();
     await browser.waitUntil(fitsWindow);
   });
-  it("resizes and saves the Connections width through SQLite and resets it", async () => {
-    const divider = $("aria/Resize Connections panel");
-    const defaultWidth = await divider.getAttribute("aria-valuenow");
-    if (isMac) {
-      await focusElement(await divider);
-      for (let i = 0; i < 2; i++) await pressBoundaryKey("ArrowRight", true);
-    } else await divider.dragAndDrop({ x: 100, y: 0 });
-    const chosen = Number(await divider.getAttribute("aria-valuenow"));
-    expect(chosen).toBeGreaterThan(300);
-    await browser.waitUntil(async () => {
-      const state = (await browser.tauri.execute(({ core }) =>
-        core.invoke("get_workspace_state"),
-      )) as { panelSizes: Record<string, number> };
-      return state.panelSizes.connections === chosen;
-    });
-    await restartApp();
-    await expect($("aria/Resize Connections panel")).toHaveAttribute(
-      "aria-valuenow",
-      String(chosen),
-    );
-    await resetPanelSizes();
-    await browser.waitUntil(async () => {
-      const state = (await browser.tauri.execute(({ core }) =>
-        core.invoke("get_workspace_state"),
-      )) as { panelSizes: Record<string, number> };
-      return Object.keys(state.panelSizes).length === 0;
-    });
-    await restartApp();
-    await expect($("aria/Resize Connections panel")).toHaveAttribute("aria-valuenow", defaultWidth);
-  });
-
   it("saves content widths, shares them across hosts, restores and resets through SQLite", async () => {
     await setRestoreTerminals(true);
     const create = async (name: string) => {
@@ -152,6 +120,9 @@ describe("Resizable panels in the native app", () => {
       await browser.keys("Enter");
     } else await content.doubleClick();
     await browser.waitUntil(async () => !("content:services" in (await saved()).panelSizes));
+    await focusElement(await content);
+    await browser.keys("ArrowLeft");
+    await browser.waitUntil(async () => "content:services" in (await saved()).panelSizes);
     await resetPanelSizes();
     await browser.waitUntil(async () => Object.keys((await saved()).panelSizes).length === 0);
     for (const name of ["Layout host A", "Layout host B"]) {
@@ -192,48 +163,5 @@ describe("Resizable panels in the native app", () => {
       const centered = { overflows: overflow, left: 11, right: 11 };
       expect(await insets(overflow)).toEqual([centered, centered]);
     }
-  });
-
-  it("saves Hosts and Capabilities heights across native restarts and resets them", async () => {
-    await setRestoreTerminals(true);
-    await addConnection("Layout host");
-    await openOfflineConnection("Layout host");
-    await feature("History");
-    let divider = $("aria/Resize Hosts and Capabilities");
-    const original = Number(await divider.getAttribute("aria-valuenow"));
-    if (isMac) {
-      await focusElement(await divider);
-      await pressBoundaryKey("ArrowUp", true);
-    } else await divider.dragAndDrop({ x: 0, y: -60 });
-    const chosen = Number(await divider.getAttribute("aria-valuenow"));
-    expect(chosen).toBeLessThan(original - 30);
-    const saved = () => ipc<PersistedWorkspaceState>("get_workspace_state");
-    await browser.waitUntil(async () => (await saved()).panelSizes?.["sidebar:hosts"] === chosen);
-    await restartApp();
-    divider = $("aria/Resize Hosts and Capabilities");
-    await expect(divider).toHaveAttribute("aria-valuenow", String(chosen));
-    await focusElement(await divider);
-    await pressBoundaryKey("End");
-    await browser.waitUntil(async () =>
-      browser.execute(() => {
-        const nav = document.querySelector<HTMLElement>(".workspace-navigation")!;
-        return nav.scrollHeight > nav.clientHeight && nav.clientHeight >= 96;
-      }),
-    );
-    await $("aria/Resize Connections panel").moveTo();
-    await browser.saveScreenshot("test-results/desktop/layout-dividers.png");
-    if (isMac) {
-      await focusElement(await divider);
-      await browser.keys("Enter");
-    } else await divider.doubleClick();
-    await browser.waitUntil(async () => !("sidebar:hosts" in ((await saved()).panelSizes ?? {})));
-    await expect(divider).toHaveAttribute("aria-valuenow", String(original));
-    await focusElement(await divider);
-    await pressBoundaryKey("Home");
-    await resetPanelSizes();
-    await browser.waitUntil(async () => Object.keys((await saved()).panelSizes ?? {}).length === 0);
-    await restartApp();
-    divider = $("aria/Resize Hosts and Capabilities");
-    await expect(divider).toHaveAttribute("aria-valuenow", String(original));
   });
 });

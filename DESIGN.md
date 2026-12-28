@@ -38,8 +38,8 @@ copy token tables or feature specifications here.
 ## Layout
 
 The app has a compact titlebar, a left connection rail, a Workspace tab strip,
-and a main content area. Keep the rail useful without letting it dominate the
-active work. The terminal is the main working surface, not a dashboard card.
+and a main content area. The rail has one fixed width in every window, so it
+stays useful without dominating the active work. The terminal is the main working surface, not a dashboard card.
 Bound dense lists and detail pages so wide windows do not stretch their
 contents across the screen. Do not repeat a connection's identity in a second
 header or status rail.
@@ -89,7 +89,9 @@ Reserve built-in hues for status, and pair each with a shape, label, or
 other cue. Do not add a new accent color for an individual screen or action.
 
 Use borders and restrained fills to separate controls and surfaces. Selected
-rows get an outline around the whole box, never only a left edge. Persistent
+rows get an outline around the whole box, never only a left edge. Keep the
+bright accent outline for keyboard focus: a selected item, an active pane, or a
+handle being dragged uses the softer pane border instead. Persistent
 navigation selection uses a quiet neutral fill with a hairline border, never the bright accent. Avoid heavy shadows and reserve stronger elevation for
 menus and dialogs.
 
@@ -116,9 +118,10 @@ search and zoom control. Give icon-only actions accessible names and tooltips.
 
 Use Inter Variable for interface text, Space Grotesk for headings and display
 sizes, and Cascadia Mono with system monospace fallbacks for terminal and
-technical values. Use tabular figures where values are compared. Do not shrink
-informational labels to make a layout fit. Terminal text uses regular weight,
-including ANSI bold.
+technical values. Use tabular figures where values are compared. Set a reading's
+unit smaller or quieter than its number. Write sizes as KB, MB, and GB, counted
+in 1024s as Windows does. Do not shrink informational labels to make a layout
+fit. Terminal text uses regular weight, including ANSI bold.
 
 Write labels and section headings in sentence case. Do not set them in capitals
 or widen their letter spacing.
@@ -136,7 +139,8 @@ float above the app. A nested corner is never rounder than the one around it.
 
 Use the existing spacing, radius, and motion tokens. Prefer layout gaps over
 one-off margins. Search fields, form inputs, and selectors share one compact
-height, a quiet border, and a single focus border without an extra glow.
+height, a quiet border, and a single focus border without an extra glow. Search
+fields are black, so they stand apart from the gray sidebar and from inputs.
 Selected text uses a neutral gray highlight, never the system blue.
 
 Transitions clarify a state change without delaying work. Compact controls dip
@@ -156,22 +160,31 @@ collected value, not animation frames.
 ### Controls and state
 
 Interactive controls need clear default, hover, selected, focus-visible, and
-disabled states. Use one primary action for the main decision, secondary
-actions for alternatives, danger styling for confirmed destructive work, and
-labelled icon buttons for compact controls. Filled accent is reserved for the
-main decision inside a dialog or flow, so persistent actions stay quiet. An
-unavailable primary action recedes to an outline with faint text, so it never
-outweighs the enabled buttons beside it. Icon-only delete buttons in lists stay
-neutral until hovered or focused, then turn red.
+disabled states. Use one primary action for the main decision, secondary actions
+for alternatives, danger styling for confirmed destructive work, and labelled
+icon buttons for compact controls. Buttons are soft translucent fills without
+outlines. The main decision inside a dialog or flow gets a lighter fill, never a
+white block, and a destructive one gets a red tint. An unavailable primary
+action recedes to a dim fill with faint text, so it never outweighs the enabled
+buttons beside it. Settings save on their own, so they need no save button.
+Icon-only delete buttons in lists stay neutral until hovered or focused, then
+turn red.
 
 Row and tab actions such as Rename, Close, or a three-dot menu appear on hover
 or keyboard focus, in space the content uses at rest.
 
+A scrollbar lives inside its container's right padding, so left and right look
+equal whether or not the content scrolls. Menus and popovers use the thin one
+through `scroll-popover`. In a rounded container the track stops before the
+corners: set `--scroll-inset` to the container's radius.
+
 Tooltips name icon-only controls, explain shape-only status marks, show values
 that can be cut off, and say what a button does when its text does not. Do not
 add one that repeats the visible label or sits on a universally understood
-control such as a close or clear cross. A trigger's tooltip stays hidden while
-the menu or panel it opened is showing.
+control such as a close or clear cross. Keep one to a short phrase, with no
+second sentence about normal behavior. A trigger's tooltip stays hidden while
+the menu or panel it opened is showing, and does not return when a click closes
+it.
 
 Status indicators sit after labels, stay circular in every state, and hide when
 idle. Work in progress uses a neutral rotating ring. Activity the user has not
@@ -204,8 +217,14 @@ Menus, panels, and popovers open as anchored overlays with one shared entrance
 and exit motion. They flip above the trigger when the window lacks room, keep
 their edges inside the window gutters, and dismiss after a resize instead of
 floating away from their anchor. Menus support arrow keys, Enter, and Escape.
+A menu of terminals shows its keys along the bottom edge. Its filter and footer
+stay outside the scrolling list, so no row shows around them. The focused row is
+marked by its fill alone.
 Group a long menu under short labels, give each row its icon, and put secondary
 detail such as an address at the end of the row in faint text.
+
+While something is dragged, show where it will land as a softly filled, rounded
+panel inset from the edges, with a tooltip-style caption naming the result.
 
 Use app dialogs for confirmation and editing. Give them an accessible title,
 move keyboard focus in, keep it there, and return it on close. Keep the title
@@ -247,6 +266,8 @@ Text fields keep the system editing menu, and empty areas show no menu.
 ## Accessibility
 
 - Maintain readable contrast for text, controls, focus rings, and status cues.
+- Show focus rings while the user moves around with the keyboard, not on what a
+  dialog focused after a click.
 - Provide visible keyboard focus and keyboard access to actions that appear on
   hover.
 - Use semantic buttons, inputs, and dialog roles. Give icon-only controls names.

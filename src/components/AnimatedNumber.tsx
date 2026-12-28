@@ -1,5 +1,11 @@
 import { useLayoutEffect, useRef } from "react";
 
+/** Splits "410 KB/s" or "12%" so the unit can be set quieter than the number. */
+function splitUnit(text: string): [string, string] {
+  const match = /^([\d.,]+)(%| \S+)$/.exec(text);
+  return match ? [match[1], match[2]] : [text, ""];
+}
+
 export function AnimatedNumber({
   value,
   format,
@@ -18,16 +24,20 @@ export function AnimatedNumber({
   className?: string;
 }) {
   const visual = useRef<HTMLSpanElement>(null);
+  const unit = useRef<HTMLSpanElement>(null);
   const shown = useRef<number | null>(null);
   const target = value != null && Number.isFinite(value) && value >= 0 ? value : null;
   useLayoutEffect(() => {
     const element = visual.current;
-    if (!element) return;
+    const unitElement = unit.current;
+    if (!element || !unitElement) return;
     let frame = 0;
     const duration = parseFloat(getComputedStyle(element).getPropertyValue("--motion-slow")) || 0;
     const paint = (number: number | null) => {
       shown.current = number;
-      element.textContent = number === null ? fallback : format(number);
+      const [amount, suffix] = number === null ? [fallback, ""] : splitUnit(format(number));
+      element.textContent = amount;
+      unitElement.textContent = suffix;
     };
     const finish = () => {
       cancelAnimationFrame(frame);
@@ -68,7 +78,14 @@ export function AnimatedNumber({
       className={`animated-number ${className}`}
       data-tauri-drag-region={dragRegion || undefined}
     >
-      <span ref={visual} aria-hidden="true" data-tauri-drag-region={dragRegion || undefined} />
+      <span aria-hidden="true" data-tauri-drag-region={dragRegion || undefined}>
+        <span ref={visual} data-tauri-drag-region={dragRegion || undefined} />
+        <span
+          ref={unit}
+          className="animated-number-unit"
+          data-tauri-drag-region={dragRegion || undefined}
+        />
+      </span>
       {accessible && <span className="sr-only">{target === null ? fallback : format(target)}</span>}
     </span>
   );

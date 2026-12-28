@@ -30,7 +30,6 @@ export function ContextMenu({ content, anchor, trigger, closing, onClose }: Cont
   const shownRef = useRef(content);
   if (!closing) shownRef.current = content;
   const { label, sections } = shownRef.current;
-  const [keyboardNav, setKeyboardNav] = useState(anchor.keyboard);
   const [position, setPosition] = useState<ReturnType<typeof placeContextMenu> | null>(null);
 
   const enabledItems = () => [
@@ -58,7 +57,6 @@ export function ContextMenu({ content, anchor, trigger, closing, onClose }: Cont
       ),
     );
     returnFocusRef.current = document.activeElement;
-    setKeyboardNav(anchor.keyboard);
     const first = anchor.keyboard ? enabledItems()[0] : undefined;
     (first ?? menu).focus({ preventScroll: true });
   }, [anchor]);
@@ -104,21 +102,19 @@ export function ContextMenu({ content, anchor, trigger, closing, onClose }: Cont
         : current <= 0
           ? last
           : current - 1;
-    setKeyboardNav(true);
     targets[next].focus();
   }
 
   return createPortal(
     <div
       ref={menuRef}
-      className="context-menu"
+      className="context-menu scroll-popover"
       role="menu"
       aria-label={closing ? undefined : label}
       aria-hidden={closing || undefined}
       inert={closing || undefined}
       data-closing={closing || undefined}
       data-app-popover=""
-      data-keyboard-nav={keyboardNav || undefined}
       tabIndex={-1}
       style={position ?? { left: 0, top: 0 }}
       onKeyDown={onKeyDown}
@@ -139,7 +135,6 @@ export function ContextMenu({ content, anchor, trigger, closing, onClose }: Cont
                 tabIndex={-1}
                 disabled={item.disabled}
                 onMouseEnter={(event) => {
-                  setKeyboardNav(false);
                   event.currentTarget.focus({ preventScroll: true });
                 }}
                 onMouseLeave={() => menuRef.current?.focus({ preventScroll: true })}

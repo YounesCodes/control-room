@@ -134,7 +134,7 @@ export function TerminalScratchpad({
   return (
     <div
       ref={rootRef}
-      className="scratchpad-popover"
+      className="scratchpad-popover scroll-popover"
       style={style}
       role="dialog"
       aria-label={closing ? undefined : "Scratchpad"}
