@@ -4,7 +4,6 @@ import {
   useRef,
   useState,
   type ComponentProps,
-  type FormEvent,
   type ReactNode,
 } from "react";
 import {
@@ -15,7 +14,6 @@ import {
   Info,
   RefreshCw,
   RotateCcw,
-  Save,
   ScrollText,
   Server,
   SlidersHorizontal,
@@ -35,12 +33,19 @@ import {
   displayedHeaderMetrics,
 } from "../lib/header-metrics";
 import { offeredLocalShells } from "../lib/offered-local-shells";
-import { settingsHaveChanges } from "../lib/settings-draft";
+import {
+  FONT_SIZE_RANGE,
+  SCROLLBACK_RANGE,
+  savableSettings,
+  settingsHaveChanges,
+} from "../lib/settings-draft";
 import type { AppSettings, EnvironmentInfo, LocalShellProfile } from "../types";
 import { useModalFocus } from "../hooks/use-modal-focus";
 import type { ManualCheckResult } from "../hooks/use-app-updater";
 import { downloadLabel, type AppUpdateState } from "../lib/app-update";
 import { Search } from "../components/MagnifierIcon";
+
+const AUTOSAVE_DELAY_MS = 400;
 
 const categories = [
   ["general", "General & Monitoring", SlidersHorizontal],
@@ -252,7 +257,10 @@ export function SettingsPane({
   }));
   const savedSettings = useRef(settings);
   savedSettings.current = settings;
-  const [saving, setSaving] = useState(false);
+  const latestDraft = useRef(draft);
+  latestDraft.current = draft;
+  const saveTimer = useRef<number | undefined>(undefined);
+  const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
   const [fontBusy, setFontBusy] = useState(false);
   const [releaseError, setReleaseError] = useState<string | null>(null);
   const [launchAtSignIn, setLaunchAtSignIn] = useState<boolean | null | undefined>(undefined);
@@ -289,12 +297,57 @@ export function SettingsPane({
     [],
   );
 
-  const canClose = !fontBusy && !saving;
+  function hasPendingChanges() {
+    return settingsHaveChanges(
+      savedSettings.current,
+      savableSettings(savedSettings.current, latestDraft.current),
+    );
+  }
+
+  /** Saves the latest draft after any save already running, so an older one never wins. */
+  function persist(): Promise<boolean> {
+    window.clearTimeout(saveTimer.current);
+    saveTimer.current = undefined;
+    const run = saveQueue.current.then(async () => {
+      const next = savableSettings(savedSettings.current, latestDraft.current);
+      if (!settingsHaveChanges(savedSettings.current, next)) return true;
+      try {
+        await api.saveSettings(next);
+        savedSettings.current = next;
+        onSaved(next);
+        setSaveFailed(false);
+        setMessage("Settings saved.");
+        return true;
+      } catch (caught) {
+        setMessage(errorMessage(caught));
+        setSaveFailed(true);
+        return false;
+      }
+    });
+    saveQueue.current = run;
+    return run;
+  }
+
+  async function requestClose() {
+    if (fontBusy) return;
+    if (!saveFailed && hasPendingChanges() && !(await persist())) return;
+    onClose();
+  }
+
+  const flushOnUnmount = useRef(persist);
+  flushOnUnmount.current = persist;
+  useEffect(
+    () => () => {
+      if (saveTimer.current !== undefined) void flushOnUnmount.current();
+    },
+    [],
+  );
+
   useModalFocus(dialogRef, (event) => {
     // An open suggestion list or menu inside Settings uses Escape first.
     if (event.defaultPrevented) return;
     event.preventDefault();
-    if (canClose) onClose();
+    void requestClose();
   });
 
   async function openDocumentation() {
@@ -416,11 +469,16 @@ export function SettingsPane({
     }
   }
 
-  const dirty = settingsHaveChanges(settings, draft);
-
   const standardProfiles = localShells.filter((shell) => !shell.elevated);
   const administratorProfiles = localShells.filter((shell) => shell.elevated);
   const hiddenIds = draft.hiddenLocalShells;
+
+  function dropUnfinishedValues() {
+    setDraft((current) => {
+      const next = savableSettings(savedSettings.current, current);
+      return settingsHaveChanges(current, next) ? next : current;
+    });
+  }
 
   function setColor(field: TerminalColorField, color: string) {
     setDraft((current) => ({ ...current, [field]: color.toLowerCase() }));
@@ -458,39 +516,28 @@ export function SettingsPane({
     ? enabledStandardProfiles.find((shell) => shell.id === draft.defaultLocalShellId)
     : enabledStandardProfiles[0];
 
+  // Only a change that could not be saved is worth a question before closing.
   useEffect(() => {
-    onDirtyChange(dirty);
-  }, [dirty, onDirtyChange]);
+    onDirtyChange(saveFailed);
+  }, [saveFailed, onDirtyChange]);
 
   useEffect(() => {
     setMessage(null);
     setSaveFailed(false);
-  }, [draft]);
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    setSaving(true);
-    setMessage(null);
-    setSaveFailed(false);
-    try {
-      await api.saveSettings(draft);
-      onSaved(draft);
-      onDirtyChange(false);
-      setMessage("Settings saved.");
-    } catch (caught) {
-      setMessage(errorMessage(caught));
-      setSaveFailed(true);
-    } finally {
-      setSaving(false);
-    }
-  }
+    if (fontBusy || !hasPendingChanges()) return;
+    saveTimer.current = window.setTimeout(() => void persist(), AUTOSAVE_DELAY_MS);
+    return () => {
+      window.clearTimeout(saveTimer.current);
+      saveTimer.current = undefined;
+    };
+  }, [draft, fontBusy]);
 
   return (
     <div
       className="settings-overlay"
       role="presentation"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget && canClose) onClose();
+        if (event.target === event.currentTarget) void requestClose();
       }}
     >
       <div className="settings-drag-region" data-tauri-drag-region aria-hidden="true" />
@@ -511,7 +558,7 @@ export function SettingsPane({
               aria-label="Search settings"
               placeholder="Search settings"
               value={search}
-              disabled={fontBusy || saving}
+              disabled={fontBusy}
               onChange={(event) => {
                 setSearch(event.target.value);
                 if (bodyRef.current) bodyRef.current.scrollTop = 0;
@@ -526,7 +573,7 @@ export function SettingsPane({
                 data-modal-initial={category === id ? "" : undefined}
                 aria-current={!query && category === id ? "page" : undefined}
                 tabIndex={category === id ? 0 : -1}
-                disabled={fontBusy || saving}
+                disabled={fontBusy}
                 onClick={() => navigate(id)}
                 onKeyDown={(event) => {
                   if (event.altKey || event.ctrlKey || event.metaKey) return;
@@ -556,7 +603,7 @@ export function SettingsPane({
             <select
               data-modal-initial=""
               value={category}
-              disabled={fontBusy || saving}
+              disabled={fontBusy}
               onChange={(event) => navigate(event.target.value as Category)}
             >
               {categories.map(([id, label]) => (
@@ -591,30 +638,25 @@ export function SettingsPane({
           </span>
           <div className="settings-heading-actions">
             <p
-              className={
-                message
-                  ? saveFailed
-                    ? "settings-status failed"
-                    : "settings-status saved"
-                  : "settings-status"
-              }
+              className={saveFailed ? "settings-status failed" : "settings-status"}
               role={message ? "status" : undefined}
             >
-              {message ?? (dirty ? "Unsaved changes" : "")}
+              {message}
             </p>
-            <button
-              className="primary-button settings-save"
-              type="submit"
-              form="settings-form"
-              disabled={saving || fontBusy || !dirty}
-            >
-              <Save size={15} /> {saving ? "Saving…" : "Save settings"}
-            </button>
+            {saveFailed && (
+              <button
+                className="secondary-button compact-button settings-save-retry"
+                type="button"
+                onClick={() => void persist()}
+              >
+                Try again
+              </button>
+            )}
             <button
               className="icon-button settings-close"
               type="button"
-              disabled={!canClose}
-              onClick={() => onClose()}
+              disabled={fontBusy}
+              onClick={() => void requestClose()}
               aria-label="Close Settings"
               title="Close Settings"
               data-modal-close
@@ -634,7 +676,7 @@ export function SettingsPane({
                   role="tab"
                   aria-selected={terminalSection === id}
                   tabIndex={terminalSection === id ? 0 : -1}
-                  disabled={fontBusy || saving}
+                  disabled={fontBusy}
                   aria-controls={`settings-panel-${id}`}
                   onClick={() => selectTerminalSection(id)}
                   onKeyDown={(event) => {
@@ -689,24 +731,10 @@ export function SettingsPane({
                 id="settings-form"
                 className="settings-form"
                 data-category={query ? undefined : category}
-                onSubmit={submit}
-                onInvalid={(event) => {
-                  const input = event.target as HTMLInputElement;
-                  const section = input
-                    .closest<HTMLElement>("fieldset[id]")
-                    ?.id.replace("settings-", "") as keyof typeof sections | undefined;
-                  if (section) {
-                    setSearch("");
-                    setCategory(sections[section][0]);
-                    if (
-                      section === "appearance" ||
-                      section === "behavior" ||
-                      section === "shells"
-                    ) {
-                      selectTerminalSection(section);
-                    }
-                    requestAnimationFrame(() => input.focus());
-                  }
+                noValidate
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void persist();
                 }}
               >
                 {launchAtSignIn !== null && (
@@ -814,7 +842,7 @@ export function SettingsPane({
                             <input
                               aria-describedby="linux-font-help"
                               value={draft.terminalFontFamily}
-                              disabled={saving}
+                              onBlur={dropUnfinishedValues}
                               onChange={(event) =>
                                 setDraft({ ...draft, terminalFontFamily: event.target.value })
                               }
@@ -830,15 +858,16 @@ export function SettingsPane({
                           onChange={(terminalFontFamily) =>
                             setDraft((current) => ({ ...current, terminalFontFamily }))
                           }
-                          disabled={saving}
                           onBusyChange={setFontBusy}
                           onPreview={setPreviewFont}
                           onUse={async (family) => {
+                            await saveQueue.current;
                             const updated = {
                               ...savedSettings.current,
                               terminalFontFamily: `"${family}", ${defaults.terminalFontFamily}`,
                             };
                             await api.saveSettings(updated);
+                            savedSettings.current = updated;
                             onSaved(updated);
                             setDraft((current) => ({
                               ...current,
@@ -851,9 +880,10 @@ export function SettingsPane({
                         <span>Font size</span>
                         <input
                           type="number"
-                          min="9"
-                          max="32"
+                          min={FONT_SIZE_RANGE[0]}
+                          max={FONT_SIZE_RANGE[1]}
                           value={draft.terminalFontSize}
+                          onBlur={dropUnfinishedValues}
                           onChange={(event) =>
                             setDraft({ ...draft, terminalFontSize: Number(event.target.value) })
                           }
@@ -953,9 +983,10 @@ export function SettingsPane({
                     <span>Scrollback lines</span>
                     <input
                       type="number"
-                      min="100"
-                      max="100000"
+                      min={SCROLLBACK_RANGE[0]}
+                      max={SCROLLBACK_RANGE[1]}
                       value={draft.terminalScrollback}
+                      onBlur={dropUnfinishedValues}
                       onChange={(event) =>
                         setDraft({ ...draft, terminalScrollback: Number(event.target.value) })
                       }

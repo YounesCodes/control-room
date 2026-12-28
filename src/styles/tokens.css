@@ -59,6 +59,7 @@
   --surface-card: #101010;
   --surface-raised: #171717;
   --surface-overlay: #181818;
+  --tooltip-bg: #2a2a2a;
 
   --fill-hover: #1f1f1f;
   --fill-active: #262626;
@@ -67,6 +68,14 @@
   --fill-control-hover: #222;
   --fill-text-selection: #474747;
   --fill-current: #202020;
+  /* Button fills are translucent so they stay one step above any surface. */
+  --button-fill: rgb(255 255 255 / 8%);
+  --button-fill-hover: rgb(255 255 255 / 13%);
+  --button-primary: rgb(255 255 255 / 20%);
+  --button-primary-hover: rgb(255 255 255 / 27%);
+  --button-danger: color-mix(in srgb, var(--failure) 16%, transparent);
+  --button-danger-hover: color-mix(in srgb, var(--failure) 25%, transparent);
+  --button-danger-text: color-mix(in srgb, var(--failure) 65%, var(--text-strong));
   --border-current: #2e2e2e;
 
   --text-strong: #fff;
@@ -88,11 +97,13 @@
   --radius-xl: 16px;
   --radius-window: 10px;
   --scrollbar-size: 8px;
+  --scrollbar-thin: 6px;
 
   --titlebar-height: 46px;
   --canvas-gap: 8px;
 
   --shadow-float: 0 6px 18px rgb(0 0 0 / 35%);
+  --shadow-tooltip: 0 4px 14px rgb(0 0 0 / 45%);
   --shadow-popover: 0 12px 32px rgb(0 0 0 / 50%), 0 2px 6px rgb(0 0 0 / 40%);
   --shadow-modal: 0 32px 80px rgb(0 0 0 / 60%), 0 4px 16px rgb(0 0 0 / 40%);
 

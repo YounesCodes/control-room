@@ -3,15 +3,19 @@
   width: min(760px, calc(100vw - 40px));
   flex-direction: column;
   overflow: hidden;
+  scrollbar-gutter: auto;
 }
 
 .ssh-security {
+  --scroll-inset: var(--radius-xl);
+
   display: flex;
   min-height: 0;
   flex-direction: column;
   gap: 12px;
   overflow: auto;
-  padding: 16px 20px 20px;
+  padding: 16px calc(20px - var(--scrollbar-size)) 20px 20px;
+  scrollbar-gutter: stable;
 }
 
 .ssh-security-heading {
@@ -185,7 +189,7 @@
 
 @media (max-width: 600px) {
   .ssh-security {
-    padding: 14px 16px 16px;
+    padding: 14px calc(16px - var(--scrollbar-size)) 16px 16px;
   }
 
   .security-finding {
@@ -204,16 +208,4 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
-}
-
-.key-sign-in-actions .secondary-button {
-  border-color: var(--border-strong);
-  background: var(--fill-control);
-  color: var(--text);
-}
-
-.key-sign-in-actions .secondary-button:hover {
-  border-color: var(--border-strong);
-  background: var(--fill-control-hover);
-  color: var(--text);
 }

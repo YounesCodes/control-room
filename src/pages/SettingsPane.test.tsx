@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -122,7 +122,8 @@ function renderPane(overrides: Partial<Parameters<typeof SettingsPane>[0]> = {})
   return { ...props, ...view };
 }
 
-const saveButton = () => screen.getByRole("button", { name: /Save settings/ }) as HTMLButtonElement;
+const expectSaved = (value: unknown) =>
+  waitFor(() => expect(api.saveSettings.mock.lastCall).toEqual([value]), { timeout: 2000 });
 
 describe("Settings actions", () => {
   it("uses installed fonts and links to package updates on Linux", async () => {
@@ -166,7 +167,7 @@ describe("Settings actions", () => {
     api.launchAtSignIn.mockResolvedValue(false);
   });
 
-  it("searches across categories, reports no matches and preserves unsaved drafts", async () => {
+  it("searches across categories, reports no matches and preserves edits", async () => {
     renderPane();
     fireEvent.change(screen.getByLabelText("Font size"), { target: { value: "18" } });
     const search = screen.getByRole("searchbox", { name: "Search settings" });
@@ -191,8 +192,6 @@ describe("Settings actions", () => {
       target: { value: "terminal" },
     });
     expect((screen.getByLabelText("Font size") as HTMLInputElement).value).toBe("18");
-    expect(saveButton().disabled).toBe(false);
-    expect(api.saveSettings).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Terminal" }).getAttribute("aria-current")).toBe(
       "page",
     );
@@ -205,10 +204,8 @@ describe("Settings actions", () => {
       name: "Show current command/process in terminal tab titles",
     }) as HTMLInputElement;
     expect(preference.checked).toBe(true);
-    expect(saveButton().disabled).toBe(true);
     await userEvent.click(preference);
-    await userEvent.click(saveButton());
-    expect(api.saveSettings).toHaveBeenCalledWith({ ...settings, automaticTerminalTitles: false });
+    await expectSaved({ ...settings, automaticTerminalTitles: false });
   });
 
   it("identifies local shells and administrator profiles with their shell marks", () => {
@@ -246,7 +243,6 @@ describe("Settings actions", () => {
 
   it("enables and customizes host metrics while keeping the default draft clean", async () => {
     renderPane();
-    expect(saveButton().disabled).toBe(true);
     expect(screen.queryByRole("checkbox", { name: "Storage" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "General & Monitoring" }));
     const enabled = screen.getByRole("checkbox", { name: "Show host metrics in header" });
@@ -258,8 +254,7 @@ describe("Settings actions", () => {
     expect(refresh.getAttribute("aria-valuetext")).toBe("Every 5 seconds");
     fireEvent.change(refresh, { target: { value: "2" } });
     expect(refresh.getAttribute("aria-valuetext")).toBe("Every 10 seconds");
-    await userEvent.click(saveButton());
-    expect(api.saveSettings).toHaveBeenCalledWith({
+    await expectSaved({
       ...settings,
       hostMetricsEnabled: true,
       hostMetrics: ["cpu", "ram", "diskIo"],
@@ -272,10 +267,8 @@ describe("Settings actions", () => {
     const font = screen.getByRole("combobox", { name: "Font family" });
     expect(screen.queryByLabelText("Search free fonts")).toBeNull();
     fireEvent.change(font, { target: { value: "jet" } });
-    expect(saveButton().disabled).toBe(true);
     fireEvent.change(screen.getByLabelText("Font size"), { target: { value: "16" } });
-    await userEvent.click(saveButton());
-    expect(api.saveSettings).toHaveBeenCalledWith({ ...settings, terminalFontSize: 16 });
+    await expectSaved({ ...settings, terminalFontSize: 16 });
     expect(api.installCatalogFont).not.toHaveBeenCalled();
   });
 
@@ -284,9 +277,7 @@ describe("Settings actions", () => {
     const font = screen.getByRole("combobox", { name: "Font family" });
     fireEvent.change(font, { target: { value: '"Cascadia Code", Consolas, monospace' } });
     fireEvent.keyDown(font, { key: "Enter" });
-    expect(saveButton().disabled).toBe(false);
-    await userEvent.click(saveButton());
-    expect(api.saveSettings).toHaveBeenCalledWith({
+    await expectSaved({
       ...settings,
       terminalFontFamily: '"Cascadia Code", Consolas, monospace',
     });
@@ -313,14 +304,9 @@ describe("Settings actions", () => {
     await user.click(screen.getByRole("button", { name: "Install and use" }));
     await screen.findByText(/JetBrains Mono is installed and selected/);
     expect(api.installCatalogFont).toHaveBeenCalledWith("jetbrains-mono", expect.anything());
-    expect(api.saveSettings).toHaveBeenCalledWith({
-      ...settings,
-      terminalFontFamily: '"JetBrains Mono", Cascadia Mono, Consolas, monospace',
-    });
-    expect(props.onSaved).toHaveBeenCalledWith(expect.objectContaining({ terminalFontSize: 14 }));
+    expect(props.onSaved).toHaveBeenCalled();
     expect((screen.getByLabelText("Font size") as HTMLInputElement).value).toBe("16");
-    await user.click(saveButton());
-    expect(api.saveSettings).toHaveBeenLastCalledWith(
+    await expectSaved(
       expect.objectContaining({
         terminalFontSize: 16,
         terminalFontFamily: '"JetBrains Mono", Cascadia Mono, Consolas, monospace',
@@ -355,9 +341,7 @@ describe("Settings actions", () => {
     props.rerender(<SettingsPane {...props} settings={{ ...settings, terminalFontSize: 19 }} />);
     finish("JetBrains Mono");
     await screen.findByText(/is installed and selected/);
-    expect(api.saveSettings).toHaveBeenCalledWith(
-      expect.objectContaining({ terminalFontSize: 19 }),
-    );
+    await expectSaved(expect.objectContaining({ terminalFontSize: 19 }));
   });
 
   it("saves Local Terminal Mode and the selected enabled default", async () => {
@@ -369,8 +353,7 @@ describe("Settings actions", () => {
       screen.getByRole("combobox", { name: "Default local terminal" }),
       "git-bash",
     );
-    await user.click(saveButton());
-    expect(api.saveSettings).toHaveBeenCalledWith(
+    await expectSaved(
       expect.objectContaining({ localTerminalMode: true, defaultLocalShellId: "git-bash" }),
     );
   });
@@ -392,12 +375,11 @@ describe("Settings actions", () => {
     expect(screen.getByRole("option", { name: "PowerShell 7" })).toBeTruthy();
   });
 
-  it("keeps Close and Save reachable without scrolling to the end of the form", () => {
+  it("keeps Close reachable and needs no Save button", () => {
     renderPane();
-
     const header = screen.getByRole("banner");
     expect(header.contains(screen.getByRole("button", { name: "Close Settings" }))).toBe(true);
-    expect(header.contains(saveButton())).toBe(true);
+    expect(screen.queryByRole("button", { name: /Save/ })).toBeNull();
   });
 
   it("closes from the backdrop and Escape but not from a press inside the panel", () => {
@@ -436,37 +418,57 @@ describe("Settings actions", () => {
     expect(hidden()).not.toBeNull();
   });
 
-  it("offers Save only once something has actually changed", async () => {
-    const user = userEvent.setup();
-    renderPane();
-
-    expect(saveButton().disabled).toBe(true);
-    expect(screen.queryByText("Unsaved changes")).toBeNull();
-
-    await user.clear(screen.getByLabelText(/Font size/i));
-    await user.type(screen.getByLabelText(/Font size/i), "16");
-
-    expect(saveButton().disabled).toBe(false);
-    expect(screen.getByText("Unsaved changes")).toBeTruthy();
+  it("saves a change by itself and drops the confirmation on the next edit", async () => {
+    const props = renderPane();
+    const fontSize = screen.getByLabelText(/Font size/i);
+    fireEvent.change(fontSize, { target: { value: "16" } });
+    expect(api.saveSettings).not.toHaveBeenCalled();
+    await expectSaved(expect.objectContaining({ terminalFontSize: 16 }));
+    expect(props.onSaved).toHaveBeenCalledWith(expect.objectContaining({ terminalFontSize: 16 }));
+    expect(await screen.findByText("Settings saved.")).toBeTruthy();
+    fireEvent.change(fontSize, { target: { value: "17" } });
+    expect(screen.queryByText("Settings saved.")).toBeNull();
   });
 
-  it("reports the save next to the button and drops it on the next edit", async () => {
-    const user = userEvent.setup();
-    const props = renderPane();
+  it("never saves a size that is still being typed and restores it on blur", async () => {
+    renderPane();
+    const fontSize = screen.getByLabelText(/Font size/i) as HTMLInputElement;
+    fireEvent.change(fontSize, { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("tab", { name: "Tabs & naming" }));
+    fireEvent.click(screen.getByLabelText("Reopen terminals from the last app session"));
+    await expectSaved(expect.objectContaining({ terminalFontSize: settings.terminalFontSize }));
+    fireEvent.blur(fontSize);
+    expect(fontSize.value).toBe(String(settings.terminalFontSize));
+  });
 
+  it("saves a pending change before closing", async () => {
+    const order: string[] = [];
+    api.saveSettings.mockImplementation(async () => void order.push("save"));
+    renderPane({ onClose: () => (order.push("close"), true) });
+    fireEvent.change(screen.getByLabelText(/Font size/i), { target: { value: "16" } });
+    fireEvent.click(screen.getByRole("button", { name: "Close Settings" }));
+    await waitFor(() => expect(order).toEqual(["save", "close"]));
+  });
+
+  it("saves a pending change when the app closes Settings itself", async () => {
+    const { unmount } = renderPane();
+    fireEvent.change(screen.getByLabelText(/Font size/i), { target: { value: "16" } });
+    unmount();
+    await expectSaved(expect.objectContaining({ terminalFontSize: 16 }));
+  });
+
+  it("keeps saves in order when a change lands during one", async () => {
+    let finish!: () => void;
+    api.saveSettings.mockImplementationOnce(() => new Promise<void>((done) => (finish = done)));
+    renderPane();
     const fontSize = screen.getByLabelText(/Font size/i);
-    await user.clear(fontSize);
-    await user.type(fontSize, "16");
-    await user.click(saveButton());
-
-    expect(api.saveSettings).toHaveBeenCalledWith(
-      expect.objectContaining({ terminalFontSize: 16 }),
-    );
-    expect(props.onSaved).toHaveBeenCalled();
-    expect(await screen.findByText("Settings saved.")).toBeTruthy();
-
-    await user.type(fontSize, "0");
-    expect(screen.queryByText("Settings saved.")).toBeNull();
+    fireEvent.change(fontSize, { target: { value: "16" } });
+    await expectSaved(expect.objectContaining({ terminalFontSize: 16 }));
+    fireEvent.change(fontSize, { target: { value: "18" } });
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(api.saveSettings).toHaveBeenCalledTimes(1);
+    finish();
+    await expectSaved(expect.objectContaining({ terminalFontSize: 18 }));
   });
 
   it("shows the running version and the update preference", () => {
@@ -482,19 +484,14 @@ describe("Settings actions", () => {
     expect(screen.queryByText(/Hard to read|Choose a brighter color/)).toBeNull();
     fireEvent.change(picker, { target: { value: "#090909" } });
     expect(picker.isConnected).toBe(true);
-    await userEvent.click(saveButton());
-    expect(api.saveSettings).toHaveBeenCalledWith(
-      expect.objectContaining({ terminalBlue: "#090909" }),
-    );
+    await expectSaved(expect.objectContaining({ terminalBlue: "#090909" }));
   });
 
   it("commits color changes only after the native picker closes", () => {
     renderPane();
     const picker = screen.getByLabelText("ANSI 4") as HTMLInputElement;
     fireEvent.input(picker, { target: { value: "#111111" } });
-    expect(saveButton().disabled).toBe(true);
     fireEvent.change(picker, { target: { value: "#111111" } });
-    expect(saveButton().disabled).toBe(false);
     expect(screen.queryByText(/Hard to read|Choose a brighter color/)).toBeNull();
   });
 
@@ -552,13 +549,11 @@ describe("Settings actions", () => {
     renderPane();
     const picker = screen.getByLabelText("ANSI 4") as HTMLInputElement;
     fireEvent.change(picker, { target: { value: "#111111" } });
-    expect(saveButton().disabled).toBe(false);
 
     await user.click(screen.getByRole("button", { name: "Reset colors" }));
 
     expect(picker.value).toBe(settings.terminalBlue);
     expect(screen.queryByText(/ANSI 4.*Choose a brighter color/)).toBeNull();
-    expect(saveButton().disabled).toBe(true);
   });
 
   it("checks manually even with automatic checks turned off", async () => {
@@ -646,19 +641,20 @@ describe("Settings actions", () => {
     expect(screen.queryByText(/Remote Host packages/i)).toBeNull();
   });
 
-  it("surfaces a failed save without claiming it worked", async () => {
-    const user = userEvent.setup();
+  it("surfaces a failed save, stays open, and retries", async () => {
     api.saveSettings.mockRejectedValue(new Error("Settings file is read only"));
     const props = renderPane();
-
-    const fontSize = screen.getByLabelText(/Font size/i);
-    await user.clear(fontSize);
-    await user.type(fontSize, "16");
-    await user.click(saveButton());
-
+    fireEvent.change(screen.getByLabelText(/Font size/i), { target: { value: "16" } });
+    fireEvent.click(screen.getByRole("button", { name: "Close Settings" }));
     expect(await screen.findByText("Settings file is read only")).toBeTruthy();
     expect(props.onSaved).not.toHaveBeenCalled();
-    expect(saveButton().disabled).toBe(false);
+    expect(props.onClose).not.toHaveBeenCalled();
+    await waitFor(() => expect(props.onDirtyChange).toHaveBeenLastCalledWith(true));
+    api.saveSettings.mockResolvedValue(undefined);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Settings saved.")).toBeTruthy();
+    await waitFor(() => expect(props.onDirtyChange).toHaveBeenLastCalledWith(false));
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 
   it("offers each installed shell in the two groups the launcher uses", () => {
@@ -685,13 +681,8 @@ describe("Settings actions", () => {
     const props = renderPane({ localShells: [powershell, gitBash] });
 
     await user.click(screen.getByLabelText("Offer Git Bash"));
-    expect(saveButton().disabled).toBe(false);
 
-    await user.click(saveButton());
-
-    expect(api.saveSettings).toHaveBeenCalledWith(
-      expect.objectContaining({ hiddenLocalShells: ["git-bash"] }),
-    );
+    await expectSaved(expect.objectContaining({ hiddenLocalShells: ["git-bash"] }));
     expect(props.onSaved).toHaveBeenCalledWith(
       expect.objectContaining({ hiddenLocalShells: ["git-bash"] }),
     );
@@ -712,12 +703,7 @@ describe("Settings actions", () => {
     expect(screen.queryByRole("button", { name: /Show all/ })).toBeNull();
     await user.click(toggle);
     expect((screen.getByLabelText("Offer Git Bash") as HTMLInputElement).checked).toBe(true);
-    expect(saveButton().disabled).toBe(false);
-    expect(screen.getByText("Unsaved changes")).toBeTruthy();
-    await user.click(saveButton());
-    expect(api.saveSettings).toHaveBeenCalledWith(
-      expect.objectContaining({ hiddenLocalShells: [] }),
-    );
+    await expectSaved(expect.objectContaining({ hiddenLocalShells: [] }));
   });
 });
 
@@ -748,7 +734,6 @@ describe("Settings launch at sign-in", () => {
     await userEvent.click(await toggle());
     expect(api.setLaunchAtSignIn).toHaveBeenCalledWith(false);
     expect((await toggle()).checked).toBe(false);
-    expect(saveButton().disabled).toBe(true);
     expect(api.saveSettings).not.toHaveBeenCalled();
     expect(props.onDirtyChange).not.toHaveBeenCalledWith(true);
   });

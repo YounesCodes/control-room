@@ -43,7 +43,7 @@ import { showOverflowTitle } from "../lib/overflow-title";
 import type { SavedConnection } from "../types";
 
 function size(value: number) {
-  const units = ["B", "KiB", "MiB", "GiB", "TiB"];
+  const units = ["B", "KB", "MB", "GB", "TB"];
   const unit = Math.min(units.length - 1, Math.floor(Math.log2(Math.max(value, 1)) / 10));
   return `${Number((value / 1024 ** unit).toFixed(1))} ${units[unit]}`;
 }

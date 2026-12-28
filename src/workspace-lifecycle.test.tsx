@@ -34,6 +34,7 @@ const api = vi.hoisted(() => ({
   setLaunchAtSignIn: vi.fn(),
   checkForUpdate: vi.fn(),
   pendingUpdateNotice: vi.fn(),
+  saveSettings: vi.fn(),
   dismissUpdateNotice: vi.fn(),
 }));
 
@@ -514,8 +515,9 @@ describe("App Workspace behavior", () => {
     expect(terminal.getAttribute("data-reconnect-token")).toBe("0");
   });
 
-  it("asks before leaving a dirty Settings page", async () => {
+  it("asks before leaving Settings only when a change could not be saved", async () => {
     const user = userEvent.setup();
+    api.saveSettings.mockRejectedValue(new Error("disk full"));
     render(<App />);
 
     await user.click(await screen.findByLabelText("Open Settings"));
@@ -523,6 +525,7 @@ describe("App Workspace behavior", () => {
     await user.clear(screen.getByLabelText("Font family"));
     await user.type(screen.getByLabelText("Font family"), "Cascadia Mono");
     await user.keyboard("{Enter}");
+    expect(await screen.findByText("disk full")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Close Settings" }));
 
     expect(screen.getByRole("heading", { name: "Settings" })).toBeTruthy();

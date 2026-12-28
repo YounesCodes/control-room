@@ -700,7 +700,7 @@
 
 .systemd-inspector .port-inspector-body {
   overflow-anchor: none;
-  padding: 12px 16px;
+  padding: 12px calc(16px - var(--scrollbar-size)) 12px 16px;
 }
 
 .systemd-inspector .detail-list > div {
@@ -770,6 +770,7 @@
 }
 
 .systemd-code {
+  --scroll-inset: var(--radius-sm);
   --syntax-section: #b4befe;
   --syntax-key: #8bc5e8;
   --syntax-string: #c4d7b2;

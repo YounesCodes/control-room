@@ -492,7 +492,7 @@ it("confirms large folder uploads before starting and cancels without transferri
 
   const dialog = await screen.findByRole("dialog", { name: "Confirm large upload?" });
   expect(dialog.textContent).toContain("big-project");
-  expect(dialog.textContent).toContain("250 MiB");
+  expect(dialog.textContent).toContain("250 MB");
   expect(dialog.textContent).toContain("340");
   expect(dialog.textContent).toContain("24");
   expect(dialog.textContent).toContain("/local/big-project");
@@ -542,13 +542,13 @@ it("confirms large single-file and incomplete-folder downloads before starting",
   await user.click(await screen.findByRole("button", { name: "Download archive.tar.gz" }));
   const fileDialog = await screen.findByRole("dialog", { name: "Confirm large download?" });
   expect(fileDialog.textContent).toContain("archive.tar.gz");
-  expect(fileDialog.textContent).toContain("150 MiB");
+  expect(fileDialog.textContent).toContain("150 MB");
   await user.click(screen.getByRole("button", { name: "Cancel" }));
   expect(invoke.mock.calls.filter(([cmd]) => cmd === "transfer_file")).toHaveLength(0);
 
   await user.click(screen.getByRole("button", { name: "Download folder datasets" }));
   const folderDialog = await screen.findByRole("dialog", { name: "Confirm large download?" });
-  expect(folderDialog.textContent).toContain("At least 64 MiB (incomplete)");
+  expect(folderDialog.textContent).toContain("At least 64 MB (incomplete)");
   expect(folderDialog.textContent).toContain("counting stopped early");
   await user.click(screen.getByRole("button", { name: "Start download" }));
   await screen.findByText("Downloaded");

@@ -24,7 +24,7 @@
 
   .history-page,
   .logs-page {
-    padding: 22px;
+    padding: 22px calc(22px - var(--scrollbar-size)) 22px 22px;
   }
 }
 
@@ -251,7 +251,7 @@ body:has(.resize-divider[aria-orientation="horizontal"].dragging) {
 @container (max-width: 720px) {
   .history-page,
   .logs-page {
-    padding: 20px;
+    padding: 20px calc(20px - var(--scrollbar-size)) 20px 20px;
   }
 
   .page-heading-title {
@@ -372,7 +372,7 @@ body:has(.resize-divider[aria-orientation="horizontal"].dragging) {
 @media (max-width: 859px) {
   .history-page,
   .logs-page {
-    padding: 16px;
+    padding: 16px calc(16px - var(--scrollbar-size)) 16px 16px;
   }
   .history-tools,
   .toolbar-actions {

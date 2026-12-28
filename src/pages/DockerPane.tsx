@@ -341,7 +341,7 @@ export function DockerPane({
             {tools && (
               <div
                 id="docker-tools"
-                className="ports-tools-panel"
+                className="ports-tools-panel scroll-popover"
                 role="region"
                 tabIndex={-1}
                 aria-label={

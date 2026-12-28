@@ -216,6 +216,14 @@ function MetricCell({
       data-available={value !== "Unavailable" && value !== "Reading"}
       data-tauri-drag-region
     >
+      {metric !== "diskIo" && (
+        <span
+          className="host-metric-meter"
+          aria-hidden="true"
+          data-tauri-drag-region
+          style={{ "--reading": Math.min(100, percent ?? 0) / 100 } as CSSProperties}
+        />
+      )}
       <span className="host-metric-label" aria-hidden="true" data-tauri-drag-region>
         {HEADER_METRIC_LABELS[metric]}
       </span>
@@ -230,12 +238,6 @@ function MetricCell({
           />
         </span>
       </strong>
-      <span
-        className="host-metric-meter"
-        aria-hidden="true"
-        data-tauri-drag-region
-        style={{ "--reading": Math.min(100, percent ?? 0) / 100 } as CSSProperties}
-      />
     </span>
   );
 }
@@ -353,7 +355,7 @@ export function HostMetrics({
         ref={trigger}
         onClick={() => setOpen((value) => !value)}
         aria-label={`${status}: Host metrics for ${name}`}
-        title={`Readings for ${name}. ${statusDescription}`}
+        title={status === "Live" ? `Readings for ${name}` : statusDescription}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
       >
@@ -390,7 +392,7 @@ export function HostMetrics({
       </div>
       {present && (
         <section
-          className="host-metrics-panel"
+          className="host-metrics-panel scroll-popover"
           id={panelId}
           aria-label={closing ? undefined : `Readings for ${name}`}
           aria-hidden={closing || undefined}

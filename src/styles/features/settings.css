@@ -309,16 +309,14 @@
   line-height: 1.4;
 }
 
-.settings-status.saved {
-  color: var(--success);
-}
-
 .settings-body {
   position: relative;
   min-height: 0;
   flex: 1;
   overflow-y: auto;
-  padding: 24px var(--settings-gutter) 32px;
+  --scroll-inset: var(--radius-xl);
+
+  padding: 24px calc(var(--settings-gutter) - var(--scrollbar-size)) 32px var(--settings-gutter);
   scrollbar-gutter: stable;
 }
 
@@ -589,12 +587,13 @@
 
 .compact-button {
   min-height: 29px;
-  padding: 5px 10px;
-  font-size: 11px;
+  padding: 5px 11px;
+  font-size: 11.5px;
   white-space: nowrap;
 }
 
 .ansi-preview {
+  --scroll-inset: var(--radius-sm);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--terminal-bg);
@@ -658,18 +657,6 @@
   color: var(--text-faint);
   font-size: 11px;
   white-space: nowrap;
-}
-
-.settings-save {
-  width: 132px;
-  flex: none;
-  white-space: nowrap;
-}
-
-.settings-save:disabled {
-  border-color: var(--border-strong);
-  background: transparent;
-  color: var(--text-faint);
 }
 
 .form-stack {

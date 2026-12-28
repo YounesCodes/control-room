@@ -47,7 +47,6 @@ describe("Settings and native window", () => {
       "//label[input[@type='checkbox']][contains(.,'Show host metrics in header')]/input",
     ).click();
     await $("//label[input[@type='checkbox']][normalize-space(.)='GPU']/input").click();
-    await $("button=Save settings").click();
     await $("button[aria-label='Close Settings']").click();
     await openLocal();
     await expect(
@@ -76,7 +75,6 @@ describe("Settings and native window", () => {
     await $(
       "//label[input[@type='checkbox']][contains(.,'Show host metrics in header')]/input",
     ).click();
-    await $("button=Save settings").click();
     await $("button[aria-label='Close Settings']").click();
     await expect($(".host-metrics")).not.toExist();
   });
@@ -163,7 +161,6 @@ describe("Settings and native window", () => {
     await $(
       "//label[contains(.,'Show current command/process in terminal tab titles')]/input",
     ).click();
-    await $("button=Save settings").click();
     await expectNativeText(await $(".settings-heading [role=status]"), "Settings saved.");
     await restartApp();
     await $("aria/Open Settings").click();
@@ -175,20 +172,16 @@ describe("Settings and native window", () => {
     await terminalCommand("echo SETTINGS_TERMINAL_OK", "SETTINGS_TERMINAL_OK");
   });
 
-  it("keeps dirty settings on cancellation and discards them only on confirmation", async () => {
+  it("saves a pending change when Settings closes right after it", async () => {
     const original = (await savedSettings()).terminalFontFamily;
-    await $("aria/Open Settings").click();
-    await $(".settings-navigation").$("button=Terminal").click();
-    await enterFont("Discard this draft");
-    await $("button[aria-label='Close Settings']").click();
-    await expect($("h2=Discard changes?")).toBeDisplayed();
-    await $("button=Cancel").click();
-    await expect(font()).toHaveValue("Discard this draft");
-    await $("button[aria-label='Close Settings']").click();
-    await $("button=Discard").click();
-    await $("aria/Open Settings").click();
-    await $(".settings-navigation").$("button=Terminal").click();
-    await expect(font()).toHaveValue(original);
+    for (const family of ["Saved on close", original]) {
+      await $("aria/Open Settings").click();
+      await $(".settings-navigation").$("button=Terminal").click();
+      await enterFont(family);
+      await $("button[aria-label='Close Settings']").click();
+      await $(".settings-page").waitForExist({ reverse: true });
+      expect((await savedSettings()).terminalFontFamily).toBe(family);
+    }
   });
 
   it("hides and restores the local shell in the launcher without uninstalling it", async () => {
@@ -196,7 +189,6 @@ describe("Settings and native window", () => {
     await $(".settings-navigation").$("button=Terminal").click();
     await $('[role="tab"]=Local shells').click();
     await $(`input[aria-label="Offer ${localShellLabel}"]`).click();
-    await $("button=Save settings").click();
     await $("button[aria-label='Close Settings']").click();
     await $('button[aria-label="New terminal"]').click();
     await expect(
@@ -208,7 +200,6 @@ describe("Settings and native window", () => {
     await $(".settings-navigation").$("button=Terminal").click();
     await $('[role="tab"]=Local shells').click();
     await $(`input[aria-label="Offer ${localShellLabel}"]`).click();
-    await $("button=Save settings").click();
     await $("button[aria-label='Close Settings']").click();
     await openLocal();
     await terminalCommand("echo RESTORED_SHELL_OK", "RESTORED_SHELL_OK");

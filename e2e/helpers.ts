@@ -450,7 +450,6 @@ export async function setRestoreTerminals(enabled: boolean) {
   const setting = $("aria/Reopen terminals from the last app session");
   if ((await setting.isSelected()) !== enabled) {
     await setting.click();
-    await $("button=Save settings").click();
     await expectNativeText(await $(".settings-heading [role=status]"), "Settings saved.");
   }
   await $("aria/Close Settings").click();

@@ -131,6 +131,8 @@ export function TooltipLayer() {
         restoringWindowFocus = false;
         return;
       }
+      // A closing menu or dialog hands focus back; after a click that is not a request for help.
+      if (document.documentElement.dataset.input === "pointer") return;
       const target = titledElement(event.target);
       if (target) show(target, false);
     }

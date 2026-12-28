@@ -111,7 +111,7 @@ export function ContextMenu({ content, anchor, trigger, closing, onClose }: Cont
   return createPortal(
     <div
       ref={menuRef}
-      className="context-menu"
+      className="context-menu scroll-popover"
       role="menu"
       aria-label={closing ? undefined : label}
       aria-hidden={closing || undefined}

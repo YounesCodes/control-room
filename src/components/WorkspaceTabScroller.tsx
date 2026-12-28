@@ -848,7 +848,7 @@ export function WorkspaceTabScroller({
       {menuButtonShown && menuPresent && (
         <div
           ref={menuRef}
-          className="session-tab-overflow-menu"
+          className="session-tab-overflow-menu scroll-popover"
           style={menuPosition}
           aria-hidden={menuClosing || undefined}
           inert={menuClosing || undefined}

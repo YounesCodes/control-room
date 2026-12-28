@@ -12,20 +12,21 @@
 
 .host-metrics-trigger {
   display: inline-flex;
-  min-width: 80px;
-  min-height: 30px;
+  min-width: 88px;
+  min-height: 32px;
   flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
   border-radius: var(--radius-md);
-  background: var(--fill-control);
-  padding: 5px 9px;
+  background: transparent;
+  padding: 0 11px;
   color: var(--text-muted);
 }
 
-.host-metrics-trigger:hover {
-  background: var(--fill-control-hover);
+.host-metrics-trigger:hover,
+.host-metrics-trigger[aria-expanded="true"] {
+  background: var(--button-fill);
 }
 
 .host-metrics-trigger > svg {
@@ -41,19 +42,21 @@
   min-width: 0;
   flex: 1;
   align-items: center;
-  gap: 18px;
+  gap: 28px;
   overflow: clip;
-  padding-left: 6px;
+  padding-left: 8px;
 }
 
 .host-metric {
+  position: relative;
   display: grid;
-  min-width: 64px;
+  min-width: 48px;
   flex: none;
-  grid-template-columns: auto auto;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 6px;
+  grid-template-columns: 3px auto;
+  justify-content: start;
+  grid-template-rows: 14px 16px;
+  column-gap: 9px;
+  row-gap: 1px;
   white-space: nowrap;
 }
 
@@ -63,14 +66,14 @@
 
 .host-metric-label {
   color: var(--text-faint);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 500;
-  line-height: 16px;
+  line-height: 14px;
 }
 
 .host-metric strong {
   color: var(--text-strong);
-  font-size: 12px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   line-height: 16px;
@@ -79,30 +82,24 @@
 .host-metric-value {
   display: inline-block;
   min-width: 4ch;
-  text-align: right;
 }
 
 .host-metric-meter {
+  display: flex;
   overflow: hidden;
-  height: 3px;
-  grid-column: 1 / -1;
+  width: 3px;
+  grid-row: 1 / 3;
   border-radius: 2px;
   background: var(--fill-selected);
 }
 
 .host-metric-meter::after {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--text-muted);
+  width: 100%;
+  background: var(--text);
   content: "";
-  transform: scaleX(var(--reading, 0));
-  transform-origin: left;
+  transform: scaleY(var(--reading, 0));
+  transform-origin: bottom;
   transition: transform var(--motion-slow) var(--ease);
-}
-
-.host-metric[data-metric="diskIo"] .host-metric-meter {
-  visibility: hidden;
 }
 
 .host-metric-direction {
@@ -115,15 +112,19 @@
   margin-left: 5px;
 }
 
+.host-metric[data-metric="diskIo"] {
+  grid-template-columns: auto;
+}
+
 .host-metric[data-metric="diskIo"] .host-metric-value {
   display: inline-grid;
   grid-template-columns: max-content 9ch max-content 9ch;
-  column-gap: 4px;
+  column-gap: 6px;
   align-items: baseline;
 }
 
 .host-metric[data-metric="diskIo"] .host-metric-direction:not(:first-child) {
-  margin-left: 6px;
+  margin-left: 8px;
 }
 
 .host-metric[data-metric="diskIo"] .animated-number {
@@ -180,14 +181,15 @@
 }
 
 .host-metrics-panel {
+  --popover-padding: 16px;
   position: absolute;
-  top: calc(100% + 10px);
+  top: calc(100% + 8px);
   left: 12px;
-  width: min(484px, calc(100vw - var(--connection-rail-width) - 26px));
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
+  width: min(520px, calc(100vw - var(--connection-rail-width) - 26px));
+  border: 1px solid var(--border-overlay);
+  border-radius: var(--radius-lg);
   background: var(--surface-overlay);
-  padding: 14px 16px 12px;
+  box-shadow: var(--shadow-popover);
   color: var(--text-strong);
   max-height: calc(100vh - 100px);
   overflow-y: auto;
@@ -204,7 +206,7 @@
 .host-metrics-panel h3 {
   flex: 1;
   min-width: 0;
-  font-size: 14px;
+  font-size: 15px;
   margin: 0;
   overflow-wrap: anywhere;
 }
@@ -214,8 +216,8 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px 12px;
-  margin: 4px 0 6px;
+  gap: 8px 12px;
+  margin: 6px 0 14px;
 }
 
 .host-metrics-summary p {
@@ -239,17 +241,18 @@
 .host-metrics-range {
   display: inline-flex;
   flex: none;
+  gap: 2px;
   margin: 0;
-  padding: 2px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: var(--fill-control);
+  padding: 3px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--button-fill);
 }
 
 .host-metrics-range label {
-  min-width: 32px;
-  padding: 2px 6px;
-  border-radius: 3px;
+  min-width: 38px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
   color: var(--text-muted);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
@@ -262,14 +265,13 @@
 }
 
 .host-metrics-range label:hover {
-  background: var(--fill-hover);
   color: var(--text);
 }
 
 .host-metrics-range label[data-selected] {
-  background: var(--fill-selected);
+  background: var(--button-primary);
   color: var(--text-strong);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .host-metrics-range label:has(:focus-visible) {
@@ -278,28 +280,33 @@
 }
 
 .host-metrics-panel dl {
-  margin: 0 0 8px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 14px;
 }
 
 .host-metrics-panel dl > div {
-  display: grid;
-  grid-template-columns: 148px minmax(0, 1fr);
-  grid-template-areas:
-    "label chart"
-    "figure chart";
-  column-gap: 16px;
-  align-items: center;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  border-radius: var(--radius-lg);
+  background: var(--tile-bg);
+  padding: 12px 14px 14px;
+
+  --tile-bg: var(--fill-hover);
+}
+
+/* An odd last tile takes the whole row instead of leaving a hole. */
+.host-metrics-panel dl > div:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 
 .host-metrics-panel dt {
-  grid-area: label;
-  color: var(--text-faint);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  line-height: 12px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
 }
 
 .host-metrics-panel dd {
@@ -308,7 +315,6 @@
 }
 
 .host-metric-figure {
-  grid-area: figure;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -318,9 +324,9 @@
   display: block;
   min-height: 28px;
   color: var(--text-strong);
-  font-family: var(--font-display);
   font-size: 22px;
-  font-weight: 550;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
   line-height: 28px;
   white-space: nowrap;
@@ -328,7 +334,6 @@
 
 .host-metric-figure strong[data-unavailable] {
   color: var(--text-faint);
-  font-family: var(--font-ui);
   font-size: 13px;
   font-weight: 500;
 }
@@ -354,10 +359,23 @@
 .host-metric-figure .host-metric-direction {
   display: inline-block;
   color: var(--text-faint);
-  font-family: var(--font-ui);
   font-size: 11px;
   font-weight: 500;
   line-height: 16px;
+}
+
+.host-metrics .animated-number-unit {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.host-metric-figure strong .animated-number-unit {
+  margin-left: 1px;
+  font-size: 15px;
+}
+
+.host-metric-rate .animated-number-unit {
+  font-size: 12px;
 }
 
 .host-metric-rates {
@@ -373,9 +391,8 @@
 .host-metric-rate {
   display: contents;
   color: var(--text-strong);
-  font-family: var(--font-display);
-  font-size: 16px;
-  font-weight: 550;
+  font-size: 15px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 22px;
   white-space: nowrap;
@@ -395,15 +412,14 @@
 }
 
 .host-metric-chart {
-  grid-area: chart;
+  margin-top: auto;
+  padding-top: 12px;
 }
 
 .metric-chart {
   position: relative;
   width: 100%;
-  max-width: 286px;
-  height: 46px;
-  margin-left: auto;
+  height: 48px;
 }
 
 .metric-chart svg {
@@ -454,7 +470,7 @@
   height: 5px;
   border-radius: 50%;
   background: var(--text-strong);
-  box-shadow: 0 0 0 2px var(--surface-overlay);
+  box-shadow: 0 0 0 2px var(--tile-bg);
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
@@ -464,7 +480,7 @@
   top: -2px;
   right: 0;
   padding: 0 0 1px 4px;
-  background: var(--surface-overlay);
+  background: var(--tile-bg);
   color: var(--text-faint);
   font-size: 10px;
   font-variant-numeric: tabular-nums;
@@ -717,8 +733,8 @@
     padding-inline: 10px;
   }
   .host-metrics-values {
-    gap: 12px;
-    padding-left: 12px;
+    gap: 22px;
+    padding-left: 6px;
   }
   .host-metric[data-metric="uptime"] {
     min-width: 54px;
@@ -753,13 +769,8 @@
 }
 
 @media (max-width: 440px) {
-  .host-metrics-panel dl > div {
+  .host-metrics-panel dl {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "label"
-      "figure"
-      "chart";
-    row-gap: 6px;
   }
 }
 

@@ -133,7 +133,6 @@
   border-radius: var(--radius-lg);
   background: var(--surface-overlay);
   box-shadow: var(--shadow-popover);
-  padding: 6px;
   animation: popover-in var(--motion-fast) var(--ease);
 }
 
@@ -303,6 +302,8 @@
 }
 
 .ssh-import-hosts ul {
+  --scroll-inset: var(--radius-lg);
+
   max-height: min(294px, 40vh);
   overflow-y: auto;
   margin: 0;
@@ -617,15 +618,26 @@
 }
 
 .modal {
+  --scroll-inset: var(--radius-xl);
   color: var(--text);
   width: min(530px, calc(100vw - 40px));
   max-height: calc(100vh - 40px);
   overflow: auto;
+  /* Both sides, so a tall dialog stays centered and its dividers stay even. */
+  scrollbar-gutter: stable both-edges;
   border: 1px solid var(--border-overlay);
   border-radius: var(--radius-xl);
   background: var(--surface-overlay);
   box-shadow: var(--shadow-modal);
   animation: dialog-in var(--motion-med) var(--ease);
+}
+
+.modal::-webkit-scrollbar {
+  width: var(--scrollbar-thin);
+}
+
+.modal::-webkit-scrollbar-thumb {
+  border-width: 1px 2px 1px 1px;
 }
 
 .modal.prompt-dialog {

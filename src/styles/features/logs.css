@@ -80,7 +80,6 @@
   border-radius: var(--radius-lg);
   background: var(--surface-overlay);
   box-shadow: var(--shadow-popover);
-  padding: 6px;
   animation: popover-in var(--motion-fast) var(--ease);
 }
 
@@ -204,8 +203,8 @@
 }
 
 .log-range-button[data-active] {
-  border-color: var(--border-strong);
-  background: var(--fill-active);
+  background: var(--button-primary);
+  color: var(--text-strong);
 }
 
 .log-range-dialog .log-range-form {
@@ -383,6 +382,8 @@
 }
 
 .log-output {
+  --scroll-inset: var(--radius-lg);
+
   height: 100%;
   overflow: auto;
   outline: none;

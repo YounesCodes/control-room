@@ -189,7 +189,12 @@ export function LogSourcePicker({
         </button>
       </div>
       {placement && (
-        <div className="log-source-popup" ref={popup} style={placement} data-app-popover="">
+        <div
+          className="log-source-popup scroll-popover"
+          ref={popup}
+          style={placement}
+          data-app-popover=""
+        >
           <ul
             className="log-source-list"
             id={listId}

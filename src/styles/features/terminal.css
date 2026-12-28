@@ -224,7 +224,6 @@
   width: min(360px, calc(100vw - 24px));
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 6px;
   border: 1px solid var(--border-overlay);
   border-radius: var(--radius-lg);
   background: var(--surface-overlay);
@@ -967,7 +966,6 @@
   border-radius: var(--radius-lg);
   background: var(--surface-overlay);
   box-shadow: var(--shadow-popover);
-  padding: 6px;
   animation: popover-in var(--motion-fast) var(--ease);
 }
 
@@ -1153,7 +1151,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  margin: 6px -6px -6px;
+  margin: 6px 0 -6px;
   border-top: 1px solid var(--border-overlay);
   background: var(--surface-overlay);
   padding: 8px 14px 9px;

@@ -116,9 +116,10 @@ search and zoom control. Give icon-only actions accessible names and tooltips.
 
 Use Inter Variable for interface text, Space Grotesk for headings and display
 sizes, and Cascadia Mono with system monospace fallbacks for terminal and
-technical values. Use tabular figures where values are compared. Do not shrink
-informational labels to make a layout fit. Terminal text uses regular weight,
-including ANSI bold.
+technical values. Use tabular figures where values are compared. Set a reading's
+unit smaller or quieter than its number. Write sizes as KB, MB, and GB, counted
+in 1024s as Windows does. Do not shrink informational labels to make a layout
+fit. Terminal text uses regular weight, including ANSI bold.
 
 Write labels and section headings in sentence case. Do not set them in capitals
 or widen their letter spacing.
@@ -156,22 +157,31 @@ collected value, not animation frames.
 ### Controls and state
 
 Interactive controls need clear default, hover, selected, focus-visible, and
-disabled states. Use one primary action for the main decision, secondary
-actions for alternatives, danger styling for confirmed destructive work, and
-labelled icon buttons for compact controls. Filled accent is reserved for the
-main decision inside a dialog or flow, so persistent actions stay quiet. An
-unavailable primary action recedes to an outline with faint text, so it never
-outweighs the enabled buttons beside it. Icon-only delete buttons in lists stay
-neutral until hovered or focused, then turn red.
+disabled states. Use one primary action for the main decision, secondary actions
+for alternatives, danger styling for confirmed destructive work, and labelled
+icon buttons for compact controls. Buttons are soft translucent fills without
+outlines. The main decision inside a dialog or flow gets a lighter fill, never a
+white block, and a destructive one gets a red tint. An unavailable primary
+action recedes to a dim fill with faint text, so it never outweighs the enabled
+buttons beside it. Settings save on their own, so they need no save button.
+Icon-only delete buttons in lists stay neutral until hovered or focused, then
+turn red.
 
 Row and tab actions such as Rename, Close, or a three-dot menu appear on hover
 or keyboard focus, in space the content uses at rest.
 
+A scrollbar lives inside its container's right padding, so left and right look
+equal whether or not the content scrolls. Menus and popovers use the thin one
+through `scroll-popover`. In a rounded container the track stops before the
+corners: set `--scroll-inset` to the container's radius.
+
 Tooltips name icon-only controls, explain shape-only status marks, show values
 that can be cut off, and say what a button does when its text does not. Do not
 add one that repeats the visible label or sits on a universally understood
-control such as a close or clear cross. A trigger's tooltip stays hidden while
-the menu or panel it opened is showing.
+control such as a close or clear cross. Keep one to a short phrase, with no
+second sentence about normal behavior. A trigger's tooltip stays hidden while
+the menu or panel it opened is showing, and does not return when a click closes
+it.
 
 Status indicators sit after labels, stay circular in every state, and hide when
 idle. Work in progress uses a neutral rotating ring. Activity the user has not
@@ -247,6 +257,8 @@ Text fields keep the system editing menu, and empty areas show no menu.
 ## Accessibility
 
 - Maintain readable contrast for text, controls, focus rings, and status cues.
+- Show focus rings while the user moves around with the keyboard, not on what a
+  dialog focused after a click.
 - Provide visible keyboard focus and keyboard access to actions that appear on
   hover.
 - Use semantic buttons, inputs, and dialog roles. Give icon-only controls names.

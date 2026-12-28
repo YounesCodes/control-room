@@ -150,7 +150,7 @@ export function ConnectionIconPicker({
         <div
           ref={popover}
           id={popoverId}
-          className="connection-icon-picker"
+          className="connection-icon-picker scroll-popover"
           role="dialog"
           aria-label="Choose an icon"
           style={placement}

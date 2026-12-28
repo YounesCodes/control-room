@@ -76,7 +76,7 @@ export function TerminalTargetMenu({
   return (
     <div
       ref={menuRef}
-      className={className ? `terminal-target-menu ${className}` : "terminal-target-menu"}
+      className={`terminal-target-menu scroll-popover ${className ?? ""}`.trim()}
       style={style}
       role="dialog"
       aria-label={closing ? undefined : label}

@@ -286,9 +286,6 @@
           {
             "role": "checkbox",
             "name": "Show host metrics in header"
-          },
-          {
-            "selector": ".settings-save"
           }
         ],
         "startup-failed": [
