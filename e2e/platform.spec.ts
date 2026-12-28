@@ -1,15 +1,6 @@
 import "./isolation";
 import { $, $$, browser, expect } from "@wdio/globals";
-import {
-  focusElement,
-  ipc,
-  openLocal,
-  pressBoundaryKey,
-  restartApp,
-  setRestoreTerminals,
-  terminalCommand,
-  resetPanelSizes,
-} from "./helpers";
+import { ipc, openLocal, restartApp, setRestoreTerminals, terminalCommand } from "./helpers";
 import { isLinux, isMac, localShellId } from "./platform";
 import type { EnvironmentInfo, LocalShellCatalog, PersistedWorkspaceState } from "../src/types";
 
@@ -103,7 +94,7 @@ describe("Native client platform", () => {
   );
 
   (isMac ? it : it.skip)(
-    "keeps one native Mac header through resize, sidebar collapse, Settings, and full screen",
+    "keeps one native Mac header through resize, Focus Mode, Settings, and full screen",
     async () => {
       const original = await browser.getWindowRect();
       const headerFits = async (mode: "normal" | "focus" | "settings") => {
@@ -171,10 +162,13 @@ describe("Native client platform", () => {
           const heading = bar.querySelector<HTMLElement>(".sidebar-top-heading")!;
           const label = heading.querySelector<HTMLElement>("span")!;
           const count = heading.querySelectorAll("span")[1];
+          const countBox = count.getBoundingClientRect();
+          const add = sidebar.querySelector(".sidebar-add svg")!.getBoundingClientRect();
           return (
             sidebar.getBoundingClientRect().top === bounds.bottom &&
-            sidebar.querySelector(".connections-divider")!.getBoundingClientRect().top ===
-              bounds.bottom &&
+            sidebar.getBoundingClientRect().width === 240 &&
+            !sidebar.querySelector("[role=separator]") &&
+            Math.abs(countBox.left + countBox.width / 2 - (add.left + add.width / 2)) < 1 &&
             label.getBoundingClientRect().left >= 104 &&
             label.scrollWidth <= label.clientWidth &&
             getComputedStyle(count).display !== "none"
@@ -184,15 +178,7 @@ describe("Native client platform", () => {
 
       await browser.setWindowRect(original.x, original.y, 960, 640);
       await browser.waitUntil(() => headerFits("normal"));
-      await focusElement(await $("aria/Resize Connections panel"));
-      await pressBoundaryKey("Home");
-      await expect($("aria/Resize Connections panel")).toHaveAttribute("aria-valuenow", "200");
-      await browser.waitUntil(() => headerFits("normal"));
-      await pressBoundaryKey("End");
-      await expect($("aria/Resize Connections panel")).toHaveAttribute("aria-valuenow", "480");
-      await browser.waitUntil(() => headerFits("normal"));
       await browser.setWindowRect(original.x, original.y, original.width, original.height);
-      await resetPanelSizes();
       await browser.waitUntil(() => headerFits("normal"));
 
       await openLocal();
