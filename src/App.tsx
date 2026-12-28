@@ -87,7 +87,7 @@ import { SshSecurityDialog } from "./components/SshSecurityDialog";
 import { ConnectionGroupsDialog } from "./components/ConnectionGroupsDialog";
 import { ErrorState, LoadingState } from "./components/PanelState";
 import { PromptDialog } from "./components/PromptDialog";
-import { HostOsIcon } from "./components/HostOsIcon";
+import { ConnectionIcon } from "./components/ConnectionIcon";
 import { ContainerTerminalMark } from "./components/ContainerImageIcon";
 import { LocalShellIcon } from "./components/LocalShellIcon";
 import { WindowControls, WindowResizeHandles } from "./components/WindowControls";
@@ -537,8 +537,8 @@ const tabSplitCaption: Record<TerminalDropZone, (target: string) => string> = {
   top: (target) => `Split above ${target}`,
   bottom: (target) => `Split below ${target}`,
 };
-const NEW_TERMINAL_MENU_WIDTH = 272;
-const NEW_TERMINAL_MENU_HEIGHT = 480;
+const NEW_TERMINAL_MENU_WIDTH = 320;
+const NEW_TERMINAL_MENU_HEIGHT = 520;
 const POPOVER_GUTTER = 12;
 
 function anchoredPopoverAt(
@@ -1669,8 +1669,10 @@ export function App() {
       options: connections.map((connection) => ({
         id: connection.id,
         label: connection.displayName,
+        detail: connectionTarget(connection),
         icon: (
-          <HostOsIcon
+          <ConnectionIcon
+            icon={connection.icon}
             osId={hostCapabilities[connection.id]?.osId}
             osName={hostCapabilities[connection.id]?.osName}
           />
@@ -1750,8 +1752,10 @@ export function App() {
       options: connections.map((connection) => ({
         id: connection.id,
         label: connection.displayName,
+        detail: connectionTarget(connection),
         icon: (
-          <HostOsIcon
+          <ConnectionIcon
+            icon={connection.icon}
             osId={hostCapabilities[connection.id]?.osId}
             osName={hostCapabilities[connection.id]?.osName}
           />
@@ -2401,7 +2405,8 @@ export function App() {
         elevated={workspace.shell.elevated}
       />
     ) : (
-      <HostOsIcon
+      <ConnectionIcon
+        icon={connections.find((item) => item.id === workspace.connectionId)?.icon}
         osId={hostCapabilities[workspace.connectionId]?.osId}
         osName={hostCapabilities[workspace.connectionId]?.osName}
       />
@@ -2505,7 +2510,8 @@ export function App() {
           aria-describedby={`connection-session-${connection.id}`}
         >
           <span className="target-mark">
-            <HostOsIcon
+            <ConnectionIcon
+              icon={connection.icon}
               osId={hostCapabilities[connection.id]?.osId}
               osName={hostCapabilities[connection.id]?.osName}
             />
@@ -3716,6 +3722,9 @@ export function App() {
       {dialogConnection && (
         <ConnectionDialog
           connection={dialogConnection === "new" ? undefined : dialogConnection}
+          capabilities={
+            dialogConnection === "new" ? undefined : hostCapabilities[dialogConnection.id]
+          }
           groups={connectionGroups}
           knownTags={knownTags}
           globalSudoEnabled={settings.globalSudoEnabled}

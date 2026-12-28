@@ -23,6 +23,7 @@ const MAX_DISPLAY_NAME_CHARS: usize = 80;
 const MAX_DESTINATION_CHARS: usize = 255;
 const MAX_USERNAME_CHARS: usize = 64;
 const MAX_IDENTITY_PATH_CHARS: usize = 32_767;
+const MAX_ICON_CHARS: usize = 32;
 const MAX_GROUP_NAME_CHARS: usize = 60;
 const MAX_TAG_NAME_CHARS: usize = 32;
 const MAX_TAGS_PER_CONNECTION: usize = 5;
@@ -80,7 +81,7 @@ impl Database {
         let mut connections = {
             let mut statement = connection
                 .prepare(
-                    "SELECT id, display_name, destination, username, port, identity_file, history_enabled, group_id, created_at, updated_at, last_connected_at, sudo_enabled FROM saved_connections ORDER BY display_name COLLATE NOCASE",
+                    "SELECT id, display_name, destination, username, port, identity_file, history_enabled, group_id, created_at, updated_at, last_connected_at, sudo_enabled, icon FROM saved_connections ORDER BY display_name COLLATE NOCASE",
                 )
                 .map_err(|error| error.to_string())?;
             let rows = statement
@@ -99,7 +100,7 @@ impl Database {
         let connection = self.connection.lock();
         let mut saved = connection
             .query_row(
-                "SELECT id, display_name, destination, username, port, identity_file, history_enabled, group_id, created_at, updated_at, last_connected_at, sudo_enabled FROM saved_connections WHERE id = ?1",
+                "SELECT id, display_name, destination, username, port, identity_file, history_enabled, group_id, created_at, updated_at, last_connected_at, sudo_enabled, icon FROM saved_connections WHERE id = ?1",
                 [id], map_connection,
             )
             .optional()
@@ -123,7 +124,7 @@ impl Database {
         validate_group_reference(&transaction, input.group_id.as_deref())?;
         transaction
             .execute(
-                "INSERT INTO saved_connections (id, display_name, destination, username, port, identity_file, history_enabled, group_id, created_at, updated_at, sudo_enabled) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9, ?10)",
+                "INSERT INTO saved_connections (id, display_name, destination, username, port, identity_file, history_enabled, group_id, created_at, updated_at, sudo_enabled, icon) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9, ?10, ?11)",
                 params![
                     id,
                     input.display_name.trim(),
@@ -135,6 +136,7 @@ impl Database {
                     input.group_id,
                     now,
                     input.sudo_enabled,
+                    input.icon,
                 ],
             )
             .map_err(|error| error.to_string())?;
@@ -179,7 +181,7 @@ impl Database {
         }
         let changed = transaction
             .execute(
-                "UPDATE saved_connections SET display_name = ?2, destination = ?3, username = ?4, port = ?5, identity_file = ?6, history_enabled = ?7, group_id = ?8, updated_at = ?9, sudo_enabled = ?10 WHERE id = ?1",
+                "UPDATE saved_connections SET display_name = ?2, destination = ?3, username = ?4, port = ?5, identity_file = ?6, history_enabled = ?7, group_id = ?8, updated_at = ?9, sudo_enabled = ?10, icon = ?11 WHERE id = ?1",
                 params![
                     id,
                     input.display_name.trim(),
@@ -191,6 +193,7 @@ impl Database {
                     input.group_id,
                     Utc::now().to_rfc3339(),
                     input.sudo_enabled,
+                    input.icon,
                 ],
             )
             .map_err(|error| error.to_string())?;
@@ -1254,6 +1257,7 @@ fn map_connection(row: &rusqlite::Row<'_>) -> rusqlite::Result<SavedConnection> 
         identity_file: row.get(5)?,
         history_enabled: row.get(6)?,
         sudo_enabled: row.get(11)?,
+        icon: row.get(12)?,
         group_id: row.get(7)?,
         tags: Vec::new(),
         created_at: row.get(8)?,
@@ -1431,6 +1435,14 @@ pub(crate) fn storable_username(username: &str) -> bool {
             .all(|character| character.is_ascii_alphanumeric() || "._-".contains(character))
 }
 
+/// The frontend owns the icon catalog and falls back when it does not know a name.
+fn storable_icon(value: &str) -> bool {
+    (1..=MAX_ICON_CHARS).contains(&value.len())
+        && value
+            .chars()
+            .all(|character| character.is_ascii_lowercase() || "0123456789-".contains(character))
+}
+
 pub(crate) fn validate_connection_input(input: &SavedConnectionInput) -> Result<(), String> {
     let display_name = input.display_name.trim();
     if display_name.is_empty() {
@@ -1471,6 +1483,13 @@ pub(crate) fn validate_connection_input(input: &SavedConnectionInput) -> Result<
         if !Path::new(identity_file).is_file() {
             return Err("Identity file does not exist or is not a file".into());
         }
+    }
+    if input
+        .icon
+        .as_deref()
+        .is_some_and(|icon| !storable_icon(icon))
+    {
+        return Err("Connection icon is invalid".into());
     }
     normalize_tag_names(&input.tag_names)?;
     if let Some(group_id) = input.group_id.as_deref() {

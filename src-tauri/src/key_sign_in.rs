@@ -169,6 +169,7 @@ fn identity_update(connection: &SavedConnection) -> SavedConnectionInput {
         identity_file: connection.identity_file.clone(),
         history_enabled: connection.history_enabled,
         sudo_enabled: connection.sudo_enabled,
+        icon: connection.icon.clone(),
         group_id: connection.group_id.clone(),
         tag_names: connection.tags.iter().map(|tag| tag.name.clone()).collect(),
     }

@@ -7,8 +7,8 @@
   flex-direction: column;
   gap: 2px;
   overflow-y: auto;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--border-overlay);
+  border-radius: var(--radius-lg);
   background: var(--surface-overlay);
   box-shadow: var(--shadow-popover);
   padding: 6px;
@@ -28,23 +28,23 @@
 .context-menu-separator {
   flex: none;
   height: 1px;
-  margin: 3px 0;
-  background: var(--border);
+  margin: 4px 4px;
+  background: var(--border-overlay);
 }
 
 .context-menu > button {
   display: flex;
   width: 100%;
-  min-height: 30px;
+  min-height: 32px;
   flex: none;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   border-radius: var(--radius-sm);
   outline: none;
   background: transparent;
-  padding: 0 9px;
-  color: var(--text-muted);
-  font-size: 11.5px;
+  padding: 0 10px;
+  color: var(--text);
+  font-size: 12.5px;
   text-align: left;
 }
 
@@ -60,9 +60,10 @@
 
 .context-menu-icon {
   display: grid;
-  width: 14px;
+  width: 16px;
   flex: none;
   place-items: center;
+  color: var(--text-muted);
 }
 
 .context-menu-label {
@@ -76,5 +77,5 @@
   flex: none;
   margin-left: 18px;
   color: var(--text-faint);
-  font-size: 10.5px;
+  font-size: 11px;
 }

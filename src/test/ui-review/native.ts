@@ -684,7 +684,13 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
       };
       break;
     case "list_connections":
-      result = scenario === "tabs" ? [host, stagingHost] : [{ ...host, tags }, ...sidebarHosts];
+      result =
+        scenario === "tabs"
+          ? [host, stagingHost]
+          : [
+              { ...host, tags, icon: state === "connection-icon" ? "raspberry-pi" : host.icon },
+              ...sidebarHosts,
+            ];
       break;
     case "list_connection_groups":
       result = groups;

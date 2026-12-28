@@ -39,6 +39,7 @@ function remote(id: string, connectionId: string): RemoteWorkspace {
       identityFile: null,
       historyEnabled: false,
       sudoEnabled: false,
+      icon: null,
       groupId: null,
       tags: [],
       createdAt: "",

@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 export interface TerminalTargetOption {
   id: string;
   label: string;
+  detail?: string;
   icon: ReactNode;
   onSelect: () => void;
 }
@@ -105,13 +106,24 @@ export function TerminalTargetMenu({
               onClick={option.onSelect}
               aria-label={`${section.label}: ${option.label}`}
             >
-              {option.icon}
-              <span>{option.label}</span>
+              <span className="terminal-target-icon">{option.icon}</span>
+              <span className="terminal-target-text">
+                <span>{option.label}</span>
+                {option.detail && <small>{option.detail}</small>}
+              </span>
             </button>
           ))}
         </div>
       ))}
       {footer}
+      {populated.length > 0 && (
+        <p className="terminal-target-hints" aria-hidden="true">
+          <kbd>↑</kbd>
+          <kbd>↓</kbd> Move
+          <kbd>↵</kbd> Open
+          <kbd>Esc</kbd> Close
+        </p>
+      )}
     </div>
   );
 }

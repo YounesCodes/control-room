@@ -15,6 +15,8 @@ pub struct SavedConnection {
     /// global setting turns this on for every connection; this flag turns it on
     /// for one. Neither stores a password.
     pub sudo_enabled: bool,
+    /// The icon the user picked. `None` follows the detected operating system.
+    pub icon: Option<String>,
     pub group_id: Option<String>,
     pub tags: Vec<ConnectionTag>,
     pub created_at: String,
@@ -35,6 +37,8 @@ pub struct SavedConnectionInput {
     pub history_enabled: bool,
     #[serde(default)]
     pub sudo_enabled: bool,
+    #[serde(default)]
+    pub icon: Option<String>,
     #[serde(default)]
     pub group_id: Option<String>,
     #[serde(default)]

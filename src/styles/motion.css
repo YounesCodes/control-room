@@ -124,6 +124,12 @@
   background: var(--fill-active);
 }
 
+/* Marks without a brand color, such as device icons, brighten instead. */
+
+.identity-mark {
+  --identity: var(--text-strong);
+}
+
 .host-os-ubuntu {
   --identity: var(--os-ubuntu);
 }
@@ -200,6 +206,58 @@
   --identity: var(--os-amazon);
 }
 
+.connection-icon-linux {
+  --identity: var(--logo-linux);
+}
+
+.connection-icon-freebsd {
+  --identity: var(--logo-freebsd);
+}
+
+.connection-icon-kubernetes {
+  --identity: var(--logo-kubernetes);
+}
+
+.connection-icon-proxmox {
+  --identity: var(--logo-proxmox);
+}
+
+.connection-icon-raspberry-pi {
+  --identity: var(--logo-raspberry-pi);
+}
+
+.connection-icon-truenas {
+  --identity: var(--logo-truenas);
+}
+
+.connection-icon-unraid {
+  --identity: var(--logo-unraid);
+}
+
+.connection-icon-home-assistant {
+  --identity: var(--logo-home-assistant);
+}
+
+.connection-icon-openwrt {
+  --identity: var(--logo-openwrt);
+}
+
+.connection-icon-digitalocean {
+  --identity: var(--logo-digitalocean);
+}
+
+.connection-icon-google-cloud {
+  --identity: var(--logo-google-cloud);
+}
+
+.connection-icon-hetzner {
+  --identity: var(--logo-hetzner);
+}
+
+.connection-icon-docker {
+  --identity: var(--docker-blue);
+}
+
 .local-shell-mark.identity-mark:not(.local-shell-icon) {
   --identity: var(--text-strong);
 }
@@ -214,13 +272,10 @@
 .host-child-row:hover .identity-mark,
 .host-child-row:focus-within .identity-mark,
 .host-child-row.active .identity-mark,
-.terminal-target-group button:hover .identity-mark,
-.terminal-target-group button:focus-visible .identity-mark,
-.terminal-target-group button[data-active="true"] .identity-mark,
-.session-tab-menu-row > [role="menuitem"]:hover .identity-mark,
-.session-tab-menu-row > [role="menuitem"]:focus .identity-mark,
-.session-tab-menu-row > [role="menuitem"]:focus-visible .identity-mark,
-.session-tab-menu-row > [role="menuitem"][aria-current="page"] .identity-mark {
+.terminal-target-group .identity-mark,
+.session-tab-overflow-menu .identity-mark,
+.connection-icon-button .identity-mark,
+.connection-icon-picker .identity-mark {
   color: var(--identity);
   --shell-artwork-filter: none;
 }

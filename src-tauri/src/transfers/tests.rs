@@ -10,6 +10,7 @@ fn connection() -> SavedConnection {
         identity_file: None,
         history_enabled: false,
         sudo_enabled: false,
+        icon: None,
         group_id: None,
         tags: vec![],
         created_at: String::new(),

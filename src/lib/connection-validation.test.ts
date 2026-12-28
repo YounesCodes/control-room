@@ -11,6 +11,7 @@ function input(patch: Partial<SavedConnectionInput> = {}): SavedConnectionInput 
     identityFile: null,
     historyEnabled: false,
     sudoEnabled: false,
+    icon: null,
     groupId: null,
     tagNames: [],
     ...patch,

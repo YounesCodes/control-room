@@ -55,7 +55,7 @@ const DISTRO_KINDS: Record<string, HostOsKind> = {
   amzn: "amazon",
 };
 
-const KIND_LABELS: Record<Exclude<HostOsKind, "unknown">, string> = {
+export const KIND_LABELS: Record<Exclude<HostOsKind, "unknown">, string> = {
   debian: "Debian",
   ubuntu: "Ubuntu",
   windows: "Windows",
@@ -79,7 +79,12 @@ const KIND_LABELS: Record<Exclude<HostOsKind, "unknown">, string> = {
 };
 
 export function hostOsKind(osId: string | null | undefined): HostOsKind {
-  return DISTRO_KINDS[osId?.trim().toLowerCase() ?? ""] ?? "unknown";
+  const id = osId?.trim().toLowerCase() ?? "";
+  // A picked icon names the kind itself, such as "mint" for the os-release ID "linuxmint".
+  return (
+    (Object.hasOwn(DISTRO_KINDS, id) && DISTRO_KINDS[id]) ||
+    (Object.hasOwn(KIND_LABELS, id) ? (id as HostOsKind) : "unknown")
+  );
 }
 
 export function hostOsLabel(osId: string | null | undefined): string {

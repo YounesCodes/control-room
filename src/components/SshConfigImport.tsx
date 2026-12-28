@@ -66,6 +66,7 @@ export function SshConfigImport({
       identityFile: null,
       historyEnabled: false,
       sudoEnabled: false,
+      icon: null,
       groupId: null,
       tagNames: [],
     };

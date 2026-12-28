@@ -12,6 +12,7 @@ function connection(id: string, patch: Partial<SavedConnection> = {}): SavedConn
     identityFile: null,
     historyEnabled: false,
     sudoEnabled: false,
+    icon: null,
     groupId: null,
     tags: [],
     createdAt: "",

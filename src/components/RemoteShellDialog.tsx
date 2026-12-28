@@ -9,7 +9,7 @@ import type {
   RemoteShellProfile,
   SavedConnection,
 } from "../types";
-import { HostOsIcon } from "./HostOsIcon";
+import { ConnectionIcon } from "./ConnectionIcon";
 import { KeySignInForm, SET_UP_KEY_SIGN_IN } from "./KeySignIn";
 import { Modal } from "./Modal";
 import { Bone, Skeleton, boneWidth, wave } from "./PanelState";
@@ -126,7 +126,8 @@ export function RemoteShellDialog({
       <div className="remote-shell-body">
         <div className="remote-shell-heading">
           <div className="remote-shell-host">
-            <HostOsIcon
+            <ConnectionIcon
+              icon={connection.icon}
               osId={catalog?.capabilities?.osId ?? catalog?.platform}
               osName={catalog?.capabilities?.osName}
             />

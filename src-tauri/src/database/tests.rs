@@ -10,6 +10,7 @@ fn input(name: &str) -> SavedConnectionInput {
         identity_file: None,
         history_enabled: true,
         sudo_enabled: false,
+        icon: None,
         group_id: None,
         tag_names: Vec::new(),
     }
@@ -198,6 +199,38 @@ fn connections_and_history_round_trip() {
             .unwrap()
             .is_empty()
     );
+}
+
+#[test]
+fn connection_icons_persist_and_reset_to_automatic() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("control-room.db");
+    let database = Database::open(&path).unwrap();
+    let mut draft = input("Laptop");
+    draft.icon = Some("raspberry-pi".into());
+    let saved = database.create_connection(draft.clone()).unwrap();
+    assert_eq!(saved.icon.as_deref(), Some("raspberry-pi"));
+    drop(database);
+
+    let database = Database::open(&path).unwrap();
+    assert_eq!(
+        database.list_connections().unwrap()[0].icon.as_deref(),
+        Some("raspberry-pi")
+    );
+    draft.icon = None;
+    let updated = database
+        .update_connection(&saved.id, draft.clone())
+        .unwrap();
+    assert_eq!(updated.icon, None);
+
+    for icon in ["", "Laptop", "../laptop", "laptop icon", &"a".repeat(33)] {
+        draft.icon = Some(icon.into());
+        assert_eq!(
+            database.update_connection(&saved.id, draft.clone()),
+            Err("Connection icon is invalid".into()),
+            "{icon}"
+        );
+    }
 }
 
 #[test]
@@ -649,6 +682,7 @@ fn unversioned_database_is_migrated_without_losing_connections() {
     assert_eq!(legacy.group_id, None);
     assert!(legacy.tags.is_empty());
     assert!(!legacy.sudo_enabled);
+    assert_eq!(legacy.icon, None);
     let version: i64 = database
         .connection
         .lock()
@@ -1634,9 +1668,9 @@ fn the_unused_schema_versions_stay_unused() {
         .iter()
         .map(|migration| migration.version)
         .collect();
-    assert_eq!(versions, [1, 2, 3, 4, 5, 6, 10, 11, 12, 13, 14, 15, 16]);
+    assert_eq!(versions, [1, 2, 3, 4, 5, 6, 10, 11, 12, 13, 14, 15, 16, 17]);
     assert_eq!(RETIRED_SCHEMA_VERSIONS, [7, 8, 9]);
-    assert_eq!(LATEST_SCHEMA_VERSION, 16);
+    assert_eq!(LATEST_SCHEMA_VERSION, 17);
 }
 
 #[test]

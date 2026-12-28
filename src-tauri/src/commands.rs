@@ -80,6 +80,7 @@ fn validated_test_connection(input: SavedConnectionInput) -> Result<SavedConnect
         identity_file: normalize_optional(input.identity_file),
         history_enabled: false,
         sudo_enabled: false,
+        icon: None,
         group_id: None,
         tags: Vec::new(),
         created_at: now.clone(),
@@ -213,6 +214,7 @@ pub fn start_session(
         identity_file: connection.identity_file.clone(),
         history_enabled: connection.history_enabled,
         sudo_enabled: connection.sudo_enabled,
+        icon: connection.icon.clone(),
         group_id: connection.group_id.clone(),
         tag_names: connection.tags.iter().map(|tag| tag.name.clone()).collect(),
     })?;
@@ -932,6 +934,7 @@ mod tests {
             identity_file: None,
             history_enabled: false,
             sudo_enabled,
+            icon: None,
             group_id: None,
             tag_names: Vec::new(),
         }
@@ -1155,6 +1158,7 @@ mod tests {
             identity_file: None,
             history_enabled: true,
             sudo_enabled: false,
+            icon: None,
             group_id: None,
             tag_names: Vec::new(),
         })
@@ -1176,6 +1180,7 @@ mod tests {
             identity_file: Some("   ".into()),
             history_enabled: false,
             sudo_enabled: false,
+            icon: None,
             group_id: None,
             tag_names: Vec::new(),
         })

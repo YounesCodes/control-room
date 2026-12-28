@@ -62,6 +62,10 @@ pub(super) const MIGRATIONS: &[Migration] = &[
         version: 16,
         apply: add_remote_shell_catalog,
     },
+    Migration {
+        version: 17,
+        apply: add_connection_icon,
+    },
 ];
 
 pub(super) const LATEST_SCHEMA_VERSION: i64 = MIGRATIONS[MIGRATIONS.len() - 1].version;
@@ -279,6 +283,22 @@ fn add_sudo_enabled(transaction: &Transaction<'_>) -> Result<(), String> {
                 ADD COLUMN sudo_enabled INTEGER NOT NULL DEFAULT 0;
             "#,
         )
+        .map_err(|error| error.to_string())
+}
+
+fn add_connection_icon(transaction: &Transaction<'_>) -> Result<(), String> {
+    let missing: bool = transaction
+        .query_row(
+            "SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'saved_connections') AND NOT EXISTS (SELECT 1 FROM pragma_table_info('saved_connections') WHERE name = 'icon')",
+            [],
+            |row| row.get(0),
+        )
+        .map_err(|error| error.to_string())?;
+    if !missing {
+        return Ok(());
+    }
+    transaction
+        .execute_batch("ALTER TABLE saved_connections ADD COLUMN icon TEXT;")
         .map_err(|error| error.to_string())
 }
 

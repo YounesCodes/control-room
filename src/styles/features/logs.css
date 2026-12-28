@@ -26,10 +26,8 @@
 .log-controls label > span,
 .log-source-label {
   color: var(--text-muted);
-  font-size: 10px;
-  font-weight: 650;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  font-size: 11.5px;
+  font-weight: 500;
 }
 
 .log-controls select:disabled {
@@ -78,11 +76,11 @@
   z-index: 50;
   overflow: auto;
   overscroll-behavior: contain;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--border-overlay);
+  border-radius: var(--radius-lg);
   background: var(--surface-overlay);
   box-shadow: var(--shadow-popover);
-  padding: 4px;
+  padding: 6px;
   animation: popover-in var(--motion-fast) var(--ease);
 }
 

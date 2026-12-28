@@ -76,6 +76,7 @@ fn windows_host() -> SavedConnection {
         identity_file: Some("/keys/id_ed25519".into()),
         history_enabled: false,
         sudo_enabled: false,
+        icon: None,
         group_id: None,
         tags: vec![],
         created_at: String::new(),
