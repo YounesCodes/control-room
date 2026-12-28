@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   fallbackText,
   normalizeText,
+  npmComponents,
   readLicenseTexts,
   renderNotices,
   shippedCrateIds,
@@ -61,6 +62,24 @@ describe("third-party notices", () => {
       "Notice text",
       "Custom terms",
     ]);
+  });
+
+  it("ships only npm packages the app needs, not tools or local stand-ins for them", () => {
+    folder = mkdtempSync(join(tmpdir(), "notices-"));
+    const lock = {
+      packages: {
+        "": { name: "app" },
+        "node_modules/react": { license: "MIT" },
+        "node_modules/vite": { license: "MIT", dev: true },
+        "node_modules/stub": { resolved: "scripts/stub", link: true },
+        "scripts/stub": { license: "MIT", dev: true },
+      },
+    };
+    writeFileSync(join(folder, "package-lock.json"), JSON.stringify(lock));
+    mkdirSync(join(folder, "node_modules/react"), { recursive: true });
+    writeFileSync(join(folder, "node_modules/react/package.json"), "{}");
+    writeFileSync(join(folder, "node_modules/react/LICENSE"), "React");
+    expect(npmComponents(folder).map(({ name }) => name)).toEqual(["react"]);
   });
 
   it("falls back to a standard text the license allows, or refuses", () => {
