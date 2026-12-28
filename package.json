@@ -73,6 +73,7 @@
     "@wdio/tauri-service": "^1.5.1",
     "@wdio/types": "^10.2.0",
     "axe-core": "^4.14.1",
+    "cheerio": "file:scripts/cheerio-stub",
     "eslint": "^10.17.0",
     "expect-webdriverio": "^8.1.0",
     "fast-check": "^4.11.0",
@@ -90,6 +91,13 @@
     "@wdio/tauri-service": {
       "@wdio/globals": "$@wdio/globals",
       "webdriverio": "$webdriverio"
+    },
+    "mocha": {
+      "glob": "^14.0.9",
+      "minimatch": "^11.0.12"
+    },
+    "readdir-glob": {
+      "minimatch": "^11.0.12"
     }
   }
 }
