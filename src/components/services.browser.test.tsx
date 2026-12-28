@@ -67,8 +67,11 @@ describe("Linux service scrolling with a refresh warning", () => {
     await userEvent.keyboard("{Escape}");
     rows.focus();
     await userEvent.keyboard("{End}");
-    await vi.waitFor(() =>
-      expect(rows.scrollTop + rows.clientHeight).toBeGreaterThanOrEqual(rows.scrollHeight - 1),
+    // WebKit animates this scroll, which can take over a second on a slow runner.
+    await vi.waitFor(
+      () =>
+        expect(rows.scrollTop + rows.clientHeight).toBeGreaterThanOrEqual(rows.scrollHeight - 1),
+      { timeout: 5_000 },
     );
     await page.getByRole("button", { name: /service-99.service/ }).click();
     expect(host.querySelector(".detail-panel h2")?.textContent).toBe("service-99.service");
