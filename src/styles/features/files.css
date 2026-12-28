@@ -55,7 +55,6 @@
 }
 .file-breadcrumbs {
   overflow-x: auto;
-  scrollbar-width: thin;
 }
 .file-breadcrumbs ol,
 .file-breadcrumbs li {

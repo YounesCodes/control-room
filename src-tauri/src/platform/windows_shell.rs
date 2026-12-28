@@ -137,6 +137,10 @@ fn windows_build() -> Option<u32> {
     .ok()
 }
 
+pub fn before_windows_11() -> bool {
+    needs_bundled_conpty(windows_build())
+}
+
 /// Loads the ConPTY that ships with Control Room when Windows is older than
 /// Windows 11, whose own ConPTY drops bracketed-paste markers. `portable-pty`
 /// loads `conpty.dll` by name, so it then uses this copy. Windows 11 keeps its
@@ -145,7 +149,7 @@ pub fn load_bundled_conpty_before_windows_11(resource_directory: &Path) -> bool 
     use std::os::windows::ffi::OsStrExt;
     use windows_sys::Win32::System::LibraryLoader::LoadLibraryW;
 
-    if !needs_bundled_conpty(windows_build()) {
+    if !before_windows_11() {
         return false;
     }
     let path = bundled_conpty_path(resource_directory)

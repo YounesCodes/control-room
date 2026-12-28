@@ -213,7 +213,7 @@
 }
 
 .key-sign-in-actions .secondary-button:hover {
-  border-color: #565656;
+  border-color: var(--border-strong);
   background: var(--fill-control-hover);
   color: var(--text);
 }

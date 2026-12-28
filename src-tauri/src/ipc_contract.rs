@@ -15,6 +15,7 @@ use crate::{
     updater::{
         AppUpdateInfo, PendingUpdateNotice, UpdateFailure, UpdateFailureKind, UpdateProgress,
     },
+    window_frame::WindowFrame,
     windows_inspection::WindowsService,
     windows_ssh::{RemoteShellCatalog, RemoteShellProfile},
 };
@@ -58,6 +59,7 @@ fn declarations(config: &Config) -> Vec<String> {
         AppUpdateInfo::decl(config),
         PendingUpdateNotice::decl(config),
         UpdateFailureKind::decl(config),
+        WindowFrame::decl(config),
         UpdateFailure::decl(config),
         UpdateProgress::decl(config),
         EnvironmentInfo::decl(config),

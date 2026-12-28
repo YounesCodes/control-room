@@ -8,7 +8,6 @@
   grid-template-columns: var(--connection-rail-width) minmax(0, 1fr);
   grid-template-rows: 42px minmax(0, 1fr);
   height: 100%;
-  border: 1px solid #2a2a2a;
   background: var(--app-bg);
 }
 
@@ -100,7 +99,7 @@
   place-items: center;
   border-radius: var(--radius-sm);
   background: transparent;
-  color: #c4c4c0;
+  color: var(--text-muted);
 }
 
 .app-bar-button:hover,

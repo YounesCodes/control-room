@@ -25,7 +25,7 @@ thread_local! {
     static ALIGNING: Cell<bool> = const { Cell::new(false) };
 }
 
-const HEADER_CENTER_Y: f64 = 21.5;
+const HEADER_CENTER_Y: f64 = 20.5;
 
 pub(crate) fn watch(window: &tauri::Window) {
     if window.label() != "main" {

@@ -434,13 +434,13 @@ describe("complete app journeys with typed IPC fixtures", () => {
   it("keeps navigation reachable on both sides of the compact breakpoint", async () => {
     await mount();
     await expect.element(page.getByRole("textbox", { name: "Terminal input" })).toBeInTheDocument();
-    for (const width of [858, 859, 860, 861, 862, 864]) {
+    for (const width of [856, 858, 859, 860, 861, 864]) {
       await page.viewport(width, 600);
       await expect
         .poll(() => element.querySelector(".app-shell")!.hasAttribute("data-compact"))
-        .toBe(width - 2 < 860);
+        .toBe(width < 860);
       const sidebar = element.querySelector<HTMLElement>(".sidebar")!;
-      if (width - 2 < 860) {
+      if (width < 860) {
         const open = page.getByRole("button", { name: "Open navigation", exact: true });
         await expect.element(open).toBeVisible();
         await open.click();
@@ -876,7 +876,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
     overrides.set("get_cached_capabilities", perConnection);
     overrides.set("refresh_capabilities", perConnection);
     await mount();
-    const neutral = "rgb(173, 173, 170)";
+    const neutral = "rgb(168, 168, 168)";
     const color = (mark: Element) => getComputedStyle(mark).color;
     const trigger = page.getByRole("button", { name: "New terminal", exact: true });
     await trigger.click();
@@ -1174,12 +1174,12 @@ describe("complete app journeys with typed IPC fixtures", () => {
     expect(getComputedStyle(ring).animationName).toBe("spin");
     expect(ring.offsetWidth).toBe(10);
     expect(ring.offsetHeight).toBe(10);
-    expect(getComputedStyle(ring).borderTopColor).toBe("rgb(173, 173, 170)");
+    expect(getComputedStyle(ring).borderTopColor).toBe("rgb(168, 168, 168)");
     for (const state of ["connecting", "connected", "disconnected", "error"]) {
       const sample = document.createElement("span");
       sample.className = `presence presence-${state}${state === "connecting" ? "" : " presence-busy"}`;
       element.appendChild(sample);
-      expect(getComputedStyle(sample).borderTopColor).toBe("rgb(173, 173, 170)");
+      expect(getComputedStyle(sample).borderTopColor).toBe("rgb(168, 168, 168)");
       sample.remove();
     }
     await page.screenshot({ path: "../test-results/processing-terminal.png" });
@@ -1262,14 +1262,14 @@ describe("complete app journeys with typed IPC fixtures", () => {
       await expect.poll(() => shell.dataset.platform).toBe(platform);
       const header = element.querySelector<HTMLElement>(".sidebar-top-heading")!;
       const label = header.querySelector<HTMLElement>("span")!;
-      expect(header.getBoundingClientRect().top).toBeCloseTo(1, 2);
+      expect(header.getBoundingClientRect().top).toBeCloseTo(0, 2);
       expect(header.getBoundingClientRect().height).toBe(platform === "macos" ? 41 : 42);
       expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
       if (platform === "macos") {
         const bar = element.querySelector<HTMLElement>(".app-bar")!;
         const sidebar = element.querySelector<HTMLElement>(".sidebar")!;
         const workspace = element.querySelector<HTMLElement>(".workspace-shell")!;
-        expect(bar.getBoundingClientRect().left).toBeCloseTo(1, 2);
+        expect(bar.getBoundingClientRect().left).toBeCloseTo(0, 2);
         expect(bar.getBoundingClientRect().width).toBe(shell.clientWidth);
         expect(header.closest(".app-bar")).toBe(bar);
         expect(label.getBoundingClientRect().left).toBeGreaterThanOrEqual(104);
@@ -1285,16 +1285,16 @@ describe("complete app journeys with typed IPC fixtures", () => {
         await userEvent.keyboard("{End}");
         await expect.poll(() => sidebar.clientWidth).toBe(479);
         expect(label.getBoundingClientRect().left).toBeGreaterThanOrEqual(104);
-        expect(bar.getBoundingClientRect().left).toBeCloseTo(1, 2);
+        expect(bar.getBoundingClientRect().left).toBeCloseTo(0, 2);
         await expect.element(divider).toHaveFocus();
         await userEvent.keyboard("{Home}");
         await expect.poll(() => sidebar.clientWidth).toBe(199);
         await page.viewport(1440, 900);
-        await expect.poll(() => bar.clientWidth).toBe(1438);
+        await expect.poll(() => bar.clientWidth).toBe(1440);
         await page.getByRole("button", { name: "Reset layout", exact: true }).click();
         await expect.poll(() => sidebar.clientWidth).toBe(243);
         await page.viewport(960, 640);
-        await expect.poll(() => bar.clientWidth).toBe(958);
+        await expect.poll(() => bar.clientWidth).toBe(960);
       }
       await navigate("Terminal");
       if (platform === "windows") {
@@ -1310,7 +1310,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
       }
       await page.getByRole("button", { name: "Focus terminal", exact: true }).click();
       const tabs = element.querySelector<HTMLElement>(".session-tabs")!;
-      await expect.poll(() => tabs.getBoundingClientRect().top).toBeCloseTo(1, 2);
+      await expect.poll(() => tabs.getBoundingClientRect().top).toBeCloseTo(0, 2);
       await expect
         .poll(() => getComputedStyle(tabs).paddingLeft)
         .toBe(platform === "macos" ? "104px" : "0px");
@@ -1321,7 +1321,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
       await page.getByRole("button", { name: "Exit terminal focus", exact: true }).click();
       await page.getByRole("button", { name: "Open Settings", exact: true }).click();
       const bar = element.querySelector<HTMLElement>(".app-bar")!;
-      await expect.poll(() => bar.getBoundingClientRect().top).toBeCloseTo(1, 2);
+      await expect.poll(() => bar.getBoundingClientRect().top).toBeCloseTo(0, 2);
       expect(bar.getBoundingClientRect().height).toBeCloseTo(42, 2);
       await expect
         .poll(() => getComputedStyle(bar).paddingLeft)
@@ -1370,7 +1370,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
         await expect
           .poll(() => getComputedStyle(logo).filter)
           .toBe("grayscale(1) brightness(0.85)");
-      else await expect.poll(() => getComputedStyle(logo).color).toBe("rgb(173, 173, 170)");
+      else await expect.poll(() => getComputedStyle(logo).color).toBe("rgb(168, 168, 168)");
       await userEvent.hover(choice.element());
       if (shellIndex === 0) await expect.poll(() => getComputedStyle(logo).filter).toBe("none");
       else await expect.poll(() => getComputedStyle(logo).color).toBe(shellColors[shellIndex]);
@@ -1414,7 +1414,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
         expect(getComputedStyle(logo).color).toBe(
           logo.closest("button")!.getAttribute("aria-current") === "page"
             ? shellColors[shellKinds.indexOf(kind)]
-            : "rgb(173, 173, 170)",
+            : "rgb(168, 168, 168)",
         );
         await userEvent.hover(logo.closest("button")!);
         await expect
@@ -1800,10 +1800,10 @@ describe("complete app journeys with typed IPC fixtures", () => {
         const rect = original.getBoundingClientRect();
         return [rect.x, rect.y, rect.width, rect.height];
       };
-      await expect.poll(() => position()[0]).toBe(width - 179);
+      await expect.poll(() => position()[0]).toBe(width - 178);
       const normalBounds = position();
-      expect(normalBounds[0]).toBe(width - 179);
-      expect(normalBounds[1]).toBe(1);
+      expect(normalBounds[0]).toBe(width - 178);
+      expect(normalBounds[1]).toBe(0);
       await expect.element(button).toHaveAttribute("aria-pressed", "false");
       await page.screenshot({ path: `../test-results/focus-toggle-normal-${width}.png` });
       await button.click();
@@ -1820,7 +1820,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
         .getBoundingClientRect();
       expect(closeBounds.y).toBe(normalBounds[1]);
       expect(closeBounds.height).toBe(normalBounds[3]);
-      expect(closeBounds.right).toBe(width - 1);
+      expect(closeBounds.right).toBe(width);
       const actions = element.querySelector(".app-window-actions")!;
       const strip = element.querySelector<HTMLElement>(".session-tabs")!;
       await expect
@@ -2467,10 +2467,10 @@ describe("complete app journeys with typed IPC fixtures", () => {
       const titlebar = element.querySelector(".app-bar")!.getBoundingClientRect();
       const settings = element.querySelector(".settings-page")!.getBoundingClientRect();
       const form = element.querySelector(".settings-form")!.getBoundingClientRect();
-      expect(settings.left).toBe(shell.left + 1);
-      expect(settings.right).toBe(shell.right - 1);
+      expect(settings.left).toBe(shell.left);
+      expect(settings.right).toBe(shell.right);
       expect(settings.top).toBe(titlebar.bottom);
-      expect(settings.bottom).toBe(shell.bottom - 1);
+      expect(settings.bottom).toBe(shell.bottom);
       expect(form.width).toBeGreaterThan(width - 450);
       expect(getComputedStyle(element.querySelector(".sidebar")!).display).toBe("none");
       expect(getComputedStyle(workspace).display).toBe("none");

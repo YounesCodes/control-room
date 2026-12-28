@@ -384,7 +384,7 @@ describe("resizable connection panels in Chromium", () => {
 
   it.each([
     { scrollbars: "overlay", width: 0 },
-    { scrollbars: "classic", width: 11 },
+    { scrollbars: "classic", width: 8 },
   ])("insets sidebar rows equally with $scrollbars scrollbars", async ({ width }) => {
     const style = document.createElement("style");
     style.textContent = `.sidebar-sections *::-webkit-scrollbar { width: ${width}px; }`;
@@ -454,7 +454,7 @@ describe("resizable connection panels in Chromium", () => {
     await userEvent.hover(divider);
     const highlight = getComputedStyle(divider.element(), "::after");
     expect(highlight.width).toBe("2px");
-    await vi.waitFor(() => expect(highlight.backgroundColor).toBe("rgb(173, 173, 170)"));
+    await vi.waitFor(() => expect(highlight.backgroundColor).toBe("rgb(168, 168, 168)"));
     const handle = divider.element().getBoundingClientRect();
     const edge = document.querySelector(".sidebar")!.getBoundingClientRect().right;
     expect(Math.abs(handle.left - edge)).toBeLessThanOrEqual(1);

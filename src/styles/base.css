@@ -23,8 +23,8 @@
 
 :root {
   color-scheme: dark;
-  color: #f2f2ee;
-  background: #000;
+  color: var(--text);
+  background: var(--app-bg);
   font-family: var(--font-ui);
   font-feature-settings:
     "liga" 1,
@@ -97,20 +97,30 @@ body {
   user-select: none;
 }
 
-/* Linux has no native rounded corners, so the transparent window clips the page itself. */
+/* The page draws the frame wherever the system does not. The border sits above the page and
+   outside its clip, so it stays one even line around the curve and never moves the layout. */
 
-html[data-window-corners="rounded"],
-html[data-window-corners="rounded"] body {
+html[data-window-frame="floating"],
+html[data-window-frame="floating"] body {
   background: transparent;
 }
 
-html[data-window-corners="rounded"] body {
-  clip-path: inset(0 round var(--radius-lg));
+html[data-window-frame="floating"] body {
+  clip-path: inset(0.5px round calc(var(--radius-window) - 0.5px));
 }
 
-html[data-window-corners="rounded"] .app-shell {
-  overflow: clip;
-  border-radius: var(--radius-lg);
+html[data-window-frame="floating"]::after,
+html[data-window-frame="square"]::after {
+  content: "";
+  position: fixed;
+  z-index: 2000;
+  inset: 0;
+  border: 1px solid var(--window-border);
+  pointer-events: none;
+}
+
+html[data-window-frame="floating"]::after {
+  border-radius: var(--radius-window);
 }
 
 button,
@@ -255,7 +265,7 @@ input[type="checkbox"] {
   flex: none;
   margin: 0;
   padding: 0;
-  border: 1.5px solid #686868;
+  border: 1.5px solid var(--control-border);
   border-radius: var(--radius-sm);
   background: var(--surface-sunken);
   background-position: center;
@@ -277,8 +287,8 @@ input[type="number"]::-webkit-outer-spin-button {
 
 input[type="checkbox"]:checked,
 input[type="checkbox"]:indeterminate {
-  border-color: #909090;
-  background-color: #151515;
+  border-color: var(--text-faint);
+  background-color: var(--fill-control);
 }
 
 input[type="checkbox"]:checked {
@@ -291,7 +301,7 @@ input[type="checkbox"]:indeterminate {
 
 input[type="checkbox"]:hover:not(:disabled),
 label:hover > input[type="checkbox"]:not(:disabled) {
-  border-color: #aaa;
+  border-color: var(--text-muted);
 }
 
 input[type="checkbox"]:focus-visible {
@@ -347,12 +357,16 @@ code,
 }
 
 *:hover {
-  --scrollbar-thumb: #4a4a4a;
+  --scrollbar-thumb: var(--scrollbar);
 }
 
 ::-webkit-scrollbar {
-  width: 11px;
-  height: 11px;
+  width: var(--scrollbar-size);
+  height: var(--scrollbar-size);
+}
+
+::-webkit-scrollbar-button {
+  display: none;
 }
 
 ::-webkit-scrollbar-track {
@@ -360,14 +374,14 @@ code,
 }
 
 ::-webkit-scrollbar-thumb {
-  border: 3px solid transparent;
-  border-radius: 8px;
+  border: 2px solid transparent;
+  border-radius: var(--scrollbar-size);
   background: var(--scrollbar-thumb);
   background-clip: padding-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgb(from var(--scrollbar-thumb) 106 106 106 / alpha);
+  background: var(--scrollbar-hover);
   background-clip: padding-box;
 }
 
@@ -384,4 +398,10 @@ code,
 .xterm:not(:hover) .xterm-scrollable-element > .scrollbar {
   opacity: 0;
   pointer-events: none;
+}
+
+.xterm .xterm-scrollable-element > .scrollbar.vertical > .slider {
+  border: 2px solid transparent;
+  border-radius: var(--scrollbar-size);
+  background-clip: padding-box;
 }

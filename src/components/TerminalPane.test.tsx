@@ -1409,10 +1409,10 @@ describe("TerminalPane sessions", () => {
       expect.objectContaining({
         incremental: true,
         decorations: expect.objectContaining({
-          matchBorder: "#92928e",
-          activeMatchBorder: "#f2f2ee",
-          matchOverviewRuler: "#92928e",
-          activeMatchColorOverviewRuler: "#f2f2ee",
+          matchBorder: "#949494",
+          activeMatchBorder: "#f2f2f2",
+          matchOverviewRuler: "#949494",
+          activeMatchColorOverviewRuler: "#f2f2f2",
         }),
       }),
     );

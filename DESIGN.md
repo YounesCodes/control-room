@@ -44,8 +44,11 @@ Bound dense lists and detail pages so wide windows do not stretch their
 contents across the screen. Do not repeat a connection's identity in a second
 header or status rail.
 
-Restored windows have rounded corners and maximized, tiled, or fullscreen windows
-are square.
+Floating windows have rounded corners and one even border. Snapped and tiled
+windows are square, and a window that fills the screen has no border at all.
+Let the system draw the frame where it can, as on macOS and Windows 11, and draw
+it in the page elsewhere. The page's border sits above the content, so it never
+moves the layout.
 
 On macOS, the native traffic lights overlay one continuous app bar with no
 system titlebar, and the same leading space stays reserved in every header that
@@ -60,21 +63,27 @@ Dividers between panes are draggable and keyboard-operable, and reset on
 double-click or Enter. Saved sizes leave the neighboring pane usable, and a
 small window may constrain a displayed size without overwriting the saved one.
 
-Scrollbar thumbs fade in only while their own section is hovered. Keep the
-gutter reserved so a thumb never shifts content.
+Every scrollbar is the same slim, rounded thumb, in panes, menus, dialogs, and
+the terminal. Thumbs fade in only while their own section is hovered. Keep the
+gutter reserved so a thumb never shifts content. Do not restyle the scrollbar of
+one screen.
 
 ## Visual language
 
 ### Color and surfaces
 
-Use neutral surfaces to establish depth, with higher surfaces lighter than lower
-ones. Reserve built-in hues for status, and pair each with a shape, label, or
+Use pure neutral grays with no warm or cool tint. They establish depth: the
+window chrome and the sidebar form one quiet gray canvas, the working area is a
+darker well inside it, and cards, controls, and overlays step up from there in
+small, even steps. Never hard-code a gray. Use the token that names its role, so
+the same kind of surface looks the same on every screen.
+
+Reserve built-in hues for status, and pair each with a shape, label, or
 other cue. Do not add a new accent color for an individual screen or action.
 
 Use borders and restrained fills to separate controls and surfaces. Selected
 rows get an outline around the whole box, never only a left edge. Persistent
-navigation selection uses a quiet, faintly warm fill with a hairline border,
-never the bright accent. Avoid heavy shadows and reserve stronger elevation for
+navigation selection uses a quiet neutral fill with a hairline border, never the bright accent. Avoid heavy shadows and reserve stronger elevation for
 menus and dialogs.
 
 User-chosen colors, such as connection tags and terminal ANSI colors, identify
@@ -104,6 +113,10 @@ value in a tooltip or inspector. Keep host text intact: dim or highlight it,
 never rewrite it.
 
 ### Spacing, shape, and motion
+
+Corners grow with the surface: small for controls and rows, medium for menus and
+grouped controls, large for cards and panels, and extra large for overlays that
+float above the app. A nested corner is never rounder than the one around it.
 
 Use the existing spacing, radius, and motion tokens. Prefer layout gaps over
 one-off margins. Search fields, form inputs, and selectors share one compact

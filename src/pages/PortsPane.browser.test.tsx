@@ -678,7 +678,7 @@ it("keeps warning retry actions below long messages without splitting their labe
       expect(bounds.left).toBeCloseTo(message.left, 0);
       expect(bounds.right).toBeLessThanOrEqual(warning.getBoundingClientRect().right);
       expect(getComputedStyle(warning.querySelector(".reading-warning-detail")!).color).toBe(
-        "rgb(173, 173, 170)",
+        "rgb(168, 168, 168)",
       );
     }
   }

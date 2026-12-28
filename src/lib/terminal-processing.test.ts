@@ -432,6 +432,20 @@ describe("commands submitted at the shell prompt", () => {
     expect(submitted).not.toHaveBeenCalled();
   });
 
+  it("reports a command whose last screen row holds only the end of its last word", () => {
+    const { submitted, tracker } = track();
+    tracker.input(bytes("node server.js --name long-value & echo DONE"), prompt);
+    tracker.input(bytes("\r"), "DONE");
+    expect(submitted.mock.calls).toEqual([["node server.js --name long-value & echo DONE"]]);
+  });
+
+  it("does not report text the terminal never echoed", () => {
+    const { submitted, tracker } = track();
+    tracker.input(bytes("hunter2"), "Enter passphrase: ");
+    tracker.input(bytes("\r"), "Enter passphrase: ");
+    expect(submitted).not.toHaveBeenCalled();
+  });
+
   it("ignores input to a running command or program, and blank or wrapped lines", () => {
     const { submitted, tracker } = track();
     tracker.input(bytes("python\r"), `${prompt}python`);

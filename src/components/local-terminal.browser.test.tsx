@@ -305,7 +305,7 @@ describe("Local Terminal Mode in the real App", () => {
         .getBoundingClientRect();
       expect(bounds.right).toBe(windowActions.left);
       expect(bounds.left).toBe(strip.left);
-      expect(bounds.height).toBe(6);
+      expect(bounds.height).toBe(8);
       expect(bounds.top).toBe(strip.top);
       for (const fraction of [0.01, 0.5, 0.99]) {
         const hit = document.elementFromPoint(
@@ -606,8 +606,8 @@ describe("Local Terminal Mode in the real App", () => {
       expect(getComputedStyle(container.querySelector(".sidebar")!).display).toBe("none");
       const shell = container.querySelector(".app-shell")!.getBoundingClientRect();
       const terminal = container.querySelector(".workspace-shell")!.getBoundingClientRect();
-      expect(terminal.left).toBe(shell.left + 1);
-      expect(terminal.right).toBe(shell.right - 1);
+      expect(terminal.left).toBe(shell.left);
+      expect(terminal.right).toBe(shell.right);
       await expect.element(page.getByRole("button", { name: "New terminal" })).toBeVisible();
       await expect
         .element(page.getByRole("region", { name: "Local terminal surface" }))

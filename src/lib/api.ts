@@ -52,6 +52,7 @@ import type {
   LocalSessionStarted,
   StreamStarted,
 } from "../types";
+import type { WindowFrame } from "../generated/ipc";
 
 export const REMOTE_INSPECTION_TIMEOUT_MS = 30_000;
 export const REMOTE_DISCOVERY_TIMEOUT_MS = 60_000;
@@ -158,7 +159,7 @@ export const api = {
   openTerminalLink: (url: string) => invoke<void>("open_terminal_link", { url }),
   readClipboard: () => invoke<string | null>("read_clipboard"),
   writeClipboard: (text: string) => invoke<void>("write_clipboard", { text }),
-  windowCornersRounded: () => invoke<boolean>("window_corners_rounded"),
+  windowFrame: () => invoke<WindowFrame>("window_frame"),
   environment: () => invoke<EnvironmentInfo>("get_environment_info"),
   listConnections: () => invoke<SavedConnection[]>("list_connections"),
   listSshConfigHosts: () => invoke<SshConfigHosts>("list_ssh_config_hosts"),

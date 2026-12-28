@@ -583,7 +583,7 @@ const replies: Record<string, (args: Record<string, any>) => unknown> = {
     terminalGroups: [],
     terminalLayout: null,
   }),
-  window_corners_rounded: () => false,
+  window_frame: () => "native",
   current_app_version: () => "1.0.0",
   pending_update_notice: () => null,
   check_for_update: () => null,

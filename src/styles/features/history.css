@@ -23,7 +23,7 @@
 }
 
 .history-opt-in code {
-  color: #e0e0dc;
+  color: var(--text);
 }
 
 .history-opt-in-note {
@@ -34,7 +34,7 @@
   padding: 11px 13px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: #0d0d0d;
+  background: var(--surface-sunken);
   color: var(--text);
   font-size: 11.5px;
   line-height: 1.55;
@@ -84,7 +84,7 @@
   height: 7px;
   flex: none;
   border-radius: 50%;
-  background: #737370;
+  background: var(--text-faint);
 }
 
 .page-status[data-state="active"] .page-status-dot {
