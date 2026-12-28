@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
 import { transitionFocusMode } from "./focus-mode-transition";
+import { FIT_TERMINALS_EVENT } from "./terminal-flow";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -29,6 +30,39 @@ it.each([
     );
     await new Promise((resolve) => setTimeout(resolve, 0));
   } finally {
+    Reflect.deleteProperty(HTMLElement.prototype, "animate");
+  }
+});
+
+it("fits terminals once at the final size and holds the content there while the box moves", async () => {
+  document.body.innerHTML =
+    '<main class="workspace-shell"><div class="workspace-content"></div></main>';
+  const content = document.querySelector<HTMLElement>(".workspace-content")!;
+  let entered = false;
+  vi.spyOn(content, "getBoundingClientRect").mockImplementation(
+    () => ({ width: entered ? 1440 : 1187, height: entered ? 855 : 800 }) as DOMRect,
+  );
+  const fits: string[] = [];
+  const fit = () => fits.push(content.style.width);
+  window.addEventListener(FIT_TERMINALS_EVENT, fit);
+  let finish!: () => void;
+  const finished = new Promise<void>((resolve) => (finish = resolve));
+  const animate = vi.fn(() => ({ finished, cancel: vi.fn() }));
+  Object.defineProperty(HTMLElement.prototype, "animate", { configurable: true, value: animate });
+  try {
+    transitionFocusMode("enter", () => {
+      entered = true;
+    });
+    expect(fits).toEqual([""]);
+    expect(content.style.width).toBe("1440px");
+    expect(content.style.height).toBe("855px");
+    finish();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(content.style.width).toBe("");
+    expect(document.querySelector<HTMLElement>(".workspace-shell")!.style.position).toBe("");
+    expect(fits).toHaveLength(1);
+  } finally {
+    window.removeEventListener(FIT_TERMINALS_EVENT, fit);
     Reflect.deleteProperty(HTMLElement.prototype, "animate");
   }
 });

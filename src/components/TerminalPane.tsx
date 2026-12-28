@@ -12,6 +12,7 @@ import { notifyHistoryChanged } from "../lib/history-events";
 import { nextFrameOrTimeout } from "../lib/animation-timing";
 import {
   BoundedByteQueue,
+  FIT_TERMINALS_EVENT,
   sanitizePastedText,
   terminalRightClickAction,
 } from "../lib/terminal-flow";
@@ -521,9 +522,15 @@ export function TerminalPane({
       }, 60);
     });
     observer.observe(container);
+    const fitNow = () => {
+      window.clearTimeout(resizeTimer);
+      if (visibleRef.current) fit.fit();
+    };
+    window.addEventListener(FIT_TERMINALS_EVENT, fitNow);
 
     return () => {
       listenerDisposed = true;
+      window.removeEventListener(FIT_TERMINALS_EVENT, fitNow);
       unlisten?.();
       observer.disconnect();
       codexMouse.dispose();

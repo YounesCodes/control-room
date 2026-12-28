@@ -4014,6 +4014,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
     await expect.element(page.getByRole("navigation", { name: "Saved connections" })).toBeVisible();
     await vi.waitFor(() => expect(stripTabLabels()).toEqual(["Fixture Alpha", "Fixture Beta"]));
     await page.getByRole("button", { name: "Focus terminal", exact: true }).click();
+    await expect.poll(() => document.documentElement.dataset.focusTransition).toBeUndefined();
     const beta = stripTabMain("Fixture Beta")!;
     const surface = () =>
       element.querySelector<HTMLElement>(".terminal-layout-surface")!.getBoundingClientRect();

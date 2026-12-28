@@ -1,3 +1,6 @@
+/** Asks visible terminals to take their new size now instead of after resizing settles. */
+export const FIT_TERMINALS_EVENT = "control-room:fit-terminals";
+
 export const MAX_PENDING_TERMINAL_INPUT_BYTES = 64 * 1024;
 
 type TerminalRightClickAction = "copy" | "paste" | "terminal" | "menu";

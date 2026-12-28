@@ -19,7 +19,7 @@ describe("Focus Mode live layout in the native WebView", () => {
           const terminal = document.querySelector(".xterm-screen");
           const read = () => {
             const box = workspace.getBoundingClientRect();
-            return { x: box.x, y: box.y, width: box.width, height: box.height, time: performance.now(), animation: workspace.getAnimations().map(a => ({time:a.currentTime, duration:a.effect.getTiming().duration, state:a.playState})), visible: document.visibilityState };
+            return { screen: terminal.getBoundingClientRect().width, x: box.x, y: box.y, width: box.width, height: box.height, time: performance.now(), animation: workspace.getAnimations().map(a => ({time:a.currentTime, duration:a.effect.getTiming().duration, state:a.playState})), visible: document.visibilityState };
           };
           const points = [read()];
           document.querySelector(".app-focus-toggle").click();
@@ -42,7 +42,7 @@ describe("Focus Mode live layout in the native WebView", () => {
           requestAnimationFrame(frame);
         });
       `)) as {
-        points: { x: number; y: number; width: number; height: number }[];
+        points: { screen: number; x: number; y: number; width: number; height: number }[];
         sameTerminal: boolean;
         transform: string;
       };
@@ -54,6 +54,8 @@ describe("Focus Mode live layout in the native WebView", () => {
         JSON.stringify(frames, null, 2),
       );
       expect(frames.sameTerminal).toBe(true);
+      // Lines wrap once, at the click, and never again while the box moves.
+      expect(new Set(frames.points.slice(2).map((point) => point.screen)).size).toBe(1);
       expect(frames.transform).toBe("none");
       expect(Math.abs(first.width - last.width)).toBeGreaterThan(100);
       expect(

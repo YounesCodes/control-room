@@ -1,15 +1,29 @@
 import { flushSync } from "react-dom";
+import { FIT_TERMINALS_EVENT } from "./terminal-flow";
 
 let generation = 0;
 let animations: Animation[] = [];
 let overlays: HTMLElement[] = [];
 let restoreWorkspace: (() => void) | null = null;
 
+function setStyles(node: HTMLElement, styles: Record<string, string>): () => void {
+  const inline = node.style as unknown as Record<string, string>;
+  const previous = Object.fromEntries(Object.keys(styles).map((name) => [name, inline[name]]));
+  Object.assign(inline, styles);
+  return () => Object.assign(inline, previous);
+}
+
+/**
+ * Moves the workspace between its normal and full-window box. The content inside takes its
+ * final size before the first frame and keeps it, so terminal lines wrap once, at the click,
+ * and the moving box only uncovers or covers them.
+ */
 export function transitionFocusMode(direction: "enter" | "exit", update: () => void) {
   const token = ++generation;
   const root = document.documentElement;
   const workspace = document.querySelector<HTMLElement>(".workspace-shell");
   const before = workspace?.getBoundingClientRect();
+  const radiusBefore = workspace ? getComputedStyle(workspace).borderRadius : "";
   animations.forEach((animation) => animation.cancel());
   restoreWorkspace?.();
   restoreWorkspace = null;
@@ -37,21 +51,35 @@ export function transitionFocusMode(direction: "enter" | "exit", update: () => v
   const animate = (node: HTMLElement, frames: Keyframe[]) =>
     animations.push(node.animate(frames, options));
   const after = workspace.getBoundingClientRect();
-  const position = workspace.style.position;
-  const zIndex = workspace.style.zIndex;
-  workspace.style.position = "fixed";
-  workspace.style.zIndex = "7";
-  restoreWorkspace = () => {
-    workspace.style.position = position;
-    workspace.style.zIndex = zIndex;
-  };
-  const frame = (box: DOMRect): Keyframe => ({
+  const radiusAfter = getComputedStyle(workspace).borderRadius;
+  window.dispatchEvent(new Event(FIT_TERMINALS_EVENT));
+  const restores: (() => void)[] = [];
+  const content = workspace.querySelector<HTMLElement>(".workspace-content");
+  if (content) {
+    const { width, height } = content.getBoundingClientRect();
+    restores.push(setStyles(content, { flex: "none", width: `${width}px`, height: `${height}px` }));
+    const terminal = content.querySelector(".terminal-workspace-pane-visible .terminal-pane");
+    if (terminal) {
+      // The box is larger than the content while it shrinks; continue the terminal beneath it.
+      const color = getComputedStyle(terminal).backgroundColor;
+      restores.push(
+        setStyles(content, {
+          boxShadow: `0 0 0 100vmax ${color}`,
+          clipPath: "inset(0 -100vmax -100vmax 0)",
+        }),
+      );
+    }
+  }
+  restores.push(setStyles(workspace, { position: "fixed", zIndex: "7", margin: "0" }));
+  restoreWorkspace = () => restores.forEach((restore) => restore());
+  const frame = (box: DOMRect, borderRadius: string): Keyframe => ({
+    borderRadius,
     left: `${box.left}px`,
     top: `${box.top}px`,
     width: `${box.width}px`,
     height: `${box.height}px`,
   });
-  animate(workspace, [frame(before), frame(after)]);
+  animate(workspace, [frame(before, radiusBefore), frame(after, radiusAfter)]);
   if (departing && bounds) {
     departing.inert = true;
     departing.setAttribute("aria-hidden", "true");
