@@ -29,7 +29,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
-tauri-plugin-wdio = { version = "1.4", optional = true }
+tauri-plugin-wdio = { version = "2", optional = true }
 # Releases use signed NSIS executables, so legacy ZIP installers are unnecessary.
 tauri-plugin-updater = { version = "2", default-features = false, features = ["rustls-tls", "system-proxy"] }
 time = { version = "0.3", default-features = false }
@@ -38,7 +38,7 @@ wait-timeout = "0.2"
 zeroize = "1"
 
 [target.'cfg(target_os = "linux")'.dependencies]
-gtk = "0.18"
+gtk = "0.19"
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
@@ -52,7 +52,7 @@ libc = "0.2"
 objc2 = "0.6.4"
 objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSWindow", "NSView", "NSControl", "NSButton", "NSResponder", "NSGraphics"] }
 objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSGeometry", "NSNotification", "NSObject", "NSOperation", "NSString", "block2"] }
-tauri-plugin-wdio-webdriver = { version = "1.5", optional = true }
+tauri-plugin-wdio-webdriver = { version = "2", optional = true }
 
 [dev-dependencies]
 tauri = { version = "2", features = ["test"] }

@@ -11,13 +11,6 @@ fn main() {
     };
     emit_branch();
     tauri_build::try_build(attributes).expect("failed to run tauri-build");
-    // Tauri adds its Common Controls v6 manifest to application binaries only.
-    // Tests that build a mock App also link TaskDialogIndirect and need it.
-    #[cfg(windows)]
-    println!(
-        "cargo:rustc-link-arg-tests={}\\resource.lib",
-        std::env::var("OUT_DIR").expect("Cargo supplies OUT_DIR")
-    );
 }
 
 fn emit_branch() {

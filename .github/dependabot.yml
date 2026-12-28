@@ -51,9 +51,9 @@ updates:
         update-types:
           - minor
           - patch
-    # Tauri 2.13 needs gtk 0.19, but tauri-plugin-wdio-webdriver 1.5 still
-    # pins gtk 0.18. Move these crates and the @tauri-apps npm packages
-    # together once the E2E plugin supports gtk 0.19.
+    # Move these crates and the @tauri-apps npm packages together: the Tauri
+    # CLI refuses mismatched minor versions, and the gtk crate and the E2E
+    # plugin must support the same gtk release as Tauri.
     ignore:
       - dependency-name: "tauri"
         update-types:
