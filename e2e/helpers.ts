@@ -323,6 +323,7 @@ export async function openOfflineConnection(name: string, forceNew = false) {
 }
 
 export async function openLocal(shellLabel = localShellLabel) {
+  await focusTransitionSettled();
   await $('button[aria-label="New terminal"]').click();
   await $(".new-terminal-menu").$(`aria/Local terminals: ${shellLabel}`).click();
   await expect($(".terminal-workspace-pane.active .xterm-screen")).toBeDisplayed();

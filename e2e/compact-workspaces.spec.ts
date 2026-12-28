@@ -138,6 +138,10 @@ describe("Compact native windows and live terminal arrangements", () => {
       await $(`[aria-label='Arrange ${localShellLabel}']`).click();
       await $(".terminal-arrange-menu").waitForDisplayed();
       await $(".terminal-arrange-menu").$(`aria/${action}`).click();
+      // Arranging returns focus to the terminal on the next frame.
+      await browser.waitUntil(() =>
+        browser.execute(() => document.activeElement?.matches(".xterm-helper-textarea") ?? false),
+      );
     };
     await arrange(`Swap with ${localShellLabel} 2`);
     await arrange(`Dock below ${localShellLabel} 2`);
