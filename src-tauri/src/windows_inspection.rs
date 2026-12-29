@@ -3,7 +3,7 @@ use crate::{
         DockerContainer, DockerContainerDetails, EstablishedConnections, FirewallStatus,
         HeaderMetric, HeaderMetrics, ListeningSocket, SavedConnection,
     },
-    remote,
+    remote, shell_colors,
     ssh::validate_container_id,
     windows_ssh::{powershell_command, run_piped_script},
 };
@@ -149,11 +149,20 @@ pub fn docker_log_command(
 /// is reported in the terminal as the remote command's own exit. The shell
 /// script is the same one Linux hosts run, for the Linux containers Docker
 /// Desktop hosts.
-pub fn docker_exec_command(container: &str) -> Result<String, String> {
+pub fn docker_exec_command(container: &str, color_prompt: bool) -> Result<String, String> {
     let container = remote::validate_stable_container_id(container)?;
-    let shell = remote::CONTAINER_SHELL_SCRIPT;
+    let environment = shell_colors::container_environment(color_prompt);
+    let values: String = environment
+        .iter()
+        .map(|(name, value)| format!("$env:{name}='{value}'; "))
+        .collect();
+    let names: String = environment
+        .iter()
+        .map(|(name, _)| format!("-e {name} "))
+        .collect();
+    let shell = shell_colors::container_start(color_prompt);
     Ok(powershell_command(&format!(
-        "$ErrorActionPreference='Stop'; [Console]::Write([char]27 + ']633;ControlRoom;connected' + [char]7); {DOCKER_CLI_PATH} $ErrorActionPreference='Continue'; & $docker exec -it -e TERM=xterm-256color '{container}' sh -c '{shell}'; exit $LASTEXITCODE"
+        "$ErrorActionPreference='Stop'; [Console]::Write([char]27 + ']633;ControlRoom;connected' + [char]7); {DOCKER_CLI_PATH} $ErrorActionPreference='Continue'; {values}& $docker exec -it -e TERM=xterm-256color {names}'{container}' sh -c '{shell}'; exit $LASTEXITCODE"
     )))
 }
 
@@ -203,13 +212,12 @@ mod tests {
     #[test]
     fn a_windows_container_terminal_accepts_only_a_full_container_id() {
         let id = "f".repeat(64);
-        assert!(
-            docker_exec_command(&id)
-                .unwrap()
-                .starts_with("powershell.exe -NoLogo -NoProfile -EncodedCommand ")
-        );
+        let command = docker_exec_command(&id, true).unwrap();
+        assert!(command.starts_with("powershell.exe -NoLogo -NoProfile -EncodedCommand "));
+        const CMD_LINE_LIMIT: usize = 8191;
+        assert!(command.len() < CMD_LINE_LIMIT - 200, "{}", command.len());
         for rejected in ["abc123", "web", "id'; Start-Process calc; '"] {
-            assert!(docker_exec_command(rejected).is_err(), "{rejected}");
+            assert!(docker_exec_command(rejected, true).is_err(), "{rejected}");
         }
     }
     #[test]

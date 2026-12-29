@@ -42,6 +42,14 @@ import {
 import type { AppSettings, EnvironmentInfo, LocalShellProfile } from "../types";
 import { useModalFocus } from "../hooks/use-modal-focus";
 import type { ManualCheckResult } from "../hooks/use-app-updater";
+import {
+  TerminalColorSettings,
+  TerminalColorTargets,
+  terminalAnsiColors,
+  type TerminalColorHost,
+} from "../components/TerminalColorSettings";
+import { DEFAULT_COLORS } from "../lib/terminal-colors";
+import { PresetSettings, type PresetSettingsProps } from "../components/PresetSettings";
 import { downloadLabel, type AppUpdateState } from "../lib/app-update";
 import { Search } from "../components/MagnifierIcon";
 
@@ -66,11 +74,10 @@ const sections = {
     "Host metrics",
     "header cpu ram gpu disk io refresh polling interval monitoring",
   ],
-  layout: ["general", "Layout", "reset panel sizes width resize default"],
   appearance: [
     "terminal",
     "Terminal appearance",
-    "font family size colors ansi palette preview contrast",
+    "font family size colors ansi palette preview contrast color preset theme per terminal host shell",
   ],
   behavior: [
     "terminal",
@@ -81,6 +88,11 @@ const sections = {
     "terminal",
     "Local terminal",
     "shell startup default offered powershell cmd git bash administrator elevated focus mode",
+  ],
+  presets: [
+    "terminal",
+    "Presets",
+    "preset saved tabs groups splits layout workspace new terminal menu create update rename delete",
   ],
   logs: ["logs", "Logs & History", "default log tail enhanced command history ssh"],
   groups: ["connections", "Groups", "manage organize sidebar rename order connection"],
@@ -102,6 +114,7 @@ const terminalTabs = [
   ["appearance", "Appearance"],
   ["behavior", "Tabs & naming"],
   ["shells", "Local shells"],
+  ["presets", "Presets"],
 ] as const;
 type TerminalSection = (typeof terminalTabs)[number][0];
 
@@ -154,62 +167,12 @@ function SettingsSection({
   );
 }
 
-const terminalAnsiColors = [
-  ["terminalRed", "ANSI 1", "Errors"],
-  ["terminalGreen", "ANSI 2", "Prompts"],
-  ["terminalYellow", "ANSI 3", "Warnings"],
-  ["terminalBlue", "ANSI 4", "Directories"],
-  ["terminalMagenta", "ANSI 5", "Highlights"],
-  ["terminalCyan", "ANSI 6", "Symlinks"],
-] as const;
-const terminalColorFields = [
-  ["terminalForeground", "Default text and cursor", ""],
-  ...terminalAnsiColors,
-] as const;
-type TerminalColorField = (typeof terminalColorFields)[number][0];
-
-function TerminalColorPicker({
-  label,
-  descriptionId,
-  value,
-  onCommit,
-}: {
-  label: string;
-  descriptionId?: string;
-  value: string;
-  onCommit: (color: string) => void;
-}) {
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  // In WebView2 a render while the native color picker is open dismisses it.
-  useEffect(() => {
-    const input = inputRef.current;
-    if (!input) return;
-    const commit = () => onCommit(input.value);
-    input.addEventListener("change", commit);
-    return () => input.removeEventListener("change", commit);
-  }, [onCommit]);
-
-  useEffect(() => {
-    if (inputRef.current && inputRef.current.value !== value) inputRef.current.value = value;
-  }, [value]);
-
-  return (
-    <input
-      ref={inputRef}
-      type="color"
-      defaultValue={value}
-      aria-label={label}
-      aria-describedby={descriptionId}
-    />
-  );
-}
-
 export function SettingsPane({
   settings,
   defaults,
   logTailOptions,
   localShells,
+  hosts,
   environment,
   appVersion,
   onCheckForUpdates,
@@ -218,8 +181,7 @@ export function SettingsPane({
   onRestartToUpdate,
   onSaved,
   organization,
-  panelsResized,
-  onResetPanelSizes,
+  presets,
   onClose,
   onDirtyChange,
 }: {
@@ -227,6 +189,7 @@ export function SettingsPane({
   defaults: AppSettings;
   logTailOptions: number[];
   localShells: LocalShellProfile[];
+  hosts: TerminalColorHost[];
   environment: EnvironmentInfo | null;
   appVersion: string | null;
   onCheckForUpdates: () => Promise<ManualCheckResult>;
@@ -244,8 +207,7 @@ export function SettingsPane({
     | "onTagUpdated"
     | "onTagDeleted"
   >;
-  panelsResized: boolean;
-  onResetPanelSizes: () => void;
+  presets: PresetSettingsProps;
   onClose: () => boolean;
   onDirtyChange: (dirty: boolean) => void;
 }) {
@@ -268,6 +230,9 @@ export function SettingsPane({
   const [launchError, setLaunchError] = useState<string | null>(null);
   const linux = environment?.desktopOs === "linux";
   const manualUpdates = environment?.inAppUpdates === false;
+  const [colorPresetId, setColorPresetId] = useState(DEFAULT_COLORS);
+  const colorPreset = draft.terminalColorPresets.find((preset) => preset.id === colorPresetId);
+  const previewColors = colorPreset ?? draft;
   const [previewFont, setPreviewFont] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -424,6 +389,9 @@ export function SettingsPane({
   );
   const showSection = (id: "groups" | "tags") =>
     query ? sectionMatches(id, query) : category === "connections";
+  const showPresets = query
+    ? sectionMatches("presets", query)
+    : category === "terminal" && terminalSection === "presets";
   function navigate(next: Category) {
     if (bodyRef.current && !query) positions.current[category] = bodyRef.current.scrollTop;
     setSearch("");
@@ -478,10 +446,6 @@ export function SettingsPane({
       const next = savableSettings(savedSettings.current, current);
       return settingsHaveChanges(current, next) ? next : current;
     });
-  }
-
-  function setColor(field: TerminalColorField, color: string) {
-    setDraft((current) => ({ ...current, [field]: color.toLowerCase() }));
   }
 
   function setOffered(shell: LocalShellProfile, offered: boolean) {
@@ -727,6 +691,12 @@ export function SettingsPane({
                 showTags={showSection("tags")}
                 resultCategory={query ? "Connections & Permissions" : undefined}
               />
+              <PresetSettings
+                {...presets}
+                hidden={!showPresets}
+                tabPanel={!query}
+                resultCategory={query ? "Terminal" : undefined}
+              />
               <form
                 id="settings-form"
                 className="settings-form"
@@ -816,22 +786,6 @@ export function SettingsPane({
                       <small>Select a metric to display the header.</small>
                     )}
                 </SettingsSection>
-                <SettingsSection id="layout" {...sectionProps}>
-                  <div className="settings-row">
-                    <div>
-                      <strong>Panel sizes</strong>
-                      <small>Return every resized panel to its default size.</small>
-                    </div>
-                    <button
-                      className="secondary-button"
-                      type="button"
-                      disabled={!panelsResized}
-                      onClick={onResetPanelSizes}
-                    >
-                      <RotateCcw size={14} /> Reset panel sizes
-                    </button>
-                  </div>
-                </SettingsSection>
                 <SettingsSection id="appearance" {...sectionProps}>
                   <div className="terminal-appearance-layout">
                     <div className="terminal-appearance-controls">
@@ -889,72 +843,56 @@ export function SettingsPane({
                           }
                         />
                       </label>
-                      <div className="terminal-color-heading">
-                        <div>
-                          <strong>Terminal colors</strong>
-                        </div>
-                        <button
-                          className="secondary-button compact-button"
-                          type="button"
-                          onClick={() => {
-                            setDraft({
-                              ...draft,
-                              terminalForeground: defaults.terminalForeground,
-                              terminalRed: defaults.terminalRed,
-                              terminalGreen: defaults.terminalGreen,
-                              terminalYellow: defaults.terminalYellow,
-                              terminalBlue: defaults.terminalBlue,
-                              terminalMagenta: defaults.terminalMagenta,
-                              terminalCyan: defaults.terminalCyan,
-                            });
-                          }}
-                        >
-                          <RotateCcw size={13} /> Reset colors
-                        </button>
-                      </div>
-                      <div className="terminal-color-grid">
-                        {terminalColorFields.map(([field, label, example]) => (
-                          <label className="terminal-color-control" key={field}>
-                            <TerminalColorPicker
-                              label={label}
-                              descriptionId={example ? `${field}-example` : undefined}
-                              value={draft[field]}
-                              onCommit={(color) => setColor(field, color)}
-                            />
-                            <span>{label}</span>
-                            {example && (
-                              <small className="terminal-color-example" id={`${field}-example`}>
-                                {example}
-                              </small>
-                            )}
-                          </label>
-                        ))}
-                      </div>
+                      <TerminalColorSettings
+                        settings={draft}
+                        defaults={defaults}
+                        selected={colorPresetId}
+                        onSelect={setColorPresetId}
+                        onChange={setDraft}
+                        onNameBlur={dropUnfinishedValues}
+                      />
                     </div>
                     <div className="terminal-appearance-preview">
                       <strong>Live preview</strong>
                       <div
                         className="ansi-preview"
                         style={{
-                          color: draft.terminalForeground,
+                          color: previewColors.terminalForeground,
                           fontFamily: previewFont ?? draft.terminalFontFamily,
                           fontSize: draft.terminalFontSize,
                         }}
                         aria-hidden="true"
                       >
                         <div>
-                          <span style={{ color: draft.terminalGreen }}>user@host:~$</span> echo
-                          sample
+                          <span
+                            style={{
+                              color: previewColors.terminalColorPrompt
+                                ? previewColors.terminalGreen
+                                : undefined,
+                            }}
+                          >
+                            user@host:~$
+                          </span>{" "}
+                          echo sample
                         </div>
                         <div>sample</div>
                         <div className="ansi-preview-slots">
                           {terminalAnsiColors.map(([field, label]) => (
-                            <span key={field} style={{ color: draft[field] }}>
+                            <span key={field} style={{ color: previewColors[field] }}>
                               {label}
                             </span>
                           ))}
                         </div>
                       </div>
+                      {colorPreset && (
+                        <TerminalColorTargets
+                          settings={draft}
+                          presetId={colorPreset.id}
+                          localShells={offeredLocalShells(localShells, hiddenIds)}
+                          hosts={hosts}
+                          onChange={setDraft}
+                        />
+                      )}
                     </div>
                   </div>
                 </SettingsSection>

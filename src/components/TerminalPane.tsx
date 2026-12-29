@@ -23,6 +23,7 @@ import {
   pointAnchor,
   type ContextMenuAnchor,
 } from "../lib/context-menu";
+import { terminalColors } from "../lib/terminal-colors";
 import { buildTerminalTheme } from "../lib/terminal-theme";
 import { TerminalProcessing } from "../lib/terminal-processing";
 import { TerminalTitle } from "../lib/terminal-title";
@@ -116,6 +117,7 @@ export function TerminalPane({
   const searchInputRef = useRef<HTMLInputElement>(null);
   const sessionIdRef = useRef<string | null>(null);
   const sessionGenerationRef = useRef(0);
+  const targetId = workspace.kind === "local" ? workspace.shell.id : workspace.connectionId;
   const pendingInputRef = useRef(new BoundedByteQueue());
   const acceptingInputRef = useRef(false);
   const sessionOutputOpenRef = useRef(false);
@@ -261,7 +263,7 @@ export function TerminalPane({
     if (!container) return;
     let resizeTimer: number | undefined;
     let bellTimer: number | undefined;
-    const theme = buildTerminalTheme(settings);
+    const theme = buildTerminalTheme(terminalColors(settings, targetId));
     const terminal = new Terminal({
       // SearchAddon match decorations require xterm's proposed API.
       allowProposedApi: true,
@@ -564,14 +566,12 @@ export function TerminalPane({
   useEffect(() => {
     const terminal = terminalRef.current;
     if (!terminal) return;
-    const theme = buildTerminalTheme(settings);
+    const theme = buildTerminalTheme(terminalColors(settings, targetId));
 
     // SearchAddon selects the active match, which would recolor ANSI output.
     terminal.options.theme =
       searchOpen && searchTerm ? { ...theme, selectionBackground: "transparent" } : theme;
-  }, [settings, searchOpen, searchTerm]);
-
-  const targetId = workspace.kind === "local" ? workspace.shell.id : workspace.connectionId;
+  }, [settings, targetId, searchOpen, searchTerm]);
 
   useEffect(() => {
     const terminal = terminalRef.current;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ConnectionGroup, SavedConnection } from "../types";
-import { connectionMatchesFilter, organizeConnections } from "./connection-organization";
+import { organizeConnections, searchConnections } from "./connection-organization";
 
 function connection(id: string, patch: Partial<SavedConnection> = {}): SavedConnection {
   return {
@@ -36,7 +36,6 @@ describe("connection organization", () => {
         connection("orphan", { groupId: "deleted-group" }),
       ],
       groups,
-      "",
       false,
     );
 
@@ -49,24 +48,27 @@ describe("connection organization", () => {
   it("omits Ungrouped when it has no matching connections", () => {
     const grouped = connection("api", { groupId: "group-a" });
 
-    expect(
-      organizeConnections([grouped], groups, "", false).map((section) => section.name),
-    ).toEqual(["Production", "Staging"]);
-    expect(
-      organizeConnections([grouped, connection("orphan")], groups, "api", false).map(
-        (section) => section.name,
-      ),
-    ).toEqual(["Production", "Staging"]);
+    expect(organizeConnections([grouped], groups, false).map((section) => section.name)).toEqual([
+      "Production",
+      "Staging",
+    ]);
   });
 
-  it("filters locally across names, targets, groups, and tags", () => {
-    const saved = connection("api", {
-      groupId: "group-a",
-      tags: [{ id: "tag-a", name: "Critical", color: "#3a3a3a" }],
-    });
-    expect(connectionMatchesFilter(saved, "Production", "critical")).toBe(true);
-    expect(connectionMatchesFilter(saved, "Production", "production")).toBe(true);
-    expect(connectionMatchesFilter(saved, "Production", "api.example")).toBe(true);
-    expect(connectionMatchesFilter(saved, "Production", "missing")).toBe(false);
+  it("searches names, targets, groups and tags, with name matches first", () => {
+    const hosts = [
+      connection("worker", { groupId: "group-a" }),
+      connection("api", {
+        destination: "10.0.0.5",
+        tags: [{ id: "tag-a", name: "Critical", color: "#3a3a3a" }],
+      }),
+      connection("production-db", { groupId: "group-b" }),
+    ];
+    const found = (query: string) => searchConnections(hosts, groups, query).map((item) => item.id);
+
+    expect(found("prod")).toEqual(["production-db", "worker"]);
+    expect(found(" CRITICAL ")).toEqual(["api"]);
+    expect(found("10.0.0")).toEqual(["api"]);
+    expect(found("missing")).toEqual([]);
+    expect(found("ungrouped")).toEqual([]);
   });
 });

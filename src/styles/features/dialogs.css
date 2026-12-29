@@ -542,6 +542,21 @@
   white-space: nowrap;
 }
 
+.connection-group-manage-row > span small,
+.connection-group-create > small {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.connection-group-manage-row > span small {
+  margin-left: 10px;
+}
+
+.connection-group-create > small {
+  grid-column: 1 / -1;
+}
+
 .connection-group-manage-row > div,
 .connection-group-manage-row form,
 .connection-group-delete-confirm,

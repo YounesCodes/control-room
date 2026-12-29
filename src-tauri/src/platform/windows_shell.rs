@@ -4,10 +4,12 @@ use crate::models::{
     is_offered_wsl_distribution_name, wsl_distribution_from_profile_id, wsl_profile_id,
     wsl_profile_label,
 };
+use crate::windows_ssh::{CMD_COLOR_PROMPT, CMD_DEFAULT_PROMPT, powershell_color_arguments};
 use std::{
     env,
     path::{Path, PathBuf},
 };
+
 /// The Windows locations discovery is allowed to look at, captured once so
 /// detection can be tested without depending on what the machine has installed.
 #[derive(Debug, Clone, Default)]
@@ -168,6 +170,39 @@ pub(super) fn configure_terminal_environment(command: &mut CommandBuilder, kind:
     if kind == LocalShellKind::GitBash && command.get_env("OTUI_USE_ALTERNATE_SCREEN").is_none() {
         command.env("OTUI_USE_ALTERNATE_SCREEN", "0");
     }
+}
+
+pub(super) fn color_prompt(command: &mut CommandBuilder, kind: LocalShellKind) {
+    match kind {
+        LocalShellKind::PowerShell7 | LocalShellKind::WindowsPowerShell => {
+            command.args(powershell_color_arguments());
+        }
+        LocalShellKind::CommandPrompt
+            if command
+                .get_env("PROMPT")
+                .is_none_or(|prompt| prompt == CMD_DEFAULT_PROMPT) =>
+        {
+            command.env("PROMPT", CMD_COLOR_PROMPT);
+        }
+        LocalShellKind::Wsl => color_wsl_bash(command),
+        _ => {}
+    }
+}
+
+// WSL passes a Windows variable into the distribution only when WSLENV names it.
+fn color_wsl_bash(command: &mut CommandBuilder) {
+    let mut shared = command
+        .get_env("WSLENV")
+        .map(|value| value.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    for (name, value) in crate::shell_colors::bash_environment() {
+        command.env(name, value);
+        if !shared.is_empty() {
+            shared.push(':');
+        }
+        shared.push_str(name);
+    }
+    command.env("WSLENV", shared);
 }
 
 fn candidate_programs(kind: LocalShellKind, environment: &ShellEnvironment) -> Vec<PathBuf> {
@@ -655,7 +690,7 @@ mod tests {
         let exists = installed(&[r"C:\Windows\System32\wsl.exe"]);
 
         let shell = resolve_wsl("ubuntu", &with_distributions(&["Ubuntu"]), &exists).unwrap();
-        let argv = command_for(&shell)
+        let argv = command_for(&shell, false)
             .get_argv()
             .iter()
             .map(|argument| argument.to_string_lossy().to_string())
@@ -837,7 +872,7 @@ mod tests {
         ]);
 
         let shell = resolve(LocalShellKind::GitBash, &environment(), &exists).unwrap();
-        let command = command_for(&shell);
+        let command = command_for(&shell, false);
         let argv = command.get_argv().join(std::ffi::OsStr::new(" "));
 
         assert_eq!(
@@ -889,7 +924,7 @@ mod tests {
         ]);
         let arguments = |kind| {
             let shell = resolve(kind, &environment(), &exists).unwrap();
-            command_for(&shell)
+            command_for(&shell, false)
                 .get_argv()
                 .iter()
                 .skip(1)
@@ -897,11 +932,15 @@ mod tests {
                 .collect::<Vec<_>>()
         };
 
-        assert_eq!(arguments(LocalShellKind::PowerShell7), vec!["-NoLogo"]);
-        assert_eq!(
-            arguments(LocalShellKind::WindowsPowerShell),
-            vec!["-NoLogo"]
-        );
+        for kind in [
+            LocalShellKind::PowerShell7,
+            LocalShellKind::WindowsPowerShell,
+        ] {
+            assert_eq!(arguments(kind), ["-NoLogo"]);
+            let mut colored = CommandBuilder::new("shell.exe");
+            color_prompt(&mut colored, kind);
+            assert!(colored.get_argv().contains(&"-EncodedCommand".into()));
+        }
         assert!(arguments(LocalShellKind::CommandPrompt).is_empty());
         assert_eq!(arguments(LocalShellKind::GitBash), vec!["--login", "-i"]);
     }
@@ -912,7 +951,7 @@ mod tests {
         let mut shell = resolve(LocalShellKind::CommandPrompt, &environment(), &exists).unwrap();
         shell.administrator_launcher = Some(PathBuf::from(r"C:\Windows\System32\sudo.exe"));
 
-        let argv = command_for(&shell)
+        let argv = command_for(&shell, false)
             .get_argv()
             .iter()
             .map(|argument| argument.to_string_lossy().to_string())
@@ -943,9 +982,14 @@ mod tests {
             r"C:\Windows\System32\cmd.exe",
             r"C:\Program Files\Git\bin\bash.exe",
         ]);
-        let prompt =
-            command_for(&resolve(LocalShellKind::CommandPrompt, &environment(), &exists).unwrap());
-        let bash = command_for(&resolve(LocalShellKind::GitBash, &environment(), &exists).unwrap());
+        let prompt = command_for(
+            &resolve(LocalShellKind::CommandPrompt, &environment(), &exists).unwrap(),
+            false,
+        );
+        let bash = command_for(
+            &resolve(LocalShellKind::GitBash, &environment(), &exists).unwrap(),
+            false,
+        );
         let overrides = |command: &CommandBuilder| {
             command
                 .iter_extra_env_as_str()
@@ -957,7 +1001,7 @@ mod tests {
             prompt.get_cwd().map(PathBuf::from),
             Some(PathBuf::from(r"C:\Users\dev"))
         );
-        assert!(overrides(&prompt).is_empty());
+        assert!(overrides(&prompt).iter().all(|(key, _)| key == "PROMPT"));
         let mut expected = vec![("TERM".to_string(), "xterm-256color".to_string())];
         if env::var_os("OTUI_USE_ALTERNATE_SCREEN").is_none() {
             expected.insert(0, ("OTUI_USE_ALTERNATE_SCREEN".into(), "0".into()));
@@ -1067,6 +1111,57 @@ mod tests {
             command.env_clear();
             configure_terminal_environment(&mut command, kind);
             assert!(command.get_env("OTUI_USE_ALTERNATE_SCREEN").is_none());
+        }
+    }
+
+    #[test]
+    fn wsl_shares_the_bash_colors_and_keeps_an_existing_list() {
+        for (existing, expected) in [
+            (
+                None,
+                "CONTROL_ROOM_COLORS:CONTROL_ROOM_COLOR_HOOK:PROMPT_COMMAND",
+            ),
+            (
+                Some("GOPATH/p"),
+                "GOPATH/p:CONTROL_ROOM_COLORS:CONTROL_ROOM_COLOR_HOOK:PROMPT_COMMAND",
+            ),
+        ] {
+            let mut command = CommandBuilder::new("wsl.exe");
+            command.env_clear();
+            if let Some(existing) = existing {
+                command.env("WSLENV", existing);
+            }
+            color_prompt(&mut command, LocalShellKind::Wsl);
+            assert_eq!(
+                command.get_env("WSLENV"),
+                Some(std::ffi::OsStr::new(expected))
+            );
+            assert!(command.get_env("CONTROL_ROOM_COLORS").is_some());
+        }
+    }
+
+    #[test]
+    fn command_prompt_colors_its_default_prompt_and_keeps_a_custom_one() {
+        for (kind, prompt, expected) in [
+            (LocalShellKind::CommandPrompt, None, Some(CMD_COLOR_PROMPT)),
+            (
+                LocalShellKind::CommandPrompt,
+                Some(CMD_DEFAULT_PROMPT),
+                Some(CMD_COLOR_PROMPT),
+            ),
+            (LocalShellKind::CommandPrompt, Some("$T$G"), Some("$T$G")),
+            (LocalShellKind::WindowsPowerShell, None, None),
+        ] {
+            let mut command = CommandBuilder::new("shell.exe");
+            command.env_clear();
+            if let Some(prompt) = prompt {
+                command.env("PROMPT", prompt);
+            }
+            color_prompt(&mut command, kind);
+            assert_eq!(
+                command.get_env("PROMPT"),
+                expected.map(std::ffi::OsStr::new)
+            );
         }
     }
 

@@ -1,5 +1,6 @@
 import type { AppSettings } from "../types";
 import { displayedHeaderMetrics } from "./header-metrics";
+import { savableColorPresets } from "./terminal-colors";
 
 function sameStringSet(saved: unknown, draft: unknown): boolean {
   const savedValues = Array.isArray(saved) ? new Set(saved) : new Set();
@@ -24,6 +25,13 @@ export function settingsHaveChanges(saved: AppSettings, draft: AppSettings): boo
     if (key === "localTerminalMode") return (saved[key] ?? false) !== (draft[key] ?? false);
     if (key === "defaultLocalShellId") return (saved[key] || null) !== (draft[key] || null);
     if (key === "hiddenLocalShells") return !sameStringSet(saved[key], draft[key]);
+    if (key === "terminalColorPresets")
+      return JSON.stringify(saved[key]) !== JSON.stringify(draft[key]);
+    if (key === "terminalColorAssignments")
+      return !sameStringSet(
+        Object.entries(saved[key]).map(String),
+        Object.entries(draft[key]).map(String),
+      );
     return saved[key] !== draft[key];
   });
 }
@@ -46,5 +54,9 @@ export function savableSettings(saved: AppSettings, draft: AppSettings): AppSett
     terminalScrollback: within(draft.terminalScrollback, SCROLLBACK_RANGE)
       ? draft.terminalScrollback
       : saved.terminalScrollback,
+    terminalColorPresets: savableColorPresets(
+      saved.terminalColorPresets,
+      draft.terminalColorPresets,
+    ),
   };
 }

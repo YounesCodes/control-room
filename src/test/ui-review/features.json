@@ -151,7 +151,13 @@
       "capture": [
         {
           "scenario": "settings",
-          "states": ["linux-font"]
+          "states": [
+            "linux-font",
+            "terminal-colors",
+            "color-preset",
+            "color-preset-add",
+            "color-preset-delete"
+          ]
         },
         {
           "scenario": "loading",
@@ -589,7 +595,7 @@
       "capture": [
         {
           "scenario": "splits",
-          "states": ["two-pane", "three-pane", "pane-swap"]
+          "states": ["two-pane", "three-pane", "pane-swap", "split-preview"]
         }
       ],
       "entryPoints": [
@@ -639,7 +645,7 @@
       "capture": [
         {
           "scenario": "splits",
-          "states": ["two-pane", "three-pane", "pane-swap"]
+          "states": ["two-pane", "three-pane", "pane-swap", "pane-to-group", "pane-to-own-tab"]
         }
       ],
       "entryPoints": [
@@ -686,6 +692,56 @@
             {
               "role": "button",
               "name": "New from Saved Connections: Example host"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Presets",
+      "docs": "terminal.mdx#presets",
+      "capture": [
+        {
+          "scenario": "tabs",
+          "states": ["presets", "preset-settings", "preset-update"]
+        }
+      ],
+      "entryPoints": [
+        {
+          "kind": "menu",
+          "role": "button",
+          "name": "Presets: Morning checks",
+          "within": {
+            "role": "dialog",
+            "name": "New terminal"
+          },
+          "fixture": {
+            "scenario": "tabs",
+            "state": "presets"
+          },
+          "open": [
+            {
+              "role": "button",
+              "name": "New terminal"
+            }
+          ]
+        },
+        {
+          "kind": "settings",
+          "role": "button",
+          "name": "Save open tabs",
+          "open": [
+            {
+              "role": "button",
+              "name": "Open Settings"
+            },
+            {
+              "role": "button",
+              "name": "Terminal"
+            },
+            {
+              "role": "tab",
+              "name": "Presets"
             }
           ]
         }
@@ -1127,7 +1183,7 @@
         },
         {
           "scenario": "sidebar",
-          "states": ["short", "long", "menu-open"]
+          "states": ["short", "long", "menu-open", "search"]
         }
       ],
       "entryPoints": [
@@ -1153,9 +1209,19 @@
       ],
       "entryPoints": [
         {
+          "kind": "sidebar",
+          "role": "button",
+          "name": "New terminal on Example host",
+          "fixture": {
+            "scenario": "loading",
+            "state": "shell-picker"
+          }
+        },
+        {
           "kind": "menu",
           "role": "button",
           "name": "Saved Connections: Example host",
+          "viewport": "compact",
           "within": {
             "role": "dialog",
             "name": "New terminal"
@@ -1262,24 +1328,6 @@
             {
               "role": "button",
               "name": "Connections & Permissions"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "Panel layout",
-      "docs": "terminal.mdx",
-      "capture": null,
-      "entryPoints": [
-        {
-          "kind": "settings",
-          "role": "button",
-          "name": "Reset panel sizes",
-          "open": [
-            {
-              "role": "button",
-              "name": "Open Settings"
             }
           ]
         }

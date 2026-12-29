@@ -5,7 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { runAxe } from "./test/axe";
 import * as fixtures from "./test/app-fixtures";
 import { sshSecurityReport } from "./test/security-fixtures";
-import type { AppSettings, HistoryEntry, PersistedWorkspaceState } from "./types";
+import type { AppSettings, HistoryEntry, PersistedWorkspaceState, WorkspacePreset } from "./types";
 import "@xterm/xterm/css/xterm.css";
 import "@fontsource-variable/inter/opsz.css";
 import "./styles.css";
@@ -41,6 +41,7 @@ let root: Root;
 let element: HTMLDivElement;
 let currentSettings: AppSettings;
 let persisted: PersistedWorkspaceState;
+let savedPresets: WorkspacePreset[] = [];
 let sequence: number;
 let streamOutput: { onmessage: (message: ArrayBuffer) => void } | null;
 const failures = new Map<string, string>();
@@ -106,6 +107,11 @@ async function respond(command: string, args: any = {}) {
       return persisted;
     case "save_workspace_state":
       persisted = args.state;
+      return;
+    case "get_workspace_presets":
+      return savedPresets;
+    case "save_workspace_presets":
+      savedPresets = args.presets;
       return;
     case "current_app_version":
       return "0.8.2";
@@ -237,6 +243,7 @@ beforeEach(async () => {
   native.invoke.mockReset();
   sequence = 0;
   streamOutput = null;
+  savedPresets = [];
   currentSettings = { ...fixtures.settings, restoreTerminalsOnStartup: true };
   persisted = {
     panelSizes: {},
@@ -874,6 +881,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
     overrides.set("get_cached_capabilities", perConnection);
     overrides.set("refresh_capabilities", perConnection);
     await mount();
+    await page.getByRole("button", { name: "Focus terminal", exact: true }).click();
     const color = (mark: Element) => getComputedStyle(mark).color;
     const trigger = page.getByRole("button", { name: "New terminal", exact: true });
     await trigger.click();
@@ -907,7 +915,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
     await expect.poll(() => active(alphaRow)).toBe("true");
     expect(active(localRow)).not.toBe("true");
     expect(menu.element().contains(document.activeElement)).toBe(true);
-    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    await userEvent.keyboard("{ArrowUp}");
     await expect.poll(() => active(localRow)).toBe("true");
     await userEvent.keyboard("{ArrowUp}");
     await expect.poll(() => active(betaRow)).toBe("true");
@@ -924,7 +932,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
     await expect.element(trigger).toHaveFocus();
   });
 
-  it.each([5, 45])(
+  it.each([3, 45])(
     "keeps chooser rows inside the menu with %s saved connections",
     async (count) => {
       const menuCapabilities = ({ connectionId }: { connectionId: string }) =>
@@ -979,17 +987,15 @@ describe("complete app journeys with typed IPC fixtures", () => {
       }
       expect(node.scrollWidth).toBeLessThanOrEqual(node.clientWidth);
       const list = node.querySelector(".menu-scroll")!;
-      if (count === 5) expect(list.scrollHeight).toBeLessThanOrEqual(list.clientHeight);
+      if (count === 3) expect(list.scrollHeight).toBeLessThanOrEqual(list.clientHeight);
       else expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
       const footer = node.querySelector(".menu-footer")!.getBoundingClientRect();
       expect(list.getBoundingClientRect().bottom).toBeLessThanOrEqual(footer.top + 0.5);
       await userEvent.keyboard("{ArrowUp}");
-      const last = menu.getByRole("button", { name: "Local terminals: Git Bash" });
-      await expect.element(last).toHaveFocus();
+      const last = [...list.querySelectorAll("button")].at(-1)!;
+      await expect.poll(() => document.activeElement).toBe(last);
       await expect
-        .poll(
-          () => last.element().getBoundingClientRect().bottom - list.getBoundingClientRect().bottom,
-        )
+        .poll(() => last.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom)
         .toBeLessThanOrEqual(0.5);
       await page.screenshot({ path: `../test-results/terminal-chooser-${count}.png` });
     },
@@ -1851,20 +1857,22 @@ describe("complete app journeys with typed IPC fixtures", () => {
     const width = host.getBoundingClientRect().width;
     expect(getComputedStyle(main).transitionProperty).toBe("padding");
     await userEvent.hover(page.getByRole("button", { name: /^Ubuntu host Fixture Alpha/ }).first());
-    await expect.poll(rightGap).toBeCloseTo(36, 0);
-    expect(status.getBoundingClientRect().right).toBeLessThan(menu.getBoundingClientRect().left);
+    await expect.poll(rightGap).toBeCloseTo(64, 0);
+    const another = host.querySelector<HTMLButtonElement>(".host-new-terminal")!;
+    expect(status.getBoundingClientRect().right).toBeLessThan(another.getBoundingClientRect().left);
+    expect(another.getBoundingClientRect().right).toBeLessThan(menu.getBoundingClientRect().left);
     expect(getComputedStyle(menu).opacity).toBe("1");
     expect(host.getBoundingClientRect().width).toBe(width);
     await userEvent.hover(page.getByRole("button", { name: "Find in terminal" }).element());
     await expect.poll(rightGap).toBeCloseTo(11, 0);
     main.focus();
-    await expect.poll(rightGap).toBeCloseTo(36, 0);
+    await expect.poll(rightGap).toBeCloseTo(64, 0);
     await userEvent.click(menu);
     await expect.element(page.getByRole("menu")).toBeVisible();
     main.blur();
     menu.blur();
     await userEvent.hover(page.getByRole("button", { name: "Find in terminal" }).element());
-    await expect.poll(rightGap).toBeCloseTo(36, 0);
+    await expect.poll(rightGap).toBeCloseTo(64, 0);
     await userEvent.keyboard("{Escape}");
   });
 
@@ -4053,6 +4061,169 @@ describe("complete app journeys with typed IPC fixtures", () => {
       .poll(() => element.querySelectorAll(".terminal-workspace-pane-visible").length)
       .toBe(2);
     expect(element.querySelector(".terminal-drop-layer")).toBeNull();
+  });
+
+  it("previews a menu split and moves panes between groups without ending their sessions", async () => {
+    const tab = (id: string, connectionId: string) => ({
+      id,
+      label: id,
+      connectionId,
+      localShellId: null,
+      view: "terminal" as const,
+      historyPaused: false,
+    });
+    const pair = (first: string, second: string) => ({
+      kind: "split" as const,
+      direction: "vertical" as const,
+      first: { kind: "leaf" as const, workspaceId: first },
+      second: { kind: "leaf" as const, workspaceId: second },
+    });
+    persisted = {
+      panelSizes: {},
+      workspaces: ["web", "logs", "api", "cache", "notes"].map((id, index) =>
+        tab(id, index % 2 ? "host-b" : "host-a"),
+      ),
+      activeWorkspaceId: "web",
+      terminalGroups: [
+        { id: "build", name: "Build", layout: pair("web", "logs") },
+        { id: "deploy", name: "Deploy", layout: pair("api", "cache") },
+      ],
+      terminalLayout: null,
+    };
+    await page.viewport(1440, 900);
+    root.render(<App />);
+    await expect.element(page.getByRole("navigation", { name: "Saved connections" })).toBeVisible();
+    await page.getByRole("button", { name: "Focus terminal", exact: true }).click();
+    await expect.poll(() => document.documentElement.dataset.focusTransition).toBeUndefined();
+
+    const layer = () => element.querySelector(".terminal-drop-layer")?.textContent ?? null;
+    await openSplit("Split down");
+    await expect.poll(layer).toBe("Split below web");
+    await userEvent.hover(page.getByRole("button", { name: /^Split right,/ }).element());
+    await expect.poll(layer).toBe("Split right of web");
+    await userEvent.keyboard("{Escape}");
+    await expect.poll(layer).toBeNull();
+
+    const center = (target: Element, x = 0.5, y = 0.5) => {
+      const box = target.getBoundingClientRect();
+      return [box.left + box.width * x, box.top + box.height * y] as const;
+    };
+    const tabAt = (id: string) => element.querySelector(`.session-tabs [data-tab-id="${id}"]`)!;
+    const pane = (id: string) => element.querySelector(`[data-workspace-id="${id}"]`)!;
+    const paneName = (id: string) =>
+      [...element.querySelectorAll(".session-pane-tabs .session-tab-main")].find(
+        (main) => main.querySelector(".session-tab-label")?.textContent === id,
+      )!;
+    const grip = (id: string) =>
+      page.getByRole("button", { name: `Arrange ${id}`, exact: true }).element();
+    const point = (
+      type: string,
+      target: EventTarget,
+      [clientX, clientY]: readonly [number, number],
+    ) =>
+      target.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          pointerId: 31,
+          isPrimary: true,
+          button: 0,
+          clientX,
+          clientY,
+        }),
+      );
+    const caption = () => document.querySelector(".terminal-drag-caption")?.textContent ?? null;
+    const layouts = () =>
+      persisted.terminalGroups!.map(({ name, layout }) => [
+        name,
+        JSON.stringify(layout).match(/(?<="workspaceId":")[^"]+/g),
+      ]);
+
+    point("pointerdown", grip("web"), center(grip("web")));
+    point("pointermove", window, center(tabAt("deploy")));
+    await expect.poll(caption).toBe("Add to DeployHold to open");
+    await expect.poll(() => pane("api").className).toContain("terminal-workspace-pane-visible");
+    await expect.poll(caption).toBe("Add to Deploy");
+    await userEvent.keyboard("{Escape}");
+    await expect.poll(() => pane("web").className).toContain("terminal-workspace-pane-visible");
+    expect(caption()).toBeNull();
+
+    point("pointerdown", grip("web"), center(grip("web")));
+    point("pointermove", window, center(tabAt("build")));
+    await expect.poll(caption).toBe("Already in Build");
+    point("pointermove", window, center(tabAt("deploy")));
+    await expect.poll(() => pane("api").className).toContain("terminal-workspace-pane-visible");
+    await settleMotion(element);
+    point("pointermove", window, center(pane("api"), 0.5, 0.95));
+    await expect.poll(layer).toContain("Dock below api");
+    point("pointerup", window, center(pane("api"), 0.5, 0.95));
+    await expect.poll(layouts).toEqual([["Deploy", ["api", "web", "cache"]]]);
+
+    point("pointerdown", paneName("cache"), center(paneName("cache")));
+    point("pointermove", window, center(element.querySelector(".session-new-terminal")!));
+    await expect.poll(caption).toBe("Move to its own tab");
+    point("pointerup", window, center(element.querySelector(".session-new-terminal")!));
+    await expect.poll(layouts).toEqual([["Deploy", ["api", "web"]]]);
+    expect(stripTabLabels().at(-1)).toBe("cache");
+
+    await page.getByRole("button", { name: /^Open Deploy/ }).click();
+    await userEvent.click(paneName("web"), { button: "right" });
+    await page.getByRole("menuitem", { name: "Move to its own tab" }).click();
+    await expect.poll(layouts).toEqual([]);
+    expect(
+      native.invoke.mock.calls.filter(([command]) => command === "close_session"),
+    ).toHaveLength(0);
+    expect(
+      native.invoke.mock.calls.filter(([command]) => command === "start_session"),
+    ).toHaveLength(5);
+  });
+
+  it("saves the open tabs as a preset and opens it again beside them", async () => {
+    await mount();
+    const openPresetSettings = async () => {
+      await page.getByRole("button", { name: "Open Settings" }).click();
+      await page.getByRole("button", { name: "Terminal", exact: true }).click();
+      await page.getByRole("tab", { name: "Presets" }).click();
+    };
+    const trigger = page.getByRole("button", { name: "New terminal", exact: true });
+    const menu = page.getByRole("dialog", { name: "New terminal" });
+    await page.getByRole("button", { name: "Focus terminal", exact: true }).click();
+    await openSplit();
+    await page
+      .getByRole("button", { name: "New local terminal: Command Prompt", exact: true })
+      .click();
+    await expect.poll(() => persisted.terminalGroups?.length).toBe(1);
+
+    await page.getByRole("button", { name: "Exit terminal focus", exact: true }).click();
+    await openPresetSettings();
+    await page.getByRole("textbox", { name: "New preset" }).fill("Morning");
+    await page.getByRole("button", { name: "Save open tabs" }).click();
+    await expect.poll(() => savedPresets.map(({ name }) => name)).toEqual(["Morning"]);
+    expect(savedPresets[0].state.workspaces).toHaveLength(2);
+    await page.getByRole("button", { name: "Close Settings" }).click();
+
+    await trigger.click();
+    await menu.getByRole("button", { name: "Presets: Morning" }).click();
+    await expect.poll(() => persisted.workspaces.length).toBe(4);
+    await expect
+      .poll(() => persisted.terminalGroups?.map(({ name }) => name))
+      .toEqual(["Group 1", "Group 2"]);
+    await expect
+      .element(page.getByRole("button", { name: "Exit terminal focus", exact: true }))
+      .toBeVisible();
+    expect(
+      native.invoke.mock.calls.filter(([command]) => command === "close_session"),
+    ).toHaveLength(0);
+
+    await page.getByRole("button", { name: "Exit terminal focus", exact: true }).click();
+    await openPresetSettings();
+    await page.getByRole("button", { name: "Update Morning to the open tabs" }).click();
+    await page.getByRole("button", { name: "Update preset" }).click();
+    await expect.poll(() => savedPresets[0].state.workspaces.length).toBe(4);
+    await page.getByRole("button", { name: "Delete Morning" }).click();
+    await page.getByRole("button", { name: "Delete preset" }).click();
+    await expect.poll(() => savedPresets).toEqual([]);
+    expect(persisted.workspaces).toHaveLength(4);
   });
 
   it("reorders a focus-mode group tab by dragging and saves the block order", async () => {

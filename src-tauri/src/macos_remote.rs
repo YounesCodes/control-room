@@ -148,8 +148,8 @@ pub(crate) fn restore(
     Some(catalog(&ids, capabilities))
 }
 
-pub(crate) fn shell_command(id: &str, history: bool) -> Result<String, String> {
-    let shell = match id {
+pub(crate) fn shell_command(id: &str, history: bool, color_prompt: bool) -> Result<String, String> {
+    let start = match id {
         "macos:zsh" => "/bin/zsh -l",
         "macos:bash" if history => "/bin/bash -i",
         "macos:bash" => "/bin/bash --login -i",
@@ -163,8 +163,17 @@ pub(crate) fn shell_command(id: &str, history: bool) -> Result<String, String> {
     } else {
         ""
     };
+    let colors = if color_prompt {
+        format!(
+            "export CLICOLOR=1\ncontrol_room_shell={}\n{}",
+            id.trim_start_matches("macos:"),
+            crate::shell_colors::prepare()
+        )
+    } else {
+        String::new()
+    };
     Ok(command(&format!(
-        "printf '\\033]633;ControlRoom;connected\\007'; export TERM=xterm-256color; {integration}exec {shell}"
+        "printf '\\033]633;ControlRoom;connected\\007'; export TERM=xterm-256color\n{colors}{integration}exec {start}"
     )))
 }
 pub(crate) fn metrics(
@@ -748,6 +757,15 @@ case "$pid" in ''|*[!0-9]*) ;; *) predicate="($predicate) OR processIdentifier =
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn mac_shells_turn_on_colored_listings_only_with_a_colored_prompt() {
+        for color_prompt in [false, true] {
+            let command = shell_command("macos:zsh", false, color_prompt).unwrap();
+            assert_eq!(command.contains("CLICOLOR=1"), color_prompt);
+            assert_eq!(command.contains("ZDOTDIR"), color_prompt);
+        }
+    }
 
     #[test]
     fn a_saved_mac_shell_list_round_trips_in_canonical_order() {

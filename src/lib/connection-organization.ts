@@ -12,25 +12,31 @@ function connectionSort(left: SavedConnection, right: SavedConnection): number {
   return left.displayName.localeCompare(right.displayName, undefined, { sensitivity: "base" });
 }
 
-export function connectionMatchesFilter(
-  connection: SavedConnection,
-  groupName: string | null,
+export function searchConnections(
+  connections: SavedConnection[],
+  groups: ConnectionGroup[],
   query: string,
-): boolean {
-  const normalized = query.trim().toLocaleLowerCase();
-  if (!normalized) return true;
-  return [
-    connection.displayName,
-    connectionTarget(connection),
-    groupName ?? "Ungrouped",
-    ...connection.tags.map((tag) => tag.name),
-  ].some((value) => value.toLocaleLowerCase().includes(normalized));
+): SavedConnection[] {
+  const text = query.trim().toLocaleLowerCase();
+  const matches = (value: string) => value.toLocaleLowerCase().includes(text);
+  const groupNames = new Map(groups.map((group) => [group.id, group.name]));
+  const matching = connections
+    .filter((connection) =>
+      [
+        connection.displayName,
+        connectionTarget(connection),
+        groupNames.get(connection.groupId ?? "") ?? "",
+        ...connection.tags.map((tag) => tag.name),
+      ].some(matches),
+    )
+    .sort(connectionSort);
+  const named = matching.filter((connection) => matches(connection.displayName));
+  return [...named, ...matching.filter((connection) => !named.includes(connection))];
 }
 
 export function organizeConnections(
   connections: SavedConnection[],
   groups: ConnectionGroup[],
-  query: string,
   ungroupedCollapsed: boolean,
 ): ConnectionSection[] {
   const orderedGroups = [...groups].sort(
@@ -44,18 +50,11 @@ export function organizeConnections(
     name: group.name,
     collapsed: group.collapsed,
     connections: connections
-      .filter(
-        (connection) =>
-          connection.groupId === group.id && connectionMatchesFilter(connection, group.name, query),
-      )
+      .filter((connection) => connection.groupId === group.id)
       .sort(connectionSort),
   }));
   const ungroupedConnections = connections
-    .filter(
-      (connection) =>
-        (!connection.groupId || !knownGroups.has(connection.groupId)) &&
-        connectionMatchesFilter(connection, null, query),
-    )
+    .filter((connection) => !connection.groupId || !knownGroups.has(connection.groupId))
     .sort(connectionSort);
   if (ungroupedConnections.length) {
     sections.push({

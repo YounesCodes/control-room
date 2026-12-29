@@ -294,6 +294,19 @@ export type HeaderMetrics = {
   uptimeSeconds: number | null;
 };
 
+export type TerminalColorPreset = {
+  id: string;
+  name: string;
+  terminalForeground: string;
+  terminalRed: string;
+  terminalGreen: string;
+  terminalYellow: string;
+  terminalBlue: string;
+  terminalMagenta: string;
+  terminalCyan: string;
+  terminalColorPrompt: boolean;
+};
+
 export type AppSettings = {
   automaticTerminalTitles: boolean;
   restoreTerminalsOnStartup: boolean;
@@ -310,6 +323,9 @@ export type AppSettings = {
   terminalBlue: string;
   terminalMagenta: string;
   terminalCyan: string;
+  terminalColorPrompt: boolean;
+  terminalColorPresets: Array<TerminalColorPreset>;
+  terminalColorAssignments: { [key in string]: string };
   defaultLogTail: number;
   globalHistoryEnabled: boolean;
   globalSudoEnabled: boolean;
@@ -457,6 +473,12 @@ export type PersistedTerminalGroup = {
   id: string;
   name: string;
   layout: PersistedTerminalLayout;
+};
+
+export type WorkspacePreset = {
+  id: string;
+  name: string;
+  state: PersistedWorkspaceState;
 };
 
 export type PersistedTerminalLayout = { "kind": "leaf", workspaceId: string, } | { "kind": "split", direction: "vertical" | "horizontal", ratio?: number, first: PersistedTerminalLayout, second: PersistedTerminalLayout, };

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -25,8 +25,16 @@ vi.mock("../lib/api", () => ({
 vi.mock("@tauri-apps/api/core", () => ({ Channel: class {} }));
 
 import { SettingsPane } from "./SettingsPane";
-import type { AppSettings, AppUpdateInfo, EnvironmentInfo, LocalShellProfile } from "../types";
+import type {
+  AppSettings,
+  AppUpdateInfo,
+  EnvironmentInfo,
+  LocalShellProfile,
+  PersistedWorkspaceState,
+  WorkspacePreset,
+} from "../types";
 import type { AppUpdateState } from "../lib/app-update";
+import type { TerminalColorHost } from "../components/TerminalColorSettings";
 
 const settings: AppSettings = {
   automaticTerminalTitles: true,
@@ -44,6 +52,9 @@ const settings: AppSettings = {
   terminalBlue: "#55aef2",
   terminalMagenta: "#c793ff",
   terminalCyan: "#65d4d1",
+  terminalColorPrompt: false,
+  terminalColorPresets: [],
+  terminalColorAssignments: {},
   defaultLogTail: 200,
   globalHistoryEnabled: true,
   globalSudoEnabled: false,
@@ -89,12 +100,30 @@ const updateInfo: AppUpdateInfo = {
   publishedAt: null,
 };
 
+function openTabs(...labels: string[]): PersistedWorkspaceState {
+  return {
+    workspaces: labels.map((label) => ({
+      id: label,
+      label,
+      connectionId: null,
+      localShellId: "bash",
+      view: "terminal",
+      historyPaused: false,
+    })),
+    activeWorkspaceId: labels[0] ?? null,
+    terminalGroups: [],
+    terminalLayout: null,
+    panelSizes: {},
+  };
+}
+
 function renderPane(overrides: Partial<Parameters<typeof SettingsPane>[0]> = {}) {
   const props = {
     settings,
     defaults: settings,
     logTailOptions: [50, 100, 200, 500, 1000],
     localShells: [] as LocalShellProfile[],
+    hosts: [] as TerminalColorHost[],
     environment,
     appVersion: "0.6.1",
     onCheckForUpdates: vi.fn(async () => ({ outcome: "current" }) as const),
@@ -111,8 +140,7 @@ function renderPane(overrides: Partial<Parameters<typeof SettingsPane>[0]> = {})
       onTagUpdated: vi.fn(),
       onTagDeleted: vi.fn(),
     },
-    panelsResized: false,
-    onResetPanelSizes: vi.fn(),
+    presets: { presets: [], openTabs: openTabs("one", "two"), onSave: vi.fn(async () => {}) },
     onClose: vi.fn(() => true),
     onDirtyChange: vi.fn(),
     ...overrides,
@@ -392,15 +420,55 @@ describe("Settings actions", () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
-  it("resets panel sizes only when a panel was resized", () => {
-    const props = renderPane();
-    fireEvent.click(screen.getByRole("button", { name: "General & Monitoring" }));
-    const reset = () =>
-      screen.getByRole("button", { name: "Reset panel sizes" }) as HTMLButtonElement;
-    expect(reset().disabled).toBe(true);
-    props.rerender(<SettingsPane {...props} panelsResized />);
-    fireEvent.click(reset());
-    expect(props.onResetPanelSizes).toHaveBeenCalledTimes(1);
+  it("saves, renames, updates and deletes presets", async () => {
+    const user = userEvent.setup();
+    const saved = { id: "deploy", name: "Deploy", state: openTabs("old") };
+    const onSave = vi.fn<(presets: WorkspacePreset[]) => Promise<void>>(async () => {});
+    const presets = { presets: [saved], openTabs: openTabs("one", "two"), onSave };
+    renderPane({ presets });
+    await user.click(screen.getByRole("tab", { name: "Presets" }));
+    expect(screen.getByRole("tabpanel", { name: "Presets" })).toBeTruthy();
+
+    await user.type(screen.getByRole("textbox", { name: "New preset" }), " Morning {Enter}");
+    expect(onSave.mock.lastCall![0]).toEqual([
+      saved,
+      { id: expect.any(String), name: "Morning", state: presets.openTabs },
+    ]);
+
+    await user.click(screen.getByRole("button", { name: "Rename Deploy" }));
+    const name = screen.getByRole("textbox", { name: "Rename Deploy" });
+    await user.clear(name);
+    await user.type(name, "Release{Enter}");
+    expect(onSave.mock.lastCall![0]).toEqual([{ ...saved, name: "Release" }]);
+
+    await user.click(screen.getByRole("button", { name: "Update Deploy to the open tabs" }));
+    await user.click(screen.getByRole("button", { name: "Update preset" }));
+    expect(onSave.mock.lastCall![0]).toEqual([{ ...saved, state: presets.openTabs }]);
+
+    await user.click(screen.getByRole("button", { name: "Delete Deploy" }));
+    onSave.mockRejectedValueOnce(new Error("The database is locked"));
+    await user.click(screen.getByRole("button", { name: "Delete preset" }));
+    expect(screen.getByRole("alert").textContent).toBe("The database is locked");
+    await user.click(screen.getByRole("button", { name: "Delete preset" }));
+    expect(onSave.mock.lastCall![0]).toEqual([]);
+  });
+
+  it("does not save a preset without open tabs or before presets load", () => {
+    const onSave = vi.fn(async () => {});
+    const saveButton = () =>
+      screen.getByRole("button", { name: "Save open tabs" }) as HTMLButtonElement;
+    for (const presets of [
+      { presets: [], openTabs: openTabs(), onSave },
+      { presets: null, openTabs: openTabs("one"), onSave },
+    ]) {
+      renderPane({ presets });
+      fireEvent.click(screen.getByRole("tab", { name: "Presets" }));
+      fireEvent.change(screen.getByRole("textbox", { name: "New preset" }), {
+        target: { value: "Morning" },
+      });
+      expect(saveButton().disabled).toBe(true);
+      cleanup();
+    }
   });
 
   it("shows groups and tags with connections and finds them by search", () => {
@@ -510,7 +578,7 @@ describe("Settings actions", () => {
       expect(screen.getByLabelText(label)).toBeTruthy();
     }
     const prompt = screen.getByText("user@host:~$") as HTMLElement;
-    expect(prompt.style.color).toBe("rgb(82, 207, 145)");
+    expect(prompt.style.color).toBe("");
     expect((prompt.closest(".ansi-preview") as HTMLElement).style.color).toBe("rgb(242, 242, 238)");
     expect(screen.getByText("sample")).toBeTruthy();
     expect(screen.queryByText("agent@ubuntu")).toBeNull();
@@ -554,6 +622,78 @@ describe("Settings actions", () => {
 
     expect(picker.value).toBe(settings.terminalBlue);
     expect(screen.queryByText(/ANSI 4.*Choose a brighter color/)).toBeNull();
+  });
+
+  it("creates a color preset for the chosen terminals and leaves the default colors alone", async () => {
+    const user = userEvent.setup();
+    renderPane({
+      localShells: [
+        { id: "zsh", label: "Zsh", kind: "zsh", elevated: false },
+        { id: "bash", label: "Bash", kind: "bash", elevated: false },
+      ],
+      hosts: [{ id: "host-a", name: "Web server", icon: null }],
+    });
+    await user.click(screen.getByRole("button", { name: "New preset" }));
+    const name = screen.getByLabelText("Preset name") as HTMLInputElement;
+    expect(document.activeElement).toBe(name);
+    await user.clear(name);
+    await user.type(name, "Work{Enter}");
+    expect(screen.queryByLabelText("Preset name")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Rename Work" }));
+    await user.type(screen.getByLabelText("Preset name"), "x{Escape}");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Work" }));
+    fireEvent.change(screen.getByLabelText("ANSI 2"), { target: { value: "#ff8800" } });
+    await user.click(screen.getByRole("checkbox", { name: /Color plain prompts/ }));
+    expect(screen.getByText("user@host:~$").style.color).toBe("rgb(255, 136, 0)");
+    const targets = within(screen.getByRole("group", { name: "Use in" }));
+    expect(targets.getByText("Not used yet")).toBeTruthy();
+    await user.click(targets.getByRole("button", { name: "Add terminals" }));
+    await user.click(targets.getByLabelText("Zsh"));
+    await user.click(targets.getByLabelText("Web server"));
+
+    expect((targets.getByLabelText("Bash") as HTMLInputElement).checked).toBe(false);
+    await waitFor(() => {
+      const saved = vi.mocked(api.saveSettings).mock.lastCall![0];
+      expect(saved.terminalGreen).toBe(settings.terminalGreen);
+      const [preset] = saved.terminalColorPresets;
+      expect(saved.terminalColorPrompt).toBe(false);
+      expect(preset).toMatchObject({
+        name: "Work",
+        terminalGreen: "#ff8800",
+        terminalColorPrompt: true,
+      });
+      expect(saved.terminalColorAssignments).toEqual({
+        zsh: preset.id,
+        "host-a": preset.id,
+      });
+    });
+
+    await user.click(targets.getByLabelText("All terminals"));
+    expect((targets.getByLabelText("Bash") as HTMLInputElement).checked).toBe(true);
+    await user.click(targets.getByLabelText("Bash"));
+    await user.keyboard("{Escape}");
+    expect(targets.queryByLabelText("Search terminals")).toBeNull();
+    expect(targets.getAllByRole("listitem").map((chip) => chip.textContent)).toEqual([
+      "All terminals",
+    ]);
+    expect(targets.getByText("Except Bash")).toBeTruthy();
+    await user.click(targets.getByRole("button", { name: "Remove All terminals" }));
+    expect(targets.getByText("Not used yet")).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: "Delete Work" }));
+    expect(screen.getByText("No terminals use this preset.")).toBeTruthy();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "Delete Work?" })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Delete Work" }));
+    await user.keyboard("{Enter}");
+    const confirmation = within(screen.getByRole("dialog", { name: "Delete Work?" }));
+    await user.click(confirmation.getByRole("button", { name: "Delete" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Default" }));
+    expect(screen.queryByRole("group", { name: "Use in" })).toBeNull();
+    const presets = within(screen.getByRole("group", { name: "Color presets" }));
+    expect(presets.getAllByRole("button")).toEqual([
+      presets.getByRole("button", { name: "Default" }),
+    ]);
   });
 
   it("checks manually even with automatic checks turned off", async () => {

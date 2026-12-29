@@ -92,6 +92,9 @@ const settings: AppSettings = {
   terminalBlue: "#55aef2",
   terminalMagenta: "#c793ff",
   terminalCyan: "#65d4d1",
+  terminalColorPrompt: false,
+  terminalColorPresets: [],
+  terminalColorAssignments: {},
   defaultLogTail: 200,
   globalHistoryEnabled: true,
   globalSudoEnabled: false,
@@ -129,6 +132,7 @@ function SettingsFixture() {
           },
           { id: "admin", label: "PowerShell 7", kind: "powershell-7", elevated: true },
         ]}
+        hosts={[]}
         environment={environment}
         appVersion="0.8.2"
         onCheckForUpdates={async () => ({ outcome: "current" })}
@@ -145,8 +149,17 @@ function SettingsFixture() {
           onTagUpdated: () => undefined,
           onTagDeleted: () => undefined,
         }}
-        panelsResized={false}
-        onResetPanelSizes={() => undefined}
+        presets={{
+          presets: [],
+          openTabs: {
+            workspaces: [],
+            activeWorkspaceId: null,
+            terminalGroups: [],
+            terminalLayout: null,
+            panelSizes: {},
+          },
+          onSave: async () => undefined,
+        }}
         onClose={() => true}
         onDirtyChange={() => undefined}
       />
@@ -927,11 +940,11 @@ describe("critical UI in Chromium", () => {
       .element(tabs.getByRole("tab", { name: "Local shells", exact: true }))
       .toHaveFocus();
     await userEvent.keyboard("{ArrowRight}");
+    await expect.element(tabs.getByRole("tab", { name: "Presets", exact: true })).toHaveFocus();
+    await userEvent.keyboard("{ArrowRight}");
     await expect.element(appearance).toHaveFocus();
     await userEvent.keyboard("{ArrowLeft}");
-    await expect
-      .element(tabs.getByRole("tab", { name: "Local shells", exact: true }))
-      .toHaveFocus();
+    await expect.element(tabs.getByRole("tab", { name: "Presets", exact: true })).toHaveFocus();
     await userEvent.keyboard("{ArrowRight}");
     await expect.element(appearance).toHaveFocus();
     await page.getByRole("searchbox", { name: "Search settings" }).fill("terminal");
@@ -1143,7 +1156,7 @@ describe("critical UI in Chromium", () => {
     await page.getByRole("combobox", { name: "Settings category" }).selectOptions("terminal");
     await expect.element(page.getByRole("group", { name: "Terminal appearance" })).toBeVisible();
     const appearance = page.getByRole("group", { name: "Terminal appearance" }).element();
-    const preview = appearance.querySelector<HTMLElement>(".terminal-appearance-preview")!;
+    const preview = appearance.querySelector<HTMLElement>(".ansi-preview")!;
     const font = page.getByRole("combobox", { name: "Font family" }).element();
     const size = page.getByRole("spinbutton", { name: "Font size" });
     const colorInput = appearance.querySelector<HTMLInputElement>(
@@ -1155,16 +1168,10 @@ describe("critical UI in Chromium", () => {
       font.getBoundingClientRect().top,
     );
     await size.fill("20");
-    await vi.waitFor(() =>
-      expect(preview.querySelector<HTMLElement>(".ansi-preview")!.style.fontSize).toBe("20px"),
-    );
+    await vi.waitFor(() => expect(preview.style.fontSize).toBe("20px"));
     colorInput.value = "#00ff00";
     colorInput.dispatchEvent(new Event("change", { bubbles: true }));
-    await vi.waitFor(() =>
-      expect(preview.querySelector<HTMLElement>(".ansi-preview")!.style.color).toBe(
-        "rgb(0, 255, 0)",
-      ),
-    );
+    await vi.waitFor(() => expect(preview.style.color).toBe("rgb(0, 255, 0)"));
     const body = container!.querySelector<HTMLElement>(".settings-body")!;
     body.scrollTop = 0;
     await vi.waitFor(() =>

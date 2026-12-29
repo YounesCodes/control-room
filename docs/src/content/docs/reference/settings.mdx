@@ -24,11 +24,13 @@ Turns on [host metrics](/control-room/tools/metrics/) in the title bar, and sets
 
 **Launch Control Room when you sign in** opens the app each time you sign in to your computer. It's off by default. On Windows, you can also turn it off under **Startup apps** in Task Manager. On Linux, it adds `~/.config/autostart/control-room.desktop`. It isn't available on macOS yet.
 
-**Reset panel sizes** puts every panel you resized back to its default size.
-
 ## Terminal
 
 On Windows, **Font family** can search free monospace fonts and install one for your account, without administrator access. On Linux, type the name of a font you already installed.
+
+**Terminal colors** can differ per terminal. Select **New preset**, pick its colors, then select **Add** to choose the local shells and hosts that use it, or **All terminals**. Every other terminal keeps the **Default** colors. A container terminal uses its host's colors. Changes show in open terminals right away.
+
+Shells keep their own prompt. If a prompt has no color, as in PowerShell, turn on **Color plain prompts** and open a new terminal. Many SSH hosts already color their prompt, and that color stays whether this is on or off.
 
 **Scrollback lines** sets how much output each terminal keeps, and so how far back [Find](/control-room/terminal/#find-text) can search.
 
@@ -37,6 +39,10 @@ On Windows, **Font family** can search free monospace fonts and install one for 
 ## Local terminals
 
 **Local shells** sets which shells the **New terminal** menu offers. **Local Terminal Mode** opens your default one in focus mode every time Control Room starts.
+
+## Presets
+
+**Terminal > Presets** saves your open tabs and split groups so you can [open them again](/control-room/terminal/#presets) from the **New terminal** menu. Update, rename, or delete saved presets there too.
 
 ## Logs & History
 

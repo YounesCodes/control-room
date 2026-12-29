@@ -576,6 +576,7 @@ const replies: Record<string, (args: Record<string, any>) => unknown> = {
     logTailOptions: [50, 100, 200, 500, 1000],
   }),
   save_settings: ({ settings: next }) => next,
+  get_workspace_presets: () => [],
   get_workspace_state: () => ({
     panelSizes: {},
     workspaces: [],

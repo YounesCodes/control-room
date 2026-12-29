@@ -11,6 +11,7 @@ describe("buildTerminalTheme", () => {
       terminalBlue: "#3366cc",
       terminalMagenta: "#c793ff",
       terminalCyan: "#65d4d1",
+      terminalColorPrompt: false,
     });
 
     expect(theme.foreground).toBe("#eeeeee");
