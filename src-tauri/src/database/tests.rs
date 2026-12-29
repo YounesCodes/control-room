@@ -2676,7 +2676,7 @@ fn an_unusable_color_preset_does_not_reset_the_other_settings() {
 
     let settings = database.get_settings().unwrap();
     assert_eq!(settings.terminal_font_size, 20);
-    assert_eq!(settings.terminal_color_presets, [good.clone()]);
+    assert_eq!(settings.terminal_color_presets, std::slice::from_ref(&good));
     assert_eq!(
         settings.terminal_color_assignments,
         [("zsh".to_string(), good.id)].into()
