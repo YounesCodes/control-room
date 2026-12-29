@@ -230,13 +230,9 @@
 .settings-subnavigation {
   display: flex;
   flex: none;
-  align-self: flex-start;
-  gap: 2px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--surface-card);
-  margin: 18px var(--settings-gutter) 0;
-  padding: 3px;
+  gap: 4px;
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 10px var(--settings-gutter);
 }
 
 .settings-subnavigation button {

@@ -228,8 +228,10 @@ export function TerminalColorSettings({
           }}
         />
         <span>
-          Color the prompt
-          <small id="terminal-color-prompt-note">Uses ANSI 2 in newly opened terminals.</small>
+          Color plain prompts
+          <small id="terminal-color-prompt-note">
+            Adds ANSI 2 to uncolored prompts in new terminals. Many SSH hosts color their own.
+          </small>
         </span>
       </label>
       <div className="terminal-color-grid">

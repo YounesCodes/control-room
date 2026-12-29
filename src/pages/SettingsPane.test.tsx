@@ -643,7 +643,7 @@ describe("Settings actions", () => {
     await user.type(screen.getByLabelText("Preset name"), "x{Escape}");
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Work" }));
     fireEvent.change(screen.getByLabelText("ANSI 2"), { target: { value: "#ff8800" } });
-    await user.click(screen.getByRole("checkbox", { name: /Color the prompt/ }));
+    await user.click(screen.getByRole("checkbox", { name: /Color plain prompts/ }));
     expect(screen.getByText("user@host:~$").style.color).toBe("rgb(255, 136, 0)");
     const targets = within(screen.getByRole("group", { name: "Use in" }));
     expect(targets.getByText("Not used yet")).toBeTruthy();
