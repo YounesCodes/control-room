@@ -259,7 +259,7 @@ This fixture proves behavior against this one Ubuntu VM at the time it runs. It 
 Before tagging a release `vX.Y.Z`:
 
 1. Set the matching version `X.Y.Z` in `package.json`, `src-tauri/Cargo.toml`, and `src-tauri/tauri.conf.json` (`npm run check:version` checks all three against each other and, on tags, against `vX.Y.Z`), and wait for `main` CI to finish green on the commit you plan to tag.
-2. Create a GitHub draft release for tag `vX.Y.Z` and write the user-facing release notes in its body. Keep it as a draft; release notes do not need a file in the repository.
+2. Create a GitHub draft release for tag `vX.Y.Z` and write the user-facing release notes in its body. Keep it as a draft; release notes do not need a file in the repository. Write them like app store notes under `## What's new`: the main features in one short line each, and one line for bug fixes. The app and the docs changelog show this text. The release stops if the notes list pull requests or dependency updates, have more than 8 bullets, or have a bullet over 140 characters.
 3. Optional: run the manual `Verify updater signing` workflow (`.github/workflows/verify-signing.yml`) to confirm that `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` decrypt and match `plugins.updater.pubkey` in `src-tauri/tauri.conf.json` without running a full release build. That workflow also runs on pushes that change the signing workflow, `scripts/verify-updater-signature.mjs`, or `src-tauri/tauri.conf.json`.
 
 Pushing a `v*` tag starts `.github/workflows/release.yml`, which runs four jobs in sequence:

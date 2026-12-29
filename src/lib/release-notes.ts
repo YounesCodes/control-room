@@ -34,19 +34,20 @@ function compactGitHubUrls(line: string): string {
   });
 }
 
-function compactGeneratedContribution(line: string): string {
-  const contribution = /\s+by\s+@\S+\s+in\s+(#\d+)\s*$/i.exec(line);
-  if (!contribution) return line;
-  const title = line
-    .slice(0, contribution.index)
-    .replace(/^(?:feat|fix|docs|refactor|perf|test|build|ci|chore)(?:\([^)]+\))?!?:\s*/i, "")
-    .trim();
-  if (!title) return contribution[1];
-  return `${title[0]?.toUpperCase() ?? ""}${title.slice(1)} (${contribution[1]})`;
+const PULL_REQUEST_LINE =
+  /\bin\s+(?:#\d+|https:\/\/github\.com\/\S+\/pull\/\d+)\s*$|\(#\d+\)\s*$|^\s*[-*+•]?\s*(?:chore|build|ci)(?:\([^)]+\))?!?:\s|\bbumps?\s+\S.*\s+from\s+\S+\s+to\s+\S+/i;
+const GENERATED_HEADING = /^#{1,6}\s+(?:what['’]s changed|new contributors)\s*$/i;
+const FULL_CHANGELOG = /^\W*full changelog\W/i;
+
+function withoutPullRequests(lines: string[]): string[] {
+  return lines.filter(
+    (line) =>
+      !PULL_REQUEST_LINE.test(line) && !GENERATED_HEADING.test(line) && !FULL_CHANGELOG.test(line),
+  );
 }
 
 function clean(line: string): string {
-  return compactGeneratedContribution(compactGitHubUrls(stripInlineMarkers(flattenLinks(line))))
+  return compactGitHubUrls(stripInlineMarkers(flattenLinks(line)))
     .slice(0, MAX_LINE_LENGTH)
     .trimEnd();
 }
@@ -56,7 +57,9 @@ const HEADING = /^\s{0,3}(#{1,6})\s+(.*)$/;
 
 export function parseReleaseNotes(notes: string | null | undefined): ReleaseNoteBlock[] {
   if (!notes) return [];
-  const lines = notes.replace(/\r\n?/g, "\n").split("\n").slice(0, MAX_LINES);
+  const written = notes.replace(/\r\n?/g, "\n").split("\n");
+  const kept = withoutPullRequests(written);
+  const lines = kept.slice(0, MAX_LINES);
 
   const blocks: ReleaseNoteBlock[] = [];
   let bullets: string[] = [];
@@ -114,7 +117,10 @@ export function parseReleaseNotes(notes: string | null | undefined): ReleaseNote
   }
 
   flush();
-  return withoutInstallerSections(blocks);
+  const shown = withoutInstallerSections(blocks);
+  return !shown.length && kept.length < written.length
+    ? [{ kind: "paragraph", text: "Bug fixes and improvements." }]
+    : shown;
 }
 
 const DOWNLOAD_HEADING = /^downloads?$/i;
