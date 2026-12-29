@@ -22,7 +22,7 @@ pub(crate) fn prepare() -> String {
 }
 
 /// Replaces `/bin/sh -c` with the program and arguments that follow it.
-#[cfg(any(unix, test))]
+#[cfg(unix)]
 pub(crate) fn launch_script() -> String {
     format!("control_room_shell=$0\n{}exec \"$0\" \"$@\"", prepare())
 }
