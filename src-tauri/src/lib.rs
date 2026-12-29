@@ -20,6 +20,7 @@ mod models;
 mod platform;
 mod remote;
 mod session;
+mod shell_colors;
 mod ssh;
 mod ssh_config;
 mod ssh_mux;

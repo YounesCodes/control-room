@@ -162,7 +162,9 @@
         "startup-failed",
         "tabs-and-naming",
         "linux-package",
-        "linux-font"
+        "linux-font",
+        "terminal-colors",
+        "color-preset"
       ],
       "ready": ".app-shell",
       "prepare": {
@@ -319,6 +321,42 @@
             "name": "Search settings",
             "fill": "Font family"
           }
+        ],
+        "terminal-colors": [
+          {
+            "role": "button",
+            "name": "Open Settings"
+          },
+          {
+            "selector": ".settings-navigation button:has-text('Terminal')",
+            "optional": true
+          },
+          {
+            "role": "combobox",
+            "name": "Settings category",
+            "option": "terminal",
+            "optional": true
+          }
+        ],
+        "color-preset": [
+          {
+            "role": "button",
+            "name": "Open Settings"
+          },
+          {
+            "selector": ".settings-navigation button:has-text('Terminal')",
+            "optional": true
+          },
+          {
+            "role": "combobox",
+            "name": "Settings category",
+            "option": "terminal",
+            "optional": true
+          },
+          {
+            "role": "button",
+            "name": "Production"
+          }
         ]
       },
       "settled": {
@@ -331,7 +369,9 @@
         "save-failed": ".settings-status.failed",
         "startup-failed": "#settings-startup .inline-error",
         "linux-package": ".settings-page button:has-text('Open releases')",
-        "linux-font": ".settings-page .terminal-appearance-controls input[type='number']"
+        "linux-font": ".settings-page .terminal-appearance-controls input[type='number']",
+        "terminal-colors": ".terminal-color-presets button:has-text('Production')",
+        "color-preset": ".terminal-color-targets .terminal-color-target-list"
       },
       "motion": {
         "description": "Settings category reveal, General to Terminal",

@@ -110,7 +110,7 @@ pub fn powershell_command(script: &str) -> String {
     )
 }
 
-const POWERSHELL_COLOR_PROMPT: &str = include_str!("powershell_color_prompt.ps1");
+const POWERSHELL_COLOR_PROMPT: &str = include_str!("shell_colors/prompt.ps1");
 
 /// Arguments that keep PowerShell open after its profile has run and color the
 /// prompt only when it is still the built-in one.

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -34,6 +34,7 @@ import type {
   WorkspacePreset,
 } from "../types";
 import type { AppUpdateState } from "../lib/app-update";
+import type { TerminalColorHost } from "../components/TerminalColorSettings";
 
 const settings: AppSettings = {
   automaticTerminalTitles: true,
@@ -51,6 +52,8 @@ const settings: AppSettings = {
   terminalBlue: "#55aef2",
   terminalMagenta: "#c793ff",
   terminalCyan: "#65d4d1",
+  terminalColorPresets: [],
+  terminalColorAssignments: {},
   defaultLogTail: 200,
   globalHistoryEnabled: true,
   globalSudoEnabled: false,
@@ -119,6 +122,7 @@ function renderPane(overrides: Partial<Parameters<typeof SettingsPane>[0]> = {})
     defaults: settings,
     logTailOptions: [50, 100, 200, 500, 1000],
     localShells: [] as LocalShellProfile[],
+    hosts: [] as TerminalColorHost[],
     environment,
     appVersion: "0.6.1",
     onCheckForUpdates: vi.fn(async () => ({ outcome: "current" }) as const),
@@ -617,6 +621,48 @@ describe("Settings actions", () => {
 
     expect(picker.value).toBe(settings.terminalBlue);
     expect(screen.queryByText(/ANSI 4.*Choose a brighter color/)).toBeNull();
+  });
+
+  it("creates a color preset for the chosen terminals and leaves the default colors alone", async () => {
+    const user = userEvent.setup();
+    renderPane({
+      localShells: [
+        { id: "zsh", label: "Zsh", kind: "zsh", elevated: false },
+        { id: "bash", label: "Bash", kind: "bash", elevated: false },
+      ],
+      hosts: [{ id: "host-a", name: "Web server", icon: null }],
+    });
+    await user.click(screen.getByRole("button", { name: "New preset" }));
+    const name = screen.getByLabelText("Preset name") as HTMLInputElement;
+    expect(document.activeElement).toBe(name);
+    await user.clear(name);
+    await user.type(name, "Work");
+    fireEvent.change(screen.getByLabelText("ANSI 2"), { target: { value: "#ff8800" } });
+    const targets = within(screen.getByRole("group", { name: "Use in" }));
+    await user.click(targets.getByLabelText("Zsh"));
+    await user.click(targets.getByLabelText("Web server"));
+
+    expect((targets.getByLabelText("Bash") as HTMLInputElement).checked).toBe(false);
+    await waitFor(() => {
+      const saved = vi.mocked(api.saveSettings).mock.lastCall![0];
+      expect(saved.terminalGreen).toBe(settings.terminalGreen);
+      const [preset] = saved.terminalColorPresets;
+      expect(preset).toMatchObject({ name: "Work", terminalGreen: "#ff8800" });
+      expect(saved.terminalColorAssignments).toEqual({
+        zsh: preset.id,
+        "host-a": preset.id,
+      });
+    });
+
+    await user.click(targets.getByLabelText("All terminals"));
+    expect((targets.getByLabelText("Bash") as HTMLInputElement).checked).toBe(true);
+
+    await user.click(screen.getByRole("button", { name: "Delete preset" }));
+    await user.click(screen.getByRole("button", { name: "Delete preset" }));
+    expect(screen.queryByLabelText("Preset name")).toBeNull();
+    expect(screen.queryByRole("group", { name: "Use in" })).toBeNull();
+    const presets = within(screen.getByRole("group", { name: "Color presets" }));
+    expect(presets.getAllByRole("button").map((button) => button.textContent)).toEqual(["Default"]);
   });
 
   it("checks manually even with automatic checks turned off", async () => {

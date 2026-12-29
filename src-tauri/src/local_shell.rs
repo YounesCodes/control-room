@@ -83,7 +83,16 @@ pub fn command_for(shell: &ResolvedLocalShell) -> CommandBuilder {
         command.arg(&shell.program);
         command
     } else {
-        CommandBuilder::new(&shell.program)
+        #[cfg(windows)]
+        let command = CommandBuilder::new(&shell.program);
+        #[cfg(not(windows))]
+        let command = {
+            let mut command = CommandBuilder::new("/bin/sh");
+            command.args(["-c", &crate::shell_colors::launch_script()]);
+            command.arg(&shell.program);
+            command
+        };
+        command
     };
     command.args(shell.arguments);
     if let Some(distribution) = &shell.wsl_distribution {

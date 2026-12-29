@@ -294,6 +294,18 @@ export type HeaderMetrics = {
   uptimeSeconds: number | null;
 };
 
+export type TerminalColorPreset = {
+  id: string;
+  name: string;
+  terminalForeground: string;
+  terminalRed: string;
+  terminalGreen: string;
+  terminalYellow: string;
+  terminalBlue: string;
+  terminalMagenta: string;
+  terminalCyan: string;
+};
+
 export type AppSettings = {
   automaticTerminalTitles: boolean;
   restoreTerminalsOnStartup: boolean;
@@ -310,6 +322,8 @@ export type AppSettings = {
   terminalBlue: string;
   terminalMagenta: string;
   terminalCyan: string;
+  terminalColorPresets: Array<TerminalColorPreset>;
+  terminalColorAssignments: { [key in string]: string };
   defaultLogTail: number;
   globalHistoryEnabled: boolean;
   globalSudoEnabled: boolean;

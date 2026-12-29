@@ -113,7 +113,9 @@ pub fn resolve_installed(id: &str) -> Result<ResolvedLocalShell, String> {
 }
 
 pub fn command_for(shell: &ResolvedLocalShell) -> CommandBuilder {
-    let mut command = CommandBuilder::new(&shell.program);
+    let mut command = CommandBuilder::new("/bin/sh");
+    command.args(["-c", &crate::shell_colors::launch_script()]);
+    command.arg(&shell.program);
     crate::appimage::configure_pty(&mut command);
     if shell.kind != LocalShellKind::LoginShell {
         command.arg("-l");
@@ -157,7 +159,7 @@ mod tests {
             ["zsh", "bash"]
         );
         let command = command_for(&shells[0]);
-        assert_eq!(command.get_argv()[1..], ["-l", "-i"]);
+        assert_eq!(command.get_argv()[4..], ["-l", "-i"]);
         assert_eq!(command.get_env("TERM").unwrap(), "xterm-256color");
         assert_eq!(command.get_cwd().unwrap(), home.as_os_str());
     }
@@ -168,7 +170,7 @@ mod tests {
         let path = file(directory.path(), "custom shell", 0o755);
         let shells = discover(Some(path.clone()), &[], None);
         assert_eq!(shells[0].id(), "login-shell");
-        assert_eq!(command_for(&shells[0]).get_argv()[0], path.as_os_str());
+        assert_eq!(command_for(&shells[0]).get_argv()[3], path.as_os_str());
         assert!(discover(Some(PathBuf::from("custom shell")), &[], None).is_empty());
         assert!(resolve_installed("/bin/sh -c command").is_err());
         assert!(resolve_installed("powershell-7-administrator").is_err());

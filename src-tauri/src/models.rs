@@ -356,6 +356,22 @@ fn default_shell() -> String {
     "bash".into()
 }
 
+/// A named set of terminal colors.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct TerminalColorPreset {
+    pub id: String,
+    pub name: String,
+    pub terminal_foreground: String,
+    pub terminal_red: String,
+    pub terminal_green: String,
+    pub terminal_yellow: String,
+    pub terminal_blue: String,
+    pub terminal_magenta: String,
+    pub terminal_cyan: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(default, rename_all = "camelCase")]
@@ -375,6 +391,10 @@ pub struct AppSettings {
     pub terminal_blue: String,
     pub terminal_magenta: String,
     pub terminal_cyan: String,
+    pub terminal_color_presets: Vec<TerminalColorPreset>,
+    /// Which colors a terminal uses: a local shell profile or saved connection
+    /// id, or `all`, mapped to a preset id or `default`.
+    pub terminal_color_assignments: std::collections::BTreeMap<String, String>,
     pub default_log_tail: u16,
     pub global_history_enabled: bool,
     /// Allows sudo for Structured Operations on every Saved Connection. While
@@ -470,6 +490,8 @@ impl Default for AppSettings {
             terminal_blue: "#5555ff".into(),
             terminal_magenta: "#ff55ff".into(),
             terminal_cyan: "#55ffff".into(),
+            terminal_color_presets: Vec::new(),
+            terminal_color_assignments: Default::default(),
             default_log_tail: 200,
             global_history_enabled: true,
             global_sudo_enabled: false,

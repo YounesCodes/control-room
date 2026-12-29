@@ -895,8 +895,16 @@
   }
 
   .terminal-appearance-preview {
-    position: static;
+    display: contents;
+  }
+
+  .terminal-appearance-preview > strong,
+  .terminal-appearance-preview > .ansi-preview {
     order: -1;
+  }
+
+  .terminal-appearance-preview > strong {
+    margin-bottom: -8px;
   }
 }
 
@@ -916,4 +924,117 @@
   .settings-overlay {
     padding: 52px 10px 10px;
   }
+}
+
+.settings-form .terminal-color-heading {
+  align-items: center;
+}
+
+.terminal-color-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.terminal-color-presets button {
+  display: flex;
+  max-width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  padding: 9px 11px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.terminal-color-presets button:hover {
+  border-color: var(--border-strong);
+}
+
+.terminal-color-presets button[aria-pressed="true"] {
+  border-color: var(--text-muted);
+  color: var(--text-strong);
+}
+
+.terminal-color-presets button > span:first-child {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.terminal-color-swatches {
+  display: flex;
+  gap: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--terminal-bg);
+  padding: 5px 6px;
+}
+
+.terminal-color-swatches i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.settings-form .terminal-color-targets {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 10px;
+  border: 0;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.settings-form .terminal-color-targets > legend {
+  margin-bottom: 10px;
+  padding: 0;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.terminal-color-target-list {
+  display: flex;
+  max-height: 278px;
+  flex-direction: column;
+  border-top: 1px solid var(--border-subtle);
+  padding: 6px 0;
+  overflow-y: auto;
+}
+
+.terminal-color-targets .checkbox-label > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.terminal-color-targets .checkbox-label > small {
+  flex: none;
+  margin-left: auto;
+  color: var(--text-faint);
+  font-size: 11px;
+}
+
+.terminal-color-note {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.terminal-color-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.terminal-color-actions > span {
+  color: var(--text);
+  font-size: 13px;
+  margin-right: auto;
 }

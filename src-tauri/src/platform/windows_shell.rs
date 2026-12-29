@@ -180,10 +180,29 @@ pub(super) fn configure_terminal_environment(command: &mut CommandBuilder, kind:
     {
         command.env("PROMPT", CMD_COLOR_PROMPT);
     }
+    if kind == LocalShellKind::Wsl {
+        color_wsl_bash(command);
+    }
     // OpenTUI's alternate-screen cleanup can close the ConPTY pipes when OpenCode exits.
     if kind == LocalShellKind::GitBash && command.get_env("OTUI_USE_ALTERNATE_SCREEN").is_none() {
         command.env("OTUI_USE_ALTERNATE_SCREEN", "0");
     }
+}
+
+// WSL passes a Windows variable into the distribution only when WSLENV names it.
+fn color_wsl_bash(command: &mut CommandBuilder) {
+    let mut shared = command
+        .get_env("WSLENV")
+        .map(|value| value.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    for (name, value) in crate::shell_colors::bash_environment() {
+        command.env(name, value);
+        if !shared.is_empty() {
+            shared.push(':');
+        }
+        shared.push_str(name);
+    }
+    command.env("WSLENV", shared);
 }
 
 fn candidate_programs(kind: LocalShellKind, environment: &ShellEnvironment) -> Vec<PathBuf> {
@@ -1084,6 +1103,32 @@ mod tests {
             command.env_clear();
             configure_terminal_environment(&mut command, kind);
             assert!(command.get_env("OTUI_USE_ALTERNATE_SCREEN").is_none());
+        }
+    }
+
+    #[test]
+    fn wsl_shares_the_bash_colors_and_keeps_an_existing_list() {
+        for (existing, expected) in [
+            (
+                None,
+                "CONTROL_ROOM_COLORS:CONTROL_ROOM_COLOR_HOOK:PROMPT_COMMAND",
+            ),
+            (
+                Some("GOPATH/p"),
+                "GOPATH/p:CONTROL_ROOM_COLORS:CONTROL_ROOM_COLOR_HOOK:PROMPT_COMMAND",
+            ),
+        ] {
+            let mut command = CommandBuilder::new("wsl.exe");
+            command.env_clear();
+            if let Some(existing) = existing {
+                command.env("WSLENV", existing);
+            }
+            configure_terminal_environment(&mut command, LocalShellKind::Wsl);
+            assert_eq!(
+                command.get_env("WSLENV"),
+                Some(std::ffi::OsStr::new(expected))
+            );
+            assert!(command.get_env("CONTROL_ROOM_COLORS").is_some());
         }
     }
 

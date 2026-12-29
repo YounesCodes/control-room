@@ -2580,3 +2580,105 @@ fn database_directory_and_files_are_owner_only_on_unix() {
         0o600
     );
 }
+
+fn color_preset(name: &str) -> TerminalColorPreset {
+    TerminalColorPreset {
+        id: Uuid::new_v4().to_string(),
+        name: name.into(),
+        terminal_foreground: "#ffffff".into(),
+        terminal_red: "#ff0000".into(),
+        terminal_green: "#00ff00".into(),
+        terminal_yellow: "#ffff00".into(),
+        terminal_blue: "#0000ff".into(),
+        terminal_magenta: "#ff00ff".into(),
+        terminal_cyan: "#00ffff".into(),
+    }
+}
+
+#[test]
+fn color_presets_round_trip_with_their_terminals_and_reject_bad_ones() {
+    let directory = tempfile::tempdir().unwrap();
+    let database = Database::open(&directory.path().join("control-room.db")).unwrap();
+    let (work, night) = (color_preset("Work"), color_preset("Night"));
+    let settings = AppSettings {
+        terminal_color_assignments: [
+            ("all".to_string(), work.id.clone()),
+            ("zsh".to_string(), night.id.clone()),
+            ("bash".to_string(), "default".to_string()),
+        ]
+        .into(),
+        terminal_color_presets: vec![work.clone(), night.clone()],
+        ..AppSettings::default()
+    };
+    database.save_settings(&settings).unwrap();
+    let saved = database.get_settings().unwrap();
+    assert_eq!(
+        saved.terminal_color_presets,
+        settings.terminal_color_presets
+    );
+    assert_eq!(
+        saved.terminal_color_assignments,
+        settings.terminal_color_assignments
+    );
+
+    for presets in [
+        vec![color_preset(" ")],
+        vec![color_preset("Work"), color_preset("work")],
+        vec![work.clone(), work.clone()],
+        vec![TerminalColorPreset {
+            terminal_red: "red".into(),
+            ..color_preset("Bad")
+        }],
+        (0..=50).map(|n| color_preset(&n.to_string())).collect(),
+    ] {
+        let rejected = AppSettings {
+            terminal_color_presets: presets,
+            ..AppSettings::default()
+        };
+        assert!(database.save_settings(&rejected).is_err());
+    }
+    let unknown = AppSettings {
+        terminal_color_assignments: [("zsh".to_string(), night.id)].into(),
+        ..AppSettings::default()
+    };
+    assert!(database.save_settings(&unknown).is_err());
+}
+
+#[test]
+fn an_unusable_color_preset_does_not_reset_the_other_settings() {
+    let directory = tempfile::tempdir().unwrap();
+    let database = Database::open(&directory.path().join("control-room.db")).unwrap();
+    let (good, bad) = (
+        color_preset("Good"),
+        TerminalColorPreset {
+            terminal_red: "red".into(),
+            ..color_preset("Bad")
+        },
+    );
+    let stored = AppSettings {
+        terminal_font_size: 20,
+        terminal_color_assignments: [
+            ("zsh".to_string(), good.id.clone()),
+            ("bash".to_string(), bad.id.clone()),
+        ]
+        .into(),
+        terminal_color_presets: vec![good.clone(), bad],
+        ..AppSettings::default()
+    };
+    database
+        .connection
+        .lock()
+        .execute(
+            "INSERT INTO application_settings (key, value) VALUES ('settings', ?1)",
+            [serde_json::to_string(&stored).unwrap()],
+        )
+        .unwrap();
+
+    let settings = database.get_settings().unwrap();
+    assert_eq!(settings.terminal_font_size, 20);
+    assert_eq!(settings.terminal_color_presets, [good.clone()]);
+    assert_eq!(
+        settings.terminal_color_assignments,
+        [("zsh".to_string(), good.id)].into()
+    );
+}

@@ -18,6 +18,8 @@ const settings: AppSettings = {
   terminalBlue: "#0000ff",
   terminalMagenta: "#ff00ff",
   terminalCyan: "#00ffff",
+  terminalColorPresets: [],
+  terminalColorAssignments: {},
   defaultLogTail: 200,
   globalHistoryEnabled: true,
   globalSudoEnabled: false,

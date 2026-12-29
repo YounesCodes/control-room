@@ -149,7 +149,7 @@ pub(crate) fn restore(
 }
 
 pub(crate) fn shell_command(id: &str, history: bool) -> Result<String, String> {
-    let shell = match id {
+    let start = match id {
         "macos:zsh" => "/bin/zsh -l",
         "macos:bash" if history => "/bin/bash -i",
         "macos:bash" => "/bin/bash --login -i",
@@ -163,8 +163,10 @@ pub(crate) fn shell_command(id: &str, history: bool) -> Result<String, String> {
     } else {
         ""
     };
+    let shell = id.trim_start_matches("macos:");
     Ok(command(&format!(
-        "printf '\\033]633;ControlRoom;connected\\007'; export TERM=xterm-256color CLICOLOR=1; {integration}exec {shell}"
+        "printf '\\033]633;ControlRoom;connected\\007'; export TERM=xterm-256color CLICOLOR=1\ncontrol_room_shell={shell}\n{}{integration}exec {start}",
+        crate::shell_colors::prepare()
     )))
 }
 pub(crate) fn metrics(

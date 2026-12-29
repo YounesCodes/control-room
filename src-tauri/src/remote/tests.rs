@@ -701,14 +701,17 @@ fn container_inspection_uses_full_stable_id_and_avoids_templates_and_mutations()
 #[test]
 fn a_container_terminal_execs_one_validated_container_through_the_host_pty() {
     let id = "d".repeat(64);
-    let command = docker_exec_command(&id, false).unwrap();
+    let command = docker_exec_script(&id, false).unwrap();
     assert!(command.starts_with("printf '\\033]633;ControlRoom;connected\\007'; exec "));
-    assert!(command.contains(&format!(
-        "docker exec -it -e TERM=xterm-256color '{id}' sh -c '{CONTAINER_SHELL_SCRIPT}'"
+    assert!(command.contains("exec docker exec -it -e TERM=xterm-256color -e "));
+    assert!(command.ends_with(&format!(
+        "'{id}' sh -c '{}'",
+        crate::shell_colors::container_start()
     )));
-    assert!(CONTAINER_SHELL_SCRIPT.contains("exec bash"));
-    assert!(CONTAINER_SHELL_SCRIPT.contains("exec sh"));
-    assert!(!CONTAINER_SHELL_SCRIPT.contains(['\'', '"']));
+    assert_eq!(
+        docker_exec_command(&id, false).unwrap(),
+        crate::shell_colors::login_shell_command(&command)
+    );
     assert!(!command.contains("sudo"));
     for mutation in [" rm ", " stop ", " restart ", " kill "] {
         assert!(!command.contains(mutation));
@@ -727,12 +730,12 @@ fn a_container_terminal_execs_one_validated_container_through_the_host_pty() {
 #[test]
 fn a_container_terminal_uses_sudo_only_when_allowed_and_the_daemon_needs_it() {
     let id = "e".repeat(64);
-    let command = docker_exec_command(&id, true).unwrap();
-    let direct = format!("then exec docker exec -it -e TERM=xterm-256color '{id}'");
-    let elevated = format!("else exec sudo docker exec -it -e TERM=xterm-256color '{id}'");
+    let command = docker_exec_script(&id, true).unwrap();
+    let direct = "then exec docker exec -it -e TERM=xterm-256color ";
+    let elevated = "else exec sudo docker exec -it -e TERM=xterm-256color ";
     assert!(command.contains("if docker version >/dev/null 2>&1; "));
-    assert!(command.contains(&direct));
-    assert!(command.contains(&elevated));
+    assert!(command.contains(direct));
+    assert!(command.contains(elevated));
     assert!(!command.contains("sudo -n"));
 }
 

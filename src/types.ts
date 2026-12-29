@@ -72,6 +72,7 @@ import type {
   UpdateFailureKind,
   UpdateProgress,
   WindowsService,
+  TerminalColorPreset,
   WorkspacePreset,
 } from "./generated/ipc";
 
@@ -149,6 +150,7 @@ export type {
   UpdateFailureKind,
   UpdateProgress,
   WindowsService,
+  TerminalColorPreset,
   WorkspacePreset,
 };
 

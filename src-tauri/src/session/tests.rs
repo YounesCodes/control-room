@@ -22,8 +22,6 @@ use super::{
 };
 
 #[cfg(unix)]
-use super::{PLAIN_BASH_COLORS, root_bash_colors};
-
 #[cfg(windows)]
 use super::resize_pty;
 
@@ -208,58 +206,8 @@ fn interactive_shells_emit_the_connection_marker_before_startup() {
     assert!(interactive_shell_command(false).contains("ControlRoom;connected"));
     assert!(interactive_shell_command(false).contains("${SHELL:-/bin/bash}"));
     assert!(interactive_shell_command(true).contains("CONTROL_ROOM_SHELL_INTEGRATION=1"));
-    assert!(interactive_shell_command(true).ends_with("exec \"${SHELL:-/bin/bash}\" -l"));
+    assert!(interactive_shell_command(true).ends_with("exec \"${SHELL:-/bin/bash}\" -l'"));
     assert!(!interactive_shell_command(true).contains("bash -i"));
-}
-
-#[cfg(unix)]
-#[test]
-fn plain_root_bash_prompts_turn_green_and_configured_ones_stay() {
-    use std::io::Write as _;
-
-    assert!(!PLAIN_BASH_COLORS.contains('\''));
-    for (startup, prompt, hooks) in [
-        ("PS1='plain> '", r"\[\e[32m\]plain> \[\e[0m\]", "none"),
-        ("PS1='\\[\\e[31m\\]own> '", r"\[\e[31m\]own> ", "none"),
-        (
-            "PS1='plain> '; PROMPT_COMMAND=\"$PROMPT_COMMAND; mine=1\"",
-            r"\[\e[32m\]plain> \[\e[0m\]",
-            r#"eval "${CONTROL_ROOM_COLORS-(exit $?)}"; mine=1"#,
-        ),
-    ] {
-        let home = tempfile::tempdir().unwrap();
-        let rc = home.path().join("rc");
-        std::fs::write(&rc, startup).unwrap();
-        let mut child = std::process::Command::new("sh")
-            .args([
-                "-c",
-                &format!(
-                    "{}; exec bash --noprofile --rcfile \"$0\" -i",
-                    root_bash_colors()
-                ),
-            ])
-            .arg(&rc)
-            .env_remove("NO_COLOR")
-            .env("HOME", home.path())
-            .stdin(std::process::Stdio::piped())
-            .stdout(std::process::Stdio::piped())
-            .stderr(std::process::Stdio::null())
-            .spawn()
-            .unwrap();
-        child
-            .stdin
-            .take()
-            .unwrap()
-            .write_all(
-                b"false\necho \"status=$?\"\necho \"prompt=$PS1|\"\necho \"hooks=${PROMPT_COMMAND-none}|\"\nexit\n",
-            )
-            .unwrap();
-        let output = child.wait_with_output().unwrap();
-        let text = String::from_utf8_lossy(&output.stdout);
-        assert!(text.contains("status=1"), "{text}");
-        assert!(text.contains(&format!("prompt={prompt}|")), "{text}");
-        assert!(text.contains(&format!("hooks={hooks}|")), "{text}");
-    }
 }
 
 #[test]

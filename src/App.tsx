@@ -3953,6 +3953,17 @@ export function App() {
           defaults={settingsContract.defaults}
           logTailOptions={settingsContract.logTailOptions}
           localShells={localShells}
+          hosts={connections.map((connection) => ({
+            id: connection.id,
+            name: connection.displayName,
+            icon: (
+              <ConnectionIcon
+                icon={connection.icon}
+                osId={hostCapabilities[connection.id]?.osId}
+                osName={hostCapabilities[connection.id]?.osName}
+              />
+            ),
+          }))}
           environment={environment}
           appVersion={updater.currentVersion}
           onCheckForUpdates={updater.checkNow}

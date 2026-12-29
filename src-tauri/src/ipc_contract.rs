@@ -54,6 +54,7 @@ fn declarations(config: &Config) -> Vec<String> {
         HistoryInput::decl(config),
         HeaderMetric::decl(config),
         HeaderMetrics::decl(config),
+        TerminalColorPreset::decl(config),
         AppSettings::decl(config),
         SettingsContract::decl(config),
         AppUpdateInfo::decl(config),

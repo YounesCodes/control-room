@@ -92,6 +92,8 @@ const settings: AppSettings = {
   terminalBlue: "#55aef2",
   terminalMagenta: "#c793ff",
   terminalCyan: "#65d4d1",
+  terminalColorPresets: [],
+  terminalColorAssignments: {},
   defaultLogTail: 200,
   globalHistoryEnabled: true,
   globalSudoEnabled: false,
@@ -129,6 +131,7 @@ function SettingsFixture() {
           },
           { id: "admin", label: "PowerShell 7", kind: "powershell-7", elevated: true },
         ]}
+        hosts={[]}
         environment={environment}
         appVersion="0.8.2"
         onCheckForUpdates={async () => ({ outcome: "current" })}

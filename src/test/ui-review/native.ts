@@ -597,6 +597,36 @@ const administratorTabShells = [
     elevated: true,
   },
 ];
+const colorPresetStates = new Set<string | null>(["terminal-colors", "color-preset"]);
+const productionColors = {
+  id: "7d3f7a52-3e0b-4d0e-9f5a-2f6d1c0b8a11",
+  name: "Production",
+  terminalForeground: "#f5e0dc",
+  terminalRed: "#ff6b6b",
+  terminalGreen: "#ffb454",
+  terminalYellow: "#ffd866",
+  terminalBlue: "#f38ba8",
+  terminalMagenta: "#ff9e64",
+  terminalCyan: "#f5c2e7",
+};
+const calmColors = {
+  id: "b2f0c6d4-51a7-4c1e-8a3d-6e9b7f2c4d22",
+  name: "Calm",
+  terminalForeground: "#cdd6f4",
+  terminalRed: "#e78284",
+  terminalGreen: "#a6d189",
+  terminalYellow: "#e5c890",
+  terminalBlue: "#8caaee",
+  terminalMagenta: "#ca9ee6",
+  terminalCyan: "#81c8be",
+};
+const colorPresetSettings = {
+  terminalColorPresets: [productionColors, calmColors],
+  terminalColorAssignments: {
+    [host.id]: productionColors.id,
+    "git-bash": calmColors.id,
+  },
+};
 if (scenario === "tabs") {
   const terminal = (id: string, target: { connectionId?: string; localShellId?: string }) => ({
     id,
@@ -943,6 +973,13 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
       };
       break;
     case "list_local_shells":
+      if (colorPresetStates.has(state)) {
+        result = {
+          profiles: [...tabShells, ...administratorTabShells],
+          administratorStatus: "available",
+        };
+        break;
+      }
       if (scenario === "tabs") {
         result =
           state === "admin-not-started"
@@ -967,6 +1004,7 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
         current: desktop({
           ...metricsSettings,
           restoreTerminalsOnStartup: scenario !== "settings",
+          ...(colorPresetStates.has(state) ? colorPresetSettings : {}),
         }),
         defaults: desktop(settings),
         logTailOptions: [50, 100, 200, 500, 1000],
