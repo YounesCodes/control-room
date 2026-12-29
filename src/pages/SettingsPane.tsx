@@ -889,7 +889,7 @@ export function SettingsPane({
                       <div className="terminal-color-heading">
                         <div>
                           <strong>Terminal colors</strong>
-                          <small>Some root and container shells differ.</small>
+                          <small>Some container shells differ.</small>
                         </div>
                         <button
                           className="secondary-button compact-button"

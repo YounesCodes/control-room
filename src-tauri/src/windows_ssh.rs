@@ -103,8 +103,40 @@ pub(crate) fn piped_script_input(script: &str) -> String {
     format!("{script}\n{PIPED_SCRIPT_END}\n")
 }
 
-// -EncodedCommand takes base64 UTF-16LE.
 pub fn powershell_command(script: &str) -> String {
+    format!(
+        "powershell.exe -NoLogo -NoProfile -EncodedCommand {}",
+        encoded_powershell(script)
+    )
+}
+
+const POWERSHELL_COLOR_PROMPT: &str = include_str!("powershell_color_prompt.ps1");
+
+/// Arguments that keep PowerShell open after its profile has run and color the
+/// prompt only when it is still the built-in one.
+pub(crate) fn powershell_color_arguments() -> [String; 3] {
+    [
+        "-NoExit".into(),
+        "-EncodedCommand".into(),
+        encoded_powershell(POWERSHELL_COLOR_PROMPT),
+    ]
+}
+
+fn starts_default_powershell(shell: &ResolvedShell) -> bool {
+    matches!(
+        shell.id.as_str(),
+        "powershell" | "powershell-7" | "ssh-default"
+    ) && shell
+        .executable
+        .rsplit(['\\', '/'])
+        .next()
+        .is_some_and(|name| {
+            name.eq_ignore_ascii_case("powershell.exe") || name.eq_ignore_ascii_case("pwsh.exe")
+        })
+}
+
+// -EncodedCommand takes base64 UTF-16LE.
+fn encoded_powershell(script: &str) -> String {
     let bytes: Vec<_> = script.encode_utf16().flat_map(u16::to_le_bytes).collect();
     let alphabet = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut encoded = String::new();
@@ -125,7 +157,7 @@ pub fn powershell_command(script: &str) -> String {
             '='
         });
     }
-    format!("powershell.exe -NoLogo -NoProfile -EncodedCommand {encoded}")
+    encoded
 }
 
 pub fn discover_windows(connection: &SavedConnection) -> Result<WindowsHost, String> {
@@ -435,7 +467,16 @@ fn powershell_launch(shell: &ResolvedShell) -> Result<String, String> {
     )))
 }
 
+fn with_prompt_color(shell: &ResolvedShell) -> ResolvedShell {
+    let mut shell = shell.clone();
+    if starts_default_powershell(&shell) {
+        shell.arguments.extend(powershell_color_arguments());
+    }
+    shell
+}
+
 fn launch(shell: &ResolvedShell, default_shell: Option<&str>) -> Result<String, String> {
+    let shell = &with_prompt_color(shell);
     let direct = default_shell_is_cmd(default_shell)
         .then(|| cmd_launch(shell))
         .flatten();
@@ -786,6 +827,42 @@ mod tests {
 
     #[cfg(windows)]
     #[test]
+    fn powershell_colors_its_built_in_prompt_and_keeps_a_custom_one() {
+        let pwsh = std::process::Command::new("pwsh.exe")
+            .arg("-Version")
+            .output()
+            .is_ok()
+            .then_some("pwsh.exe");
+        for program in [Some(POWERSHELL), pwsh].into_iter().flatten() {
+            for (custom, expected) in [
+                ("", "True:PS "),
+                ("function global:prompt { 'mine> ' }; ", "False:mine> "),
+            ] {
+                let script = format!(
+                    "{custom}{POWERSHELL_COLOR_PROMPT}\n$p = prompt; $e = [string][char]27; [Console]::Write([string]$p.StartsWith($e + '[32m') + ':' + $p.Replace($e + '[32m', '').Replace($e + '[0m', ''))"
+                );
+                let output = std::process::Command::new(program)
+                    .args([
+                        "-NoProfile",
+                        "-EncodedCommand",
+                        &encoded_powershell(&script),
+                    ])
+                    .env_remove("NO_COLOR")
+                    .stdin(std::process::Stdio::null())
+                    .output()
+                    .unwrap();
+                let text = String::from_utf8_lossy(&output.stdout);
+                assert!(
+                    text.contains(expected),
+                    "{program}: {text:?} {}",
+                    String::from_utf8_lossy(&output.stderr)
+                );
+            }
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
     fn a_remote_command_prompt_colors_its_default_prompt_and_keeps_a_custom_one() {
         use std::os::windows::process::CommandExt;
 
@@ -833,17 +910,23 @@ mod tests {
 
     #[test]
     fn cmd_default_shell_starts_each_detected_shell_without_a_wrapper() {
+        let color_arguments = powershell_color_arguments()
+            .map(|argument| cmd_argument(&argument).unwrap())
+            .join(" ");
         let pwsh = r"C:\PowerShell\7\pwsh.exe";
         let bash = r"C:\Git\bin\bash.exe";
         let wsl = r"C:\Windows\System32\wsl.exe";
         let cases = [
             (
                 shell("powershell", POWERSHELL, &["-NoLogo"]),
-                direct(POWERSHELL, &format!("\"{POWERSHELL}\" -NoLogo")),
+                direct(
+                    POWERSHELL,
+                    &format!("\"{POWERSHELL}\" -NoLogo {color_arguments}"),
+                ),
             ),
             (
                 shell("powershell-7", pwsh, &["-NoLogo"]),
-                direct(pwsh, &format!("\"{pwsh}\" -NoLogo")),
+                direct(pwsh, &format!("\"{pwsh}\" -NoLogo {color_arguments}")),
             ),
             (
                 shell("cmd", CMD, &["/Q"]),
@@ -914,7 +997,7 @@ mod tests {
         ] {
             assert_eq!(
                 launch(&resolved, Some(CMD)).unwrap(),
-                powershell_launch(&resolved).unwrap()
+                powershell_launch(&with_prompt_color(&resolved)).unwrap()
             );
         }
     }
@@ -944,7 +1027,7 @@ mod tests {
         ] {
             assert_eq!(
                 launch(&resolved, default_shell).unwrap(),
-                powershell_launch(&resolved).unwrap()
+                powershell_launch(&with_prompt_color(&resolved)).unwrap()
             );
         }
     }

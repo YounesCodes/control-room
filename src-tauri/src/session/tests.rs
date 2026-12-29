@@ -21,6 +21,9 @@ use super::{
     classify_session_exit, interactive_shell_command,
 };
 
+#[cfg(unix)]
+use super::{PLAIN_BASH_COLORS, root_bash_colors};
+
 #[cfg(windows)]
 use super::resize_pty;
 
@@ -207,6 +210,56 @@ fn interactive_shells_emit_the_connection_marker_before_startup() {
     assert!(interactive_shell_command(true).contains("CONTROL_ROOM_SHELL_INTEGRATION=1"));
     assert!(interactive_shell_command(true).ends_with("exec \"${SHELL:-/bin/bash}\" -l"));
     assert!(!interactive_shell_command(true).contains("bash -i"));
+}
+
+#[cfg(unix)]
+#[test]
+fn plain_root_bash_prompts_turn_green_and_configured_ones_stay() {
+    use std::io::Write as _;
+
+    assert!(!PLAIN_BASH_COLORS.contains('\''));
+    for (startup, prompt, hooks) in [
+        ("PS1='plain> '", r"\[\e[32m\]plain> \[\e[0m\]", "none"),
+        ("PS1='\\[\\e[31m\\]own> '", r"\[\e[31m\]own> ", "none"),
+        (
+            "PS1='plain> '; PROMPT_COMMAND=\"$PROMPT_COMMAND; mine=1\"",
+            r"\[\e[32m\]plain> \[\e[0m\]",
+            r#"eval "${CONTROL_ROOM_COLORS-(exit $?)}"; mine=1"#,
+        ),
+    ] {
+        let home = tempfile::tempdir().unwrap();
+        let rc = home.path().join("rc");
+        std::fs::write(&rc, startup).unwrap();
+        let mut child = std::process::Command::new("sh")
+            .args([
+                "-c",
+                &format!(
+                    "{}; exec bash --noprofile --rcfile \"$0\" -i",
+                    root_bash_colors()
+                ),
+            ])
+            .arg(&rc)
+            .env_remove("NO_COLOR")
+            .env("HOME", home.path())
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .unwrap();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(
+                b"false\necho \"status=$?\"\necho \"prompt=$PS1|\"\necho \"hooks=${PROMPT_COMMAND-none}|\"\nexit\n",
+            )
+            .unwrap();
+        let output = child.wait_with_output().unwrap();
+        let text = String::from_utf8_lossy(&output.stdout);
+        assert!(text.contains("status=1"), "{text}");
+        assert!(text.contains(&format!("prompt={prompt}|")), "{text}");
+        assert!(text.contains(&format!("hooks={hooks}|")), "{text}");
+    }
 }
 
 #[test]
@@ -1053,8 +1106,15 @@ fn macos_login_shell_accepts_input_resizes_and_stops() {
 
 #[test]
 #[cfg(windows)]
-fn a_resolved_local_shell_runs_and_stops_under_conpty() {
-    let shell = crate::local_shell::resolve_installed("command-prompt").unwrap();
+fn local_shells_run_with_a_green_prompt_and_stop_under_conpty() {
+    for id in ["command-prompt", "windows-powershell"] {
+        run_local_shell_under_conpty(id);
+    }
+}
+
+#[cfg(windows)]
+fn run_local_shell_under_conpty(id: &str) {
+    let shell = crate::local_shell::resolve_installed(id).unwrap();
     let pair = native_pty_system().openpty(PtySize::default()).unwrap();
     let mut child = pair
         .slave
@@ -1073,14 +1133,14 @@ fn a_resolved_local_shell_runs_and_stops_under_conpty() {
         }
     });
 
-    let first_output = receiver.recv_timeout(Duration::from_secs(5)).unwrap();
+    let first_output = receiver.recv_timeout(Duration::from_secs(20)).unwrap();
     assert!(!first_output.is_empty());
 
     let mut writer = pair.master.take_writer().unwrap();
     let mut output = first_output.clone();
     let mut answered_queries = 0;
     let mut sent_command = false;
-    let deadline = Instant::now() + Duration::from_secs(15);
+    let deadline = Instant::now() + Duration::from_secs(45);
     while !String::from_utf8_lossy(&output).contains("CONTROL_ROOM_LOCAL_OK")
         && std::time::Instant::now() < deadline
     {

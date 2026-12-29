@@ -4,11 +4,19 @@ use crate::models::{
     is_offered_wsl_distribution_name, wsl_distribution_from_profile_id, wsl_profile_id,
     wsl_profile_label,
 };
-use crate::windows_ssh::{CMD_COLOR_PROMPT, CMD_DEFAULT_PROMPT};
+use crate::windows_ssh::{CMD_COLOR_PROMPT, CMD_DEFAULT_PROMPT, powershell_color_arguments};
 use std::{
     env,
     path::{Path, PathBuf},
+    sync::LazyLock,
 };
+
+static POWERSHELL_ARGUMENTS: LazyLock<Vec<&'static str>> = LazyLock::new(|| {
+    std::iter::once("-NoLogo")
+        .chain(powershell_color_arguments().map(|argument| &*argument.leak()))
+        .collect()
+});
+
 /// The Windows locations discovery is allowed to look at, captured once so
 /// detection can be tested without depending on what the machine has installed.
 #[derive(Debug, Clone, Default)]
@@ -90,7 +98,7 @@ impl ShellEnvironment {
 
 fn fixed_arguments(kind: LocalShellKind) -> &'static [&'static str] {
     match kind {
-        LocalShellKind::PowerShell7 | LocalShellKind::WindowsPowerShell => &["-NoLogo"],
+        LocalShellKind::PowerShell7 | LocalShellKind::WindowsPowerShell => &POWERSHELL_ARGUMENTS,
         LocalShellKind::CommandPrompt | LocalShellKind::Wsl => &[],
         LocalShellKind::GitBash => &["--login", "-i"],
         LocalShellKind::Zsh
@@ -905,11 +913,12 @@ mod tests {
                 .collect::<Vec<_>>()
         };
 
-        assert_eq!(arguments(LocalShellKind::PowerShell7), vec!["-NoLogo"]);
-        assert_eq!(
-            arguments(LocalShellKind::WindowsPowerShell),
-            vec!["-NoLogo"]
-        );
+        for kind in [
+            LocalShellKind::PowerShell7,
+            LocalShellKind::WindowsPowerShell,
+        ] {
+            assert_eq!(arguments(kind), *POWERSHELL_ARGUMENTS);
+        }
         assert!(arguments(LocalShellKind::CommandPrompt).is_empty());
         assert_eq!(arguments(LocalShellKind::GitBash), vec!["--login", "-i"]);
     }

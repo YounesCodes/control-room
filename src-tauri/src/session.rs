@@ -246,8 +246,7 @@ impl SessionManager {
         command.env("TERM", TERMINAL_TYPE);
         command.args(connection_arguments(connection, true));
         command.arg(
-            remote_command
-                .unwrap_or_else(|| interactive_shell_command(connection.history_enabled).into()),
+            remote_command.unwrap_or_else(|| interactive_shell_command(connection.history_enabled)),
         );
         let session_id = self.spawn(
             app,
@@ -713,12 +712,27 @@ fn drain_pty_output<T>(
 // ssh forwards its own TERM, and an OpenSSH found on PATH sends an empty one.
 const TERMINAL_TYPE: &str = "xterm-256color";
 
-fn interactive_shell_command(history_enabled: bool) -> &'static str {
-    if history_enabled {
-        "printf '\\033]633;ControlRoom;connected\\007'; CONTROL_ROOM_SHELL_INTEGRATION=1 exec \"${SHELL:-/bin/bash}\" -l"
+const PLAIN_BASH_COLORS: &str = include_str!("plain_bash_colors.sh");
+const BASH_COLOR_HOOK: &str = r#"eval "${CONTROL_ROOM_COLORS-(exit $?)}""#;
+
+/// Bash reads its startup files before the first prompt, so the colors are
+/// added only after a host has set, or not set, its own.
+fn root_bash_colors() -> String {
+    format!(
+        "export CONTROL_ROOM_COLORS='{PLAIN_BASH_COLORS}' CONTROL_ROOM_COLOR_HOOK='{BASH_COLOR_HOOK}' PROMPT_COMMAND='{BASH_COLOR_HOOK}'"
+    )
+}
+
+fn interactive_shell_command(history_enabled: bool) -> String {
+    let history = if history_enabled {
+        "CONTROL_ROOM_SHELL_INTEGRATION=1 "
     } else {
-        "printf '\\033]633;ControlRoom;connected\\007'; exec \"${SHELL:-/bin/bash}\" -l"
-    }
+        ""
+    };
+    format!(
+        "printf '\\033]633;ControlRoom;connected\\007'; if [ \"$(id -u)\" = 0 ] && [ \"${{SHELL##*/}}\" = bash ]; then {}; fi; {history}exec \"${{SHELL:-/bin/bash}}\" -l",
+        root_bash_colors()
+    )
 }
 
 fn map_pty_kill_result(result: std::io::Result<()>) -> Result<(), String> {
