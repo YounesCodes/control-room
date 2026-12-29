@@ -77,7 +77,7 @@ impl ResolvedLocalShell {
 /// Builds the pty command for a resolved shell. The local shell inherits the
 /// user's normal environment, with Git Bash's terminal type and OpenTUI
 /// compatibility default added by `configure_terminal_environment`.
-pub fn command_for(shell: &ResolvedLocalShell) -> CommandBuilder {
+pub fn command_for(shell: &ResolvedLocalShell, color_prompt: bool) -> CommandBuilder {
     let mut command = if let Some(sudo) = &shell.administrator_launcher {
         let mut command = CommandBuilder::new(sudo);
         command.arg(&shell.program);
@@ -86,15 +86,14 @@ pub fn command_for(shell: &ResolvedLocalShell) -> CommandBuilder {
         #[cfg(windows)]
         let command = CommandBuilder::new(&shell.program);
         #[cfg(not(windows))]
-        let command = {
-            let mut command = CommandBuilder::new("/bin/sh");
-            command.args(["-c", &crate::shell_colors::launch_script()]);
-            command.arg(&shell.program);
-            command
-        };
+        let command = crate::shell_colors::local_command(&shell.program, color_prompt);
         command
     };
     command.args(shell.arguments);
+    #[cfg(windows)]
+    if color_prompt {
+        windows::color_prompt(&mut command, shell.kind);
+    }
     if let Some(distribution) = &shell.wsl_distribution {
         command.args(["--distribution", distribution.as_str(), "--cd", "~"]);
     }
@@ -104,7 +103,7 @@ pub fn command_for(shell: &ResolvedLocalShell) -> CommandBuilder {
         command.env("TERM", "xterm-256color");
     }
     #[cfg(target_os = "macos")]
-    if command.get_env("CLICOLOR").is_none() {
+    if color_prompt && command.get_env("CLICOLOR").is_none() {
         command.env("CLICOLOR", "1");
     }
     if let Some(directory) = &shell.working_directory {

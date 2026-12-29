@@ -426,7 +426,7 @@ fn cmd_argument(value: &str) -> Option<String> {
     }
 }
 
-fn cmd_launch(shell: &ResolvedShell) -> Option<String> {
+fn cmd_launch(shell: &ResolvedShell, color_prompt: bool) -> Option<String> {
     let executable = cmd_quoted(&shell.executable)?;
     let mut program = vec![executable.clone()];
     for argument in &shell.arguments {
@@ -434,7 +434,7 @@ fn cmd_launch(shell: &ResolvedShell) -> Option<String> {
     }
     let environment = if shell.id == "git-bash" {
         "set \"MSYSTEM=MINGW64\" & ".into()
-    } else if default_shell_is_cmd(Some(&shell.executable)) {
+    } else if color_prompt && default_shell_is_cmd(Some(&shell.executable)) {
         format!("(if \"%PROMPT%\"==\"{CMD_DEFAULT_PROMPT}\" set \"PROMPT={CMD_COLOR_PROMPT}\")&")
     } else {
         String::new()
@@ -445,7 +445,7 @@ fn cmd_launch(shell: &ResolvedShell) -> Option<String> {
     ))
 }
 
-fn powershell_launch(shell: &ResolvedShell) -> Result<String, String> {
+fn powershell_launch(shell: &ResolvedShell, color_prompt: bool) -> Result<String, String> {
     let executable = literal(&shell.executable)?;
     let arguments = shell
         .arguments
@@ -455,7 +455,7 @@ fn powershell_launch(shell: &ResolvedShell) -> Result<String, String> {
         .join(",");
     let environment = if shell.id == "git-bash" {
         "$env:MSYSTEM='MINGW64'; ".into()
-    } else if default_shell_is_cmd(Some(&shell.executable)) {
+    } else if color_prompt && default_shell_is_cmd(Some(&shell.executable)) {
         format!(
             "if (!$env:PROMPT -or $env:PROMPT -eq '{CMD_DEFAULT_PROMPT}') {{ $env:PROMPT='{CMD_COLOR_PROMPT}' }}; "
         )
@@ -467,22 +467,26 @@ fn powershell_launch(shell: &ResolvedShell) -> Result<String, String> {
     )))
 }
 
-fn with_prompt_color(shell: &ResolvedShell) -> ResolvedShell {
+fn with_prompt_color(shell: &ResolvedShell, color_prompt: bool) -> ResolvedShell {
     let mut shell = shell.clone();
-    if starts_default_powershell(&shell) {
+    if color_prompt && starts_default_powershell(&shell) {
         shell.arguments.extend(powershell_color_arguments());
     }
     shell
 }
 
-fn launch(shell: &ResolvedShell, default_shell: Option<&str>) -> Result<String, String> {
-    let shell = &with_prompt_color(shell);
+fn launch(
+    shell: &ResolvedShell,
+    default_shell: Option<&str>,
+    color_prompt: bool,
+) -> Result<String, String> {
+    let shell = &with_prompt_color(shell, color_prompt);
     let direct = default_shell_is_cmd(default_shell)
-        .then(|| cmd_launch(shell))
+        .then(|| cmd_launch(shell, color_prompt))
         .flatten();
     let command = match direct {
         Some(command) => command,
-        None => powershell_launch(shell)?,
+        None => powershell_launch(shell, color_prompt)?,
     };
     if command.len() > SSH_COMMAND_LIMIT {
         return Err(
@@ -492,7 +496,11 @@ fn launch(shell: &ResolvedShell, default_shell: Option<&str>) -> Result<String, 
     Ok(command)
 }
 
-pub fn selected_command(connection: &SavedConnection, shell_id: &str) -> Result<String, String> {
+pub fn selected_command(
+    connection: &SavedConnection,
+    shell_id: &str,
+    color_prompt: bool,
+) -> Result<String, String> {
     let host = match cached_host(connection) {
         Some(host) => host,
         None => discover_windows(connection)?,
@@ -504,10 +512,14 @@ pub fn selected_command(connection: &SavedConnection, shell_id: &str) -> Result<
         .ok_or_else(|| {
             "The selected remote shell is no longer available. Choose a shell again.".to_string()
         })?;
-    launch(shell, host.capabilities.default_shell.as_deref())
+    launch(
+        shell,
+        host.capabilities.default_shell.as_deref(),
+        color_prompt,
+    )
 }
 
-pub fn default_command(connection: &SavedConnection) -> Result<String, String> {
+pub fn default_command(connection: &SavedConnection, color_prompt: bool) -> Result<String, String> {
     let host = match cached_host(connection) {
         Some(host) => host,
         None => discover_windows(connection)?,
@@ -518,7 +530,11 @@ pub fn default_command(connection: &SavedConnection) -> Result<String, String> {
         .find(|shell| Some(&shell.executable) == host.capabilities.default_shell.as_ref())
         .or_else(|| host.shells.first())
         .ok_or_else(|| "No remote Windows shells were detected".to_string())?;
-    launch(shell, host.capabilities.default_shell.as_deref())
+    launch(
+        shell,
+        host.capabilities.default_shell.as_deref(),
+        color_prompt,
+    )
 }
 
 #[cfg(test)]
@@ -637,8 +653,8 @@ mod tests {
         let connection = unreachable("restored-launch");
         restore(&connection, &stored_form(&saved_host("Command Prompt"))).unwrap();
         let started = Instant::now();
-        assert!(selected_command(&connection, "wsl:Ubuntu").is_ok());
-        assert!(default_command(&connection).is_ok());
+        assert!(selected_command(&connection, "wsl:Ubuntu", true).is_ok());
+        assert!(default_command(&connection, true).is_ok());
         assert!(started.elapsed() < Duration::from_millis(250));
         shell_cache().lock().remove(&connection_key(&connection));
     }
@@ -771,7 +787,7 @@ mod tests {
         };
         discover_windows(&connection).unwrap();
         let started = std::time::Instant::now();
-        selected_command(&connection, "powershell").unwrap();
+        selected_command(&connection, "powershell", true).unwrap();
         let elapsed = started.elapsed();
         eprintln!(
             "Fresh shell selection preparation: {} ms",
@@ -798,10 +814,10 @@ mod tests {
             r"C:\Windows\System32\wsl.exe",
             &["--distribution", "Ubuntu's $(touch x); & whoami"],
         );
-        let command = launch(&hostile, Some(POWERSHELL)).unwrap();
+        let command = launch(&hostile, Some(POWERSHELL), true).unwrap();
         assert!(!command.contains("touch"));
         assert!(!command.contains('&'));
-        assert!(!launch(&hostile, Some(CMD)).unwrap().contains("touch"));
+        assert!(!launch(&hostile, Some(CMD), true).unwrap().contains("touch"));
         assert!(literal("line\ncommand").is_err());
         assert!(literal("").is_err());
     }
@@ -814,7 +830,8 @@ mod tests {
             assert!(
                 launch(
                     &shell("terminal:large", r"C:\shell.exe", &arguments),
-                    default_shell
+                    default_shell,
+                    true
                 )
                 .unwrap_err()
                 .contains("length limit")
@@ -874,7 +891,7 @@ mod tests {
                     .arg("/D")
                     .raw_arg(format!(
                         "/S /C \"{}\"",
-                        launch(&resolved, Some(default_shell)).unwrap()
+                        launch(&resolved, Some(default_shell), true).unwrap()
                     ))
                     .stdin(std::process::Stdio::null())
                     .env_remove("PROMPT");
@@ -949,10 +966,26 @@ mod tests {
             ),
         ];
         for (resolved, expected) in cases {
-            assert_eq!(launch(&resolved, Some(CMD)).unwrap(), expected);
+            assert_eq!(launch(&resolved, Some(CMD), true).unwrap(), expected);
             assert_eq!(
-                launch(&resolved, Some("C:/WINDOWS/system32/CMD.EXE")).unwrap(),
+                launch(&resolved, Some("C:/WINDOWS/system32/CMD.EXE"), true).unwrap(),
                 expected
+            );
+        }
+    }
+
+    #[test]
+    fn uncolored_windows_shells_start_untouched() {
+        for (resolved, program) in [
+            (
+                shell("powershell", POWERSHELL, &["-NoLogo"]),
+                format!("\"{POWERSHELL}\" -NoLogo"),
+            ),
+            (shell("cmd", CMD, &["/Q"]), format!("\"{CMD}\" /Q")),
+        ] {
+            assert_eq!(
+                launch(&resolved, Some(CMD), false).unwrap(),
+                direct(&resolved.executable, &program)
             );
         }
     }
@@ -967,6 +1000,7 @@ mod tests {
                     &[r"C:\MyDir\", "a&b|c", "(x)"]
                 ),
                 Some(CMD),
+                true,
             )
             .unwrap(),
             direct(
@@ -996,8 +1030,8 @@ mod tests {
             ),
         ] {
             assert_eq!(
-                launch(&resolved, Some(CMD)).unwrap(),
-                powershell_launch(&with_prompt_color(&resolved)).unwrap()
+                launch(&resolved, Some(CMD), true).unwrap(),
+                powershell_launch(&with_prompt_color(&resolved, true), true).unwrap()
             );
         }
     }
@@ -1010,7 +1044,12 @@ mod tests {
             (r"C:\Tools\x.exe", vec!["say \"hi\""]),
             (r"C:\Tools\x.exe", vec!["wow!"]),
         ] {
-            let command = launch(&shell("terminal:x", executable, &arguments), Some(CMD)).unwrap();
+            let command = launch(
+                &shell("terminal:x", executable, &arguments),
+                Some(CMD),
+                true,
+            )
+            .unwrap();
             assert!(command.starts_with("powershell.exe -NoLogo -NoProfile -EncodedCommand "));
         }
     }
@@ -1026,8 +1065,8 @@ mod tests {
             Some(r"C:\Tools\notcmd.exe"),
         ] {
             assert_eq!(
-                launch(&resolved, default_shell).unwrap(),
-                powershell_launch(&with_prompt_color(&resolved)).unwrap()
+                launch(&resolved, default_shell, true).unwrap(),
+                powershell_launch(&with_prompt_color(&resolved, true), true).unwrap()
             );
         }
     }

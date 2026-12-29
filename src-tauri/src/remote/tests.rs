@@ -701,15 +701,22 @@ fn container_inspection_uses_full_stable_id_and_avoids_templates_and_mutations()
 #[test]
 fn a_container_terminal_execs_one_validated_container_through_the_host_pty() {
     let id = "d".repeat(64);
-    let command = docker_exec_script(&id, false).unwrap();
+    let command = docker_exec_script(&id, false, true).unwrap();
     assert!(command.starts_with("printf '\\033]633;ControlRoom;connected\\007'; exec "));
     assert!(command.contains("exec docker exec -it -e TERM=xterm-256color -e "));
     assert!(command.ends_with(&format!(
         "'{id}' sh -c '{}'",
-        crate::shell_colors::container_start()
+        crate::shell_colors::container_start(true)
     )));
+    assert!(
+        docker_exec_script(&id, false, false)
+            .unwrap()
+            .contains(&format!(
+                "docker exec -it -e TERM=xterm-256color '{id}' sh -c 'if command -v bash >/dev/null 2>&1; then exec bash; else exec sh; fi'"
+            ))
+    );
     assert_eq!(
-        docker_exec_command(&id, false).unwrap(),
+        docker_exec_command(&id, false, true).unwrap(),
         crate::shell_colors::login_shell_command(&command)
     );
     assert!(!command.contains("sudo"));
@@ -723,14 +730,17 @@ fn a_container_terminal_execs_one_validated_container_through_the_host_pty() {
         &format!("{id}'; reboot; '"),
         &"g".repeat(64),
     ] {
-        assert!(docker_exec_command(rejected, false).is_err(), "{rejected}");
+        assert!(
+            docker_exec_command(rejected, false, true).is_err(),
+            "{rejected}"
+        );
     }
 }
 
 #[test]
 fn a_container_terminal_uses_sudo_only_when_allowed_and_the_daemon_needs_it() {
     let id = "e".repeat(64);
-    let command = docker_exec_script(&id, true).unwrap();
+    let command = docker_exec_script(&id, true, true).unwrap();
     let direct = "then exec docker exec -it -e TERM=xterm-256color ";
     let elevated = "else exec sudo docker exec -it -e TERM=xterm-256color ";
     assert!(command.contains("if docker version >/dev/null 2>&1; "));

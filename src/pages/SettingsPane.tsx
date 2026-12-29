@@ -864,7 +864,15 @@ export function SettingsPane({
                         aria-hidden="true"
                       >
                         <div>
-                          <span style={{ color: previewColors.terminalGreen }}>user@host:~$</span>{" "}
+                          <span
+                            style={{
+                              color: previewColors.terminalColorPrompt
+                                ? previewColors.terminalGreen
+                                : undefined,
+                            }}
+                          >
+                            user@host:~$
+                          </span>{" "}
                           echo sample
                         </div>
                         <div>sample</div>

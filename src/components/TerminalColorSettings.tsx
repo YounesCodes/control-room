@@ -217,6 +217,21 @@ export function TerminalColorSettings({
           </div>
         ))}
       </div>
+      <label className="checkbox-label settings-switch terminal-color-prompt">
+        <input
+          type="checkbox"
+          checked={colors.terminalColorPrompt}
+          aria-describedby="terminal-color-prompt-note"
+          onChange={(event) => {
+            const terminalColorPrompt = event.target.checked;
+            onChange((current) => editColors(current, editedId, { terminalColorPrompt }));
+          }}
+        />
+        <span>
+          Color the prompt
+          <small id="terminal-color-prompt-note">Uses ANSI 2 in newly opened terminals.</small>
+        </span>
+      </label>
       <div className="terminal-color-grid">
         {terminalColorFields.map(([field, label, example]) => (
           <label className="terminal-color-control" key={field}>

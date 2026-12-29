@@ -18,7 +18,7 @@ use crate::{
     remote::{
         self, Elevation, LogStreamOptions, LogTimeRange, RemoteOperationLimiter, StreamManager,
     },
-    session::SessionManager,
+    session::{SessionManager, interactive_shell_command},
     ssh::{detect_ssh_path, ssh_agent_available, ssh_config_path},
     windows_inspection,
     windows_ssh::{self, RemoteShellCatalog},
@@ -218,7 +218,9 @@ pub fn start_session(
         group_id: connection.group_id.clone(),
         tag_names: connection.tags.iter().map(|tag| tag.name.clone()).collect(),
     })?;
-    if !database.get_settings()?.global_history_enabled {
+    let settings = database.get_settings()?;
+    let color_prompt = settings.colors_prompt(&connection_id);
+    if !settings.global_history_enabled {
         connection.history_enabled = false;
     }
     let saved_os_id = database
@@ -230,20 +232,12 @@ pub fn start_session(
             return Err("A container terminal cannot also choose a remote shell".into());
         }
         let command = if windows {
-            windows_inspection::docker_exec_command(&container_id)?
+            windows_inspection::docker_exec_command(&container_id, color_prompt)?
         } else {
             let sudo_allowed = elevation_allowed(&database, &connection)?;
-            remote::docker_exec_command(&container_id, sudo_allowed)?
+            remote::docker_exec_command(&container_id, sudo_allowed, color_prompt)?
         };
-        return sessions.start(
-            app,
-            &connection,
-            Some(command),
-            cols,
-            rows,
-            output,
-            requested_at,
-        );
+        return sessions.start(app, &connection, command, cols, rows, output, requested_at);
     }
     let _permit = if remote_shell_id.is_some() || windows {
         Some(limiter.acquire(&connection_id)?)
@@ -261,14 +255,11 @@ pub fn start_session(
             if !crate::macos_remote::is_host(&connection)? {
                 return Err("macOS shells require a detected macOS host".into());
             }
-            Some(crate::macos_remote::shell_command(
-                &id,
-                connection.history_enabled,
-            )?)
+            crate::macos_remote::shell_command(&id, connection.history_enabled, color_prompt)?
         }
-        Some(id) => Some(windows_ssh::selected_command(&connection, &id)?),
-        None if windows => Some(windows_ssh::default_command(&connection)?),
-        None => None,
+        Some(id) => windows_ssh::selected_command(&connection, &id, color_prompt)?,
+        None if windows => windows_ssh::default_command(&connection, color_prompt)?,
+        None => interactive_shell_command(connection.history_enabled, color_prompt),
     };
     let started = sessions.start(
         app,
@@ -357,6 +348,7 @@ pub fn list_local_shells() -> LocalShellCatalog {
 #[tauri::command(async)]
 pub fn start_local_session(
     app: AppHandle,
+    database: State<'_, Database>,
     sessions: State<'_, SessionManager>,
     shell_id: String,
     cols: u16,
@@ -365,7 +357,8 @@ pub fn start_local_session(
 ) -> Result<LocalSessionStarted, String> {
     let requested_at = Instant::now();
     let shell = local_shell::resolve_installed(&shell_id)?;
-    sessions.start_local(app, &shell, cols, rows, output, requested_at)
+    let color_prompt = database.get_settings()?.colors_prompt(&shell_id);
+    sessions.start_local(app, &shell, color_prompt, cols, rows, output, requested_at)
 }
 
 #[tauri::command]

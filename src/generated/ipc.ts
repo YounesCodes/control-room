@@ -304,6 +304,7 @@ export type TerminalColorPreset = {
   terminalBlue: string;
   terminalMagenta: string;
   terminalCyan: string;
+  terminalColorPrompt: boolean;
 };
 
 export type AppSettings = {
@@ -322,6 +323,7 @@ export type AppSettings = {
   terminalBlue: string;
   terminalMagenta: string;
   terminalCyan: string;
+  terminalColorPrompt: boolean;
   terminalColorPresets: Array<TerminalColorPreset>;
   terminalColorAssignments: { [key in string]: string };
   defaultLogTail: number;

@@ -202,11 +202,20 @@ fn authentication_prompts_do_not_mark_a_terminal_connected() {
 
 #[test]
 fn interactive_shells_emit_the_connection_marker_before_startup() {
-    assert!(interactive_shell_command(false).contains("ControlRoom;connected"));
-    assert!(interactive_shell_command(false).contains("${SHELL:-/bin/bash}"));
-    assert!(interactive_shell_command(true).contains("CONTROL_ROOM_SHELL_INTEGRATION=1"));
-    assert!(interactive_shell_command(true).ends_with("exec \"${SHELL:-/bin/bash}\" -l'"));
-    assert!(!interactive_shell_command(true).contains("bash -i"));
+    assert!(interactive_shell_command(false, true).contains("ControlRoom;connected"));
+    assert!(interactive_shell_command(false, true).contains("${SHELL:-/bin/bash}"));
+    assert!(interactive_shell_command(true, true).contains("CONTROL_ROOM_SHELL_INTEGRATION=1"));
+    assert!(interactive_shell_command(true, true).ends_with("exec \"${SHELL:-/bin/bash}\" -l'"));
+    assert!(!interactive_shell_command(true, true).contains("bash -i"));
+}
+
+#[test]
+fn an_uncolored_login_shell_starts_untouched() {
+    let command = interactive_shell_command(false, false);
+    assert!(command.ends_with("exec \"${SHELL:-/bin/bash}\" -l'"));
+    for change in ["COLOR", "PROMPT_COMMAND", "ZDOTDIR", "ENV="] {
+        assert!(!command.contains(change), "{command}");
+    }
 }
 
 #[test]
@@ -996,7 +1005,7 @@ fn macos_login_shell_accepts_input_resizes_and_stops() {
     let pair = native_pty_system().openpty(PtySize::default()).unwrap();
     let mut child = pair
         .slave
-        .spawn_command(crate::local_shell::command_for(&shell))
+        .spawn_command(crate::local_shell::command_for(&shell, false))
         .unwrap();
     drop(pair.slave);
     pair.master
@@ -1053,19 +1062,21 @@ fn macos_login_shell_accepts_input_resizes_and_stops() {
 
 #[test]
 #[cfg(windows)]
-fn local_shells_run_with_a_green_prompt_and_stop_under_conpty() {
+fn local_shells_color_the_prompt_only_when_asked_and_stop_under_conpty() {
     for id in ["command-prompt", "windows-powershell"] {
-        run_local_shell_under_conpty(id);
+        for color_prompt in [false, true] {
+            run_local_shell_under_conpty(id, color_prompt);
+        }
     }
 }
 
 #[cfg(windows)]
-fn run_local_shell_under_conpty(id: &str) {
+fn run_local_shell_under_conpty(id: &str, color_prompt: bool) {
     let shell = crate::local_shell::resolve_installed(id).unwrap();
     let pair = native_pty_system().openpty(PtySize::default()).unwrap();
     let mut child = pair
         .slave
-        .spawn_command(crate::local_shell::command_for(&shell))
+        .spawn_command(crate::local_shell::command_for(&shell, color_prompt))
         .unwrap();
     drop(pair.slave);
     let mut reader = pair.master.try_clone_reader().unwrap();
@@ -1116,9 +1127,10 @@ fn run_local_shell_under_conpty(id: &str) {
         "local shell did not answer typed input: {}",
         String::from_utf8_lossy(&output)
     );
-    assert!(
+    assert_eq!(
         String::from_utf8_lossy(&output).contains("\u{1b}[32m"),
-        "the prompt did not use the configurable green: {:?}",
+        color_prompt,
+        "{id} showed the wrong prompt color: {:?}",
         String::from_utf8_lossy(&output)
     );
 
@@ -1155,7 +1167,7 @@ fn closing_git_bash_ends_its_real_shell_and_releases_the_pseudoconsole() {
     let pair = native_pty_system().openpty(PtySize::default()).unwrap();
     let mut child = pair
         .slave
-        .spawn_command(crate::local_shell::command_for(&shell))
+        .spawn_command(crate::local_shell::command_for(&shell, false))
         .unwrap();
     drop(pair.slave);
     let mut reader = pair.master.try_clone_reader().unwrap();
@@ -1232,7 +1244,7 @@ fn git_bash_keeps_the_first_key_typed_after_a_resize() {
     let pair = native_pty_system().openpty(PtySize::default()).unwrap();
     let mut child = pair
         .slave
-        .spawn_command(crate::local_shell::command_for(&shell))
+        .spawn_command(crate::local_shell::command_for(&shell, false))
         .unwrap();
     drop(pair.slave);
     let mut reader = pair.master.try_clone_reader().unwrap();
@@ -1400,7 +1412,7 @@ fn assert_git_bash_survives_opencode_exit(ctrl_c: bool) {
     let executable = executable.replace('\\', "/").replace('\'', "'\\''");
     let shell = crate::local_shell::resolve_installed("git-bash").unwrap();
     let directory = tempfile::tempdir().unwrap();
-    let mut command = crate::local_shell::command_for(&shell);
+    let mut command = crate::local_shell::command_for(&shell, false);
     command.cwd(directory.path());
     let pair = native_pty_system()
         .openpty(PtySize {

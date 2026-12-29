@@ -233,7 +233,7 @@ impl SessionManager {
         &self,
         app: AppHandle,
         connection: &SavedConnection,
-        remote_command: Option<String>,
+        remote_command: String,
         cols: u16,
         rows: u16,
         output: Channel<Response>,
@@ -245,9 +245,7 @@ impl SessionManager {
         crate::appimage::configure_pty(&mut command);
         command.env("TERM", TERMINAL_TYPE);
         command.args(connection_arguments(connection, true));
-        command.arg(
-            remote_command.unwrap_or_else(|| interactive_shell_command(connection.history_enabled)),
-        );
+        command.arg(remote_command);
         let session_id = self.spawn(
             app,
             command,
@@ -267,10 +265,12 @@ impl SessionManager {
     /// Starts a local shell through the same pty lifecycle as an SSH
     /// session. The profile was validated and resolved by `local_shell`, so
     /// nothing here picks an executable or an argument.
+    #[allow(clippy::too_many_arguments)]
     pub fn start_local(
         &self,
         app: AppHandle,
         shell: &ResolvedLocalShell,
+        color_prompt: bool,
         cols: u16,
         rows: u16,
         output: Channel<Response>,
@@ -278,7 +278,7 @@ impl SessionManager {
     ) -> Result<LocalSessionStarted, String> {
         let session_id = self.spawn(
             app,
-            local_shell::command_for(shell),
+            local_shell::command_for(shell, color_prompt),
             cols,
             rows,
             output,
@@ -712,15 +712,22 @@ fn drain_pty_output<T>(
 // ssh forwards its own TERM, and an OpenSSH found on PATH sends an empty one.
 const TERMINAL_TYPE: &str = "xterm-256color";
 
-fn interactive_shell_command(history_enabled: bool) -> String {
+pub(crate) fn interactive_shell_command(history_enabled: bool, color_prompt: bool) -> String {
     let history = if history_enabled {
         "CONTROL_ROOM_SHELL_INTEGRATION=1 "
     } else {
         ""
     };
+    let colors = if color_prompt {
+        format!(
+            "control_room_shell=${{SHELL:-/bin/bash}}\n{}",
+            crate::shell_colors::prepare()
+        )
+    } else {
+        String::new()
+    };
     crate::shell_colors::login_shell_command(&format!(
-        "printf '\\033]633;ControlRoom;connected\\007'\ncontrol_room_shell=${{SHELL:-/bin/bash}}\n{}{history}exec \"${{SHELL:-/bin/bash}}\" -l",
-        crate::shell_colors::prepare()
+        "printf '\\033]633;ControlRoom;connected\\007'\n{colors}{history}exec \"${{SHELL:-/bin/bash}}\" -l"
     ))
 }
 

@@ -8,6 +8,7 @@ import {
   DEFAULT_COLORS,
   editColors,
   removeColorPreset,
+  resetColors,
   savableColorPresets,
   terminalColors,
 } from "./terminal-colors";
@@ -28,6 +29,16 @@ function green(assignments: Record<string, string>, target: string) {
 }
 
 describe("terminal color presets", () => {
+  it("colors prompts only where asked and stops after a reset", () => {
+    const colored = editColors(withPresets, red, { terminalColorPrompt: true });
+    const prompts = (current: typeof colored) => [
+      current.terminalColorPrompt,
+      ...current.terminalColorPresets.map((preset) => preset.terminalColorPrompt),
+    ];
+    expect(prompts(colored)).toEqual([false, true, false]);
+    expect(prompts(resetColors(colored, red, settings))).toEqual([false, false, false]);
+  });
+
   it("gives each terminal its own preset, then the one for all, then the default", () => {
     expect(green({}, "zsh")).toBe(settings.terminalGreen);
     expect(green({ zsh: red }, "zsh")).toBe("#ff0000");

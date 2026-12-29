@@ -8,7 +8,9 @@ const ZSHENV: &str = include_str!("shell_colors/zshenv.zsh");
 const START: &str = include_str!("shell_colors/start.sh");
 
 /// The shell started inside a container: bash when the image has it, otherwise
-/// sh. It carries no quotes, so every host can pass it as one argument.
+/// sh. Neither version carries quotes, so every host can pass it as one argument.
+const PLAIN_CONTAINER_START: &str =
+    "if command -v bash >/dev/null 2>&1; then exec bash; else exec sh; fi";
 const CONTAINER_START: &str = include_str!("shell_colors/container.sh");
 
 /// Shell code that prepares the environment for the shell named by the
@@ -25,6 +27,21 @@ pub(crate) fn prepare() -> String {
 #[cfg(unix)]
 pub(crate) fn launch_script() -> String {
     format!("control_room_shell=$0\n{}exec \"$0\" \"$@\"", prepare())
+}
+
+/// Starts a local shell, directly unless its prompt should be colored.
+#[cfg(unix)]
+pub(crate) fn local_command(
+    program: &std::path::Path,
+    color_prompt: bool,
+) -> portable_pty::CommandBuilder {
+    if !color_prompt {
+        return portable_pty::CommandBuilder::new(program);
+    }
+    let mut command = portable_pty::CommandBuilder::new("/bin/sh");
+    command.args(["-c", &launch_script()]);
+    command.arg(program);
+    command
 }
 
 /// Runs a POSIX script from any login shell. fish and csh cannot read POSIX
@@ -50,18 +67,21 @@ pub(crate) fn bash_environment() -> [(&'static str, &'static str); 3] {
     ]
 }
 
-pub(crate) fn container_environment() -> [(&'static str, &'static str); 4] {
-    let [colors, hook, prompt_command] = bash_environment();
-    [
-        colors,
-        hook,
-        prompt_command,
-        ("CONTROL_ROOM_SH_ENV", SH_ENV),
-    ]
+pub(crate) fn container_environment(color_prompt: bool) -> Vec<(&'static str, &'static str)> {
+    if !color_prompt {
+        return Vec::new();
+    }
+    let mut environment = bash_environment().to_vec();
+    environment.push(("CONTROL_ROOM_SH_ENV", SH_ENV));
+    environment
 }
 
-pub(crate) fn container_start() -> &'static str {
-    CONTAINER_START.trim_end()
+pub(crate) fn container_start(color_prompt: bool) -> &'static str {
+    if color_prompt {
+        CONTAINER_START.trim_end()
+    } else {
+        PLAIN_CONTAINER_START
+    }
 }
 
 #[cfg(test)]

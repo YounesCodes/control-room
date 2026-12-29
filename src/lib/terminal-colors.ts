@@ -17,6 +17,7 @@ function pickColors(source: TerminalColors): TerminalColors {
     terminalBlue: source.terminalBlue,
     terminalMagenta: source.terminalMagenta,
     terminalCyan: source.terminalCyan,
+    terminalColorPrompt: source.terminalColorPrompt,
   };
 }
 

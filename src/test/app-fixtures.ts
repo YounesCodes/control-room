@@ -25,6 +25,7 @@ export const settings: AppSettings = {
   terminalBlue: "#55aef2",
   terminalMagenta: "#c793ff",
   terminalCyan: "#65d4d1",
+  terminalColorPrompt: false,
   terminalColorPresets: [],
   terminalColorAssignments: {},
   defaultLogTail: 200,

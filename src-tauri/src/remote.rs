@@ -1602,22 +1602,28 @@ fn journal_command(
 pub(crate) fn docker_exec_command(
     container_id: &str,
     sudo_allowed: bool,
+    color_prompt: bool,
 ) -> Result<String, String> {
     Ok(shell_colors::login_shell_command(&docker_exec_script(
         container_id,
         sudo_allowed,
+        color_prompt,
     )?))
 }
 
-fn docker_exec_script(container_id: &str, sudo_allowed: bool) -> Result<String, String> {
+fn docker_exec_script(
+    container_id: &str,
+    sudo_allowed: bool,
+    color_prompt: bool,
+) -> Result<String, String> {
     let container_id = validate_stable_container_id(container_id)?;
-    let colors: String = shell_colors::container_environment()
+    let colors: String = shell_colors::container_environment(color_prompt)
         .iter()
         .map(|(name, value)| format!("-e {name}='{value}' "))
         .collect();
     let exec = format!(
         "docker exec -it -e TERM=xterm-256color {colors}'{container_id}' sh -c '{}'",
-        shell_colors::container_start()
+        shell_colors::container_start(color_prompt)
     );
     let marker = "printf '\\033]633;ControlRoom;connected\\007'";
     Ok(if sudo_allowed {

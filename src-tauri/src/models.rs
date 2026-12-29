@@ -370,6 +370,9 @@ pub struct TerminalColorPreset {
     pub terminal_blue: String,
     pub terminal_magenta: String,
     pub terminal_cyan: String,
+    /// Colors a plain shell prompt with the preset's green.
+    #[serde(default)]
+    pub terminal_color_prompt: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -391,6 +394,8 @@ pub struct AppSettings {
     pub terminal_blue: String,
     pub terminal_magenta: String,
     pub terminal_cyan: String,
+    /// Colors a plain shell prompt with green. Off leaves every shell as it is.
+    pub terminal_color_prompt: bool,
     pub terminal_color_presets: Vec<TerminalColorPreset>,
     /// Which colors a terminal uses: a local shell profile or saved connection
     /// id, or `all`, mapped to a preset id or `default`.
@@ -460,6 +465,23 @@ pub struct SettingsContract {
     pub log_tail_options: Vec<u16>,
 }
 
+impl AppSettings {
+    /// Whether the colors chosen for a local shell or saved connection also
+    /// color its prompt.
+    pub fn colors_prompt(&self, target_id: &str) -> bool {
+        let assigned = self
+            .terminal_color_assignments
+            .get(target_id)
+            .or_else(|| self.terminal_color_assignments.get("all"));
+        self.terminal_color_presets
+            .iter()
+            .find(|preset| Some(&preset.id) == assigned)
+            .map_or(self.terminal_color_prompt, |preset| {
+                preset.terminal_color_prompt
+            })
+    }
+}
+
 impl Default for AppSettings {
     fn default() -> Self {
         Self {
@@ -490,6 +512,7 @@ impl Default for AppSettings {
             terminal_blue: "#5555ff".into(),
             terminal_magenta: "#ff55ff".into(),
             terminal_cyan: "#55ffff".into(),
+            terminal_color_prompt: false,
             terminal_color_presets: Vec::new(),
             terminal_color_assignments: Default::default(),
             default_log_tail: 200,

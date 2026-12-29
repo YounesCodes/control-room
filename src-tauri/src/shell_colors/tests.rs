@@ -2,11 +2,11 @@ use super::*;
 
 #[test]
 fn scripts_survive_the_quotes_and_line_endings_around_them() {
-    for (_, value) in container_environment() {
+    for (_, value) in container_environment(true) {
         assert!(!value.contains(['\'', '\r']), "{value}");
     }
     assert!(!ZSHENV.contains('\''));
-    assert!(!container_start().contains(['\'', '"', '\r']));
+    assert!(!container_start(true).contains(['\'', '"', '\r']));
     assert!(!prepare().contains("@PROMPT@"));
     assert!(!prepare().contains("@SH_ENV@"));
     assert!(!prepare().contains("@ZSHENV@"));
@@ -163,8 +163,8 @@ mod running {
         std::os::unix::fs::symlink("/bin/sh", bin.join("sh")).unwrap();
         let text = output(
             Command::new("/bin/sh")
-                .args(["-c", container_start()])
-                .envs(container_environment())
+                .args(["-c", container_start(true)])
+                .envs(container_environment(true))
                 .env("PATH", &bin)
                 .env_remove("ENV"),
             home.path(),

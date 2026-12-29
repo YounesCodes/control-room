@@ -2592,6 +2592,7 @@ fn color_preset(name: &str) -> TerminalColorPreset {
         terminal_blue: "#0000ff".into(),
         terminal_magenta: "#ff00ff".into(),
         terminal_cyan: "#00ffff".into(),
+        terminal_color_prompt: false,
     }
 }
 
@@ -2681,4 +2682,33 @@ fn an_unusable_color_preset_does_not_reset_the_other_settings() {
         settings.terminal_color_assignments,
         [("zsh".to_string(), good.id)].into()
     );
+}
+
+#[test]
+fn only_a_terminal_whose_colors_ask_for_it_gets_a_colored_prompt() {
+    let work = TerminalColorPreset {
+        terminal_color_prompt: true,
+        ..color_preset("Work")
+    };
+    let mut settings = AppSettings::default();
+    assert!(!settings.colors_prompt("zsh"));
+    settings.terminal_color_assignments = [("zsh".to_string(), work.id.clone())].into();
+    settings.terminal_color_presets = vec![work.clone()];
+    assert!(settings.colors_prompt("zsh"));
+    assert!(!settings.colors_prompt("bash"));
+    settings.terminal_color_assignments = [
+        ("all".to_string(), work.id),
+        ("bash".to_string(), "default".to_string()),
+    ]
+    .into();
+    assert!(settings.colors_prompt("host"));
+    assert!(!settings.colors_prompt("bash"));
+}
+
+#[test]
+fn a_color_preset_saved_without_a_prompt_choice_leaves_prompts_alone() {
+    let mut saved = serde_json::to_value(color_preset("Old")).unwrap();
+    saved.as_object_mut().unwrap().remove("terminalColorPrompt");
+    let preset: TerminalColorPreset = serde_json::from_value(saved).unwrap();
+    assert!(!preset.terminal_color_prompt);
 }

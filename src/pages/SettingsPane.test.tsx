@@ -52,6 +52,7 @@ const settings: AppSettings = {
   terminalBlue: "#55aef2",
   terminalMagenta: "#c793ff",
   terminalCyan: "#65d4d1",
+  terminalColorPrompt: false,
   terminalColorPresets: [],
   terminalColorAssignments: {},
   defaultLogTail: 200,
@@ -577,7 +578,7 @@ describe("Settings actions", () => {
       expect(screen.getByLabelText(label)).toBeTruthy();
     }
     const prompt = screen.getByText("user@host:~$") as HTMLElement;
-    expect(prompt.style.color).toBe("rgb(82, 207, 145)");
+    expect(prompt.style.color).toBe("");
     expect((prompt.closest(".ansi-preview") as HTMLElement).style.color).toBe("rgb(242, 242, 238)");
     expect(screen.getByText("sample")).toBeTruthy();
     expect(screen.queryByText("agent@ubuntu")).toBeNull();
@@ -642,6 +643,8 @@ describe("Settings actions", () => {
     await user.type(screen.getByLabelText("Preset name"), "x{Escape}");
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Work" }));
     fireEvent.change(screen.getByLabelText("ANSI 2"), { target: { value: "#ff8800" } });
+    await user.click(screen.getByRole("checkbox", { name: /Color the prompt/ }));
+    expect(screen.getByText("user@host:~$").style.color).toBe("rgb(255, 136, 0)");
     const targets = within(screen.getByRole("group", { name: "Use in" }));
     expect(targets.getByText("Not used yet")).toBeTruthy();
     await user.click(targets.getByRole("button", { name: "Add terminals" }));
@@ -653,7 +656,12 @@ describe("Settings actions", () => {
       const saved = vi.mocked(api.saveSettings).mock.lastCall![0];
       expect(saved.terminalGreen).toBe(settings.terminalGreen);
       const [preset] = saved.terminalColorPresets;
-      expect(preset).toMatchObject({ name: "Work", terminalGreen: "#ff8800" });
+      expect(saved.terminalColorPrompt).toBe(false);
+      expect(preset).toMatchObject({
+        name: "Work",
+        terminalGreen: "#ff8800",
+        terminalColorPrompt: true,
+      });
       expect(saved.terminalColorAssignments).toEqual({
         zsh: preset.id,
         "host-a": preset.id,

@@ -612,6 +612,7 @@ const productionColors = {
   terminalBlue: "#f38ba8",
   terminalMagenta: "#ff9e64",
   terminalCyan: "#f5c2e7",
+  terminalColorPrompt: true,
 };
 const calmColors = {
   id: "b2f0c6d4-51a7-4c1e-8a3d-6e9b7f2c4d22",
@@ -623,6 +624,7 @@ const calmColors = {
   terminalBlue: "#8caaee",
   terminalMagenta: "#ca9ee6",
   terminalCyan: "#81c8be",
+  terminalColorPrompt: false,
 };
 const colorPresetSettings = {
   terminalColorPresets: [productionColors, calmColors],

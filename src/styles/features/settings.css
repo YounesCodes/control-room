@@ -1137,6 +1137,26 @@
   font-size: 11px;
 }
 
+.settings-form .terminal-color-prompt {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.settings-form .terminal-color-prompt > span {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.settings-form .terminal-color-prompt small {
+  display: block;
+  margin-top: 2px;
+  font-weight: 400;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
 .terminal-color-note {
   color: var(--text-muted);
   font-size: 12px;

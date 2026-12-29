@@ -8,14 +8,7 @@ use crate::windows_ssh::{CMD_COLOR_PROMPT, CMD_DEFAULT_PROMPT, powershell_color_
 use std::{
     env,
     path::{Path, PathBuf},
-    sync::LazyLock,
 };
-
-static POWERSHELL_ARGUMENTS: LazyLock<Vec<&'static str>> = LazyLock::new(|| {
-    std::iter::once("-NoLogo")
-        .chain(powershell_color_arguments().map(|argument| &*argument.leak()))
-        .collect()
-});
 
 /// The Windows locations discovery is allowed to look at, captured once so
 /// detection can be tested without depending on what the machine has installed.
@@ -98,7 +91,7 @@ impl ShellEnvironment {
 
 fn fixed_arguments(kind: LocalShellKind) -> &'static [&'static str] {
     match kind {
-        LocalShellKind::PowerShell7 | LocalShellKind::WindowsPowerShell => &POWERSHELL_ARGUMENTS,
+        LocalShellKind::PowerShell7 | LocalShellKind::WindowsPowerShell => &["-NoLogo"],
         LocalShellKind::CommandPrompt | LocalShellKind::Wsl => &[],
         LocalShellKind::GitBash => &["--login", "-i"],
         LocalShellKind::Zsh
@@ -173,19 +166,26 @@ pub(super) fn configure_terminal_environment(command: &mut CommandBuilder, kind:
     if let Some(terminal) = terminal_type(kind) {
         command.env("TERM", terminal);
     }
-    if kind == LocalShellKind::CommandPrompt
-        && command
-            .get_env("PROMPT")
-            .is_none_or(|prompt| prompt == CMD_DEFAULT_PROMPT)
-    {
-        command.env("PROMPT", CMD_COLOR_PROMPT);
-    }
-    if kind == LocalShellKind::Wsl {
-        color_wsl_bash(command);
-    }
     // OpenTUI's alternate-screen cleanup can close the ConPTY pipes when OpenCode exits.
     if kind == LocalShellKind::GitBash && command.get_env("OTUI_USE_ALTERNATE_SCREEN").is_none() {
         command.env("OTUI_USE_ALTERNATE_SCREEN", "0");
+    }
+}
+
+pub(super) fn color_prompt(command: &mut CommandBuilder, kind: LocalShellKind) {
+    match kind {
+        LocalShellKind::PowerShell7 | LocalShellKind::WindowsPowerShell => {
+            command.args(powershell_color_arguments());
+        }
+        LocalShellKind::CommandPrompt
+            if command
+                .get_env("PROMPT")
+                .is_none_or(|prompt| prompt == CMD_DEFAULT_PROMPT) =>
+        {
+            command.env("PROMPT", CMD_COLOR_PROMPT);
+        }
+        LocalShellKind::Wsl => color_wsl_bash(command),
+        _ => {}
     }
 }
 
@@ -690,7 +690,7 @@ mod tests {
         let exists = installed(&[r"C:\Windows\System32\wsl.exe"]);
 
         let shell = resolve_wsl("ubuntu", &with_distributions(&["Ubuntu"]), &exists).unwrap();
-        let argv = command_for(&shell)
+        let argv = command_for(&shell, false)
             .get_argv()
             .iter()
             .map(|argument| argument.to_string_lossy().to_string())
@@ -872,7 +872,7 @@ mod tests {
         ]);
 
         let shell = resolve(LocalShellKind::GitBash, &environment(), &exists).unwrap();
-        let command = command_for(&shell);
+        let command = command_for(&shell, false);
         let argv = command.get_argv().join(std::ffi::OsStr::new(" "));
 
         assert_eq!(
@@ -924,7 +924,7 @@ mod tests {
         ]);
         let arguments = |kind| {
             let shell = resolve(kind, &environment(), &exists).unwrap();
-            command_for(&shell)
+            command_for(&shell, false)
                 .get_argv()
                 .iter()
                 .skip(1)
@@ -936,7 +936,10 @@ mod tests {
             LocalShellKind::PowerShell7,
             LocalShellKind::WindowsPowerShell,
         ] {
-            assert_eq!(arguments(kind), *POWERSHELL_ARGUMENTS);
+            assert_eq!(arguments(kind), ["-NoLogo"]);
+            let mut colored = CommandBuilder::new("shell.exe");
+            color_prompt(&mut colored, kind);
+            assert!(colored.get_argv().contains(&"-EncodedCommand".into()));
         }
         assert!(arguments(LocalShellKind::CommandPrompt).is_empty());
         assert_eq!(arguments(LocalShellKind::GitBash), vec!["--login", "-i"]);
@@ -948,7 +951,7 @@ mod tests {
         let mut shell = resolve(LocalShellKind::CommandPrompt, &environment(), &exists).unwrap();
         shell.administrator_launcher = Some(PathBuf::from(r"C:\Windows\System32\sudo.exe"));
 
-        let argv = command_for(&shell)
+        let argv = command_for(&shell, false)
             .get_argv()
             .iter()
             .map(|argument| argument.to_string_lossy().to_string())
@@ -979,9 +982,14 @@ mod tests {
             r"C:\Windows\System32\cmd.exe",
             r"C:\Program Files\Git\bin\bash.exe",
         ]);
-        let prompt =
-            command_for(&resolve(LocalShellKind::CommandPrompt, &environment(), &exists).unwrap());
-        let bash = command_for(&resolve(LocalShellKind::GitBash, &environment(), &exists).unwrap());
+        let prompt = command_for(
+            &resolve(LocalShellKind::CommandPrompt, &environment(), &exists).unwrap(),
+            false,
+        );
+        let bash = command_for(
+            &resolve(LocalShellKind::GitBash, &environment(), &exists).unwrap(),
+            false,
+        );
         let overrides = |command: &CommandBuilder| {
             command
                 .iter_extra_env_as_str()
@@ -1123,7 +1131,7 @@ mod tests {
             if let Some(existing) = existing {
                 command.env("WSLENV", existing);
             }
-            configure_terminal_environment(&mut command, LocalShellKind::Wsl);
+            color_prompt(&mut command, LocalShellKind::Wsl);
             assert_eq!(
                 command.get_env("WSLENV"),
                 Some(std::ffi::OsStr::new(expected))
@@ -1149,7 +1157,7 @@ mod tests {
             if let Some(prompt) = prompt {
                 command.env("PROMPT", prompt);
             }
-            configure_terminal_environment(&mut command, kind);
+            color_prompt(&mut command, kind);
             assert_eq!(
                 command.get_env("PROMPT"),
                 expected.map(std::ffi::OsStr::new)
