@@ -94,7 +94,8 @@ describe("Installed local shells", () => {
     await $("aria/Open Settings").click();
     await $(".settings-navigation").$("button=Terminal").click();
     await $('.terminal-color-presets button[aria-label="Shared"]').click();
-    await $(".terminal-color-target-list").$(".//label[small]/input").click();
+    await $("aria/Add terminals").click();
+    await $(".terminal-color-menu").$(".//label[small]/input").click();
     await expectNativeText(await $(".settings-heading [role=status]"), "Settings saved.");
     await $("aria/Close Settings").click();
     await promptUses(sharedColor, shells.at(-1)!.label);

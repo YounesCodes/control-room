@@ -643,6 +643,8 @@ describe("Settings actions", () => {
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Work" }));
     fireEvent.change(screen.getByLabelText("ANSI 2"), { target: { value: "#ff8800" } });
     const targets = within(screen.getByRole("group", { name: "Use in" }));
+    expect(targets.getByText("Not used yet")).toBeTruthy();
+    await user.click(targets.getByRole("button", { name: "Add terminals" }));
     await user.click(targets.getByLabelText("Zsh"));
     await user.click(targets.getByLabelText("Web server"));
 
@@ -660,6 +662,15 @@ describe("Settings actions", () => {
 
     await user.click(targets.getByLabelText("All terminals"));
     expect((targets.getByLabelText("Bash") as HTMLInputElement).checked).toBe(true);
+    await user.click(targets.getByLabelText("Bash"));
+    await user.keyboard("{Escape}");
+    expect(targets.queryByLabelText("Search terminals")).toBeNull();
+    expect(targets.getAllByRole("listitem").map((chip) => chip.textContent)).toEqual([
+      "All terminals",
+    ]);
+    expect(targets.getByText("Except Bash")).toBeTruthy();
+    await user.click(targets.getByRole("button", { name: "Remove All terminals" }));
+    expect(targets.getByText("Not used yet")).toBeTruthy();
 
     await user.click(screen.getByRole("button", { name: "Delete preset" }));
     await user.click(screen.getByRole("button", { name: "Delete preset" }));

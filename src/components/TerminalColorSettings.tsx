@@ -3,10 +3,11 @@ import {
   useRef,
   useState,
   type Dispatch,
+  type KeyboardEvent,
   type ReactNode,
   type SetStateAction,
 } from "react";
-import { Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { Pencil, Plus, RotateCcw, SquareTerminal, Trash2, X } from "lucide-react";
 import { LocalShellIcon } from "./LocalShellIcon";
 import {
   ALL_TERMINALS,
@@ -287,6 +288,20 @@ export function TerminalColorSettings({
   );
 }
 
+interface ColorTarget {
+  id: string;
+  label: string;
+  icon: ReactNode;
+}
+
+const NAMED_EXCEPTIONS = 3;
+
+function exceptionText(names: string[]) {
+  const named = names.slice(0, NAMED_EXCEPTIONS).join(", ");
+  const others = names.length - NAMED_EXCEPTIONS;
+  return `Except ${named}${others > 0 ? ` and ${others} more` : ""}`;
+}
+
 export function TerminalColorTargets({
   settings,
   presetId,
@@ -300,53 +315,194 @@ export function TerminalColorTargets({
   hosts: TerminalColorHost[];
   onChange: Dispatch<SetStateAction<AppSettings>>;
 }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const rootRef = useRef<HTMLDivElement>(null);
+  const addRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const assignments = settings.terminalColorAssignments;
+  const shellTargets: ColorTarget[] = localShells.map((shell) => ({
+    id: shell.id,
+    label: shell.elevated ? `${shell.label} (Administrator)` : shell.label,
+    icon: <LocalShellIcon kind={shell.kind} profileId={shell.id} elevated={shell.elevated} />,
+  }));
+  const hostTargets: ColorTarget[] = hosts.map(({ id, name, icon }) => ({ id, label: name, icon }));
+  const targets = [...shellTargets, ...hostTargets];
+  const allTerminals: ColorTarget = {
+    id: ALL_TERMINALS,
+    label: "All terminals",
+    icon: <SquareTerminal size={15} aria-hidden="true" />,
+  };
+  const usesPreset = (target: ColorTarget) => assignedColors(assignments, target.id) === presetId;
+  const usedByAll = usesPreset(allTerminals);
+  const chips = usedByAll ? [allTerminals] : targets.filter(usesPreset);
+  const exceptions = usedByAll ? targets.filter((target) => !usesPreset(target)) : [];
+  const search = query.trim().toLowerCase();
+  const groups = [
+    { label: "", options: [allTerminals] },
+    { label: "Local terminals", options: shellTargets },
+    { label: "Hosts", options: hostTargets },
+  ]
+    .map((group) => ({
+      ...group,
+      options: group.options.filter((option) => option.label.toLowerCase().includes(search)),
+    }))
+    .filter((group) => group.options.length > 0);
 
-  function presetName(id: string) {
-    return settings.terminalColorPresets.find((item) => item.id === id)?.name ?? "Default";
+  useEffect(() => setOpen(false), [presetId]);
+
+  useEffect(() => {
+    if (!open) return;
+    menuRef.current?.scrollIntoView?.({ block: "nearest" });
+    const closeOutside = (event: Event) => {
+      const target = event.target as Node;
+      const root = rootRef.current;
+      const focusFellBack = event.type === "focusin" && target.contains(root);
+      if (!root?.contains(target) && !focusFellBack) setOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOutside);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
+    };
+  }, [open]);
+
+  function setUsed(targetId: string, used: boolean) {
+    onChange((current) => ({
+      ...current,
+      terminalColorAssignments: assignColors(
+        current.terminalColorAssignments,
+        presetId,
+        targetId,
+        used,
+      ),
+    }));
   }
 
-  function toggle(targetId: string, label: string, icon?: ReactNode) {
-    const used = assignedColors(assignments, targetId);
+  function onMenuKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      setOpen(false);
+      addRef.current?.focus();
+      return;
+    }
+    if (event.key === "Enter") {
+      event.preventDefault();
+      if (event.target instanceof HTMLInputElement && event.target.type === "checkbox")
+        event.target.click();
+      return;
+    }
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    event.preventDefault();
+    const inputs = [...event.currentTarget.querySelectorAll("input")];
+    const step = event.key === "ArrowDown" ? 1 : -1;
+    const index = inputs.indexOf(event.target as HTMLInputElement);
+    inputs[(index + step + inputs.length) % inputs.length].focus();
+  }
+
+  function row(target: ColorTarget) {
+    const used = assignedColors(assignments, target.id);
+    const other = settings.terminalColorPresets.find((item) => item.id === used);
     return (
-      <label className="checkbox-label" key={targetId}>
+      <label className="checkbox-label" key={target.id}>
         <input
           type="checkbox"
           checked={used === presetId}
-          onChange={(event) => {
-            const checked = event.target.checked;
-            onChange((current) => ({
-              ...current,
-              terminalColorAssignments: assignColors(
-                current.terminalColorAssignments,
-                presetId,
-                targetId,
-                checked,
-              ),
-            }));
-          }}
+          onChange={(event) => setUsed(target.id, event.target.checked)}
         />
-        {icon}
-        <span>{label}</span>
-        {used !== presetId && used !== DEFAULT_COLORS && <small>{presetName(used)}</small>}
+        {target.icon}
+        <span>{target.label}</span>
+        {other && used !== presetId && <small>{other.name}</small>}
       </label>
     );
   }
 
   return (
-    <fieldset className="terminal-color-targets">
-      <legend>Use in</legend>
-      {toggle(ALL_TERMINALS, "All terminals")}
-      <div className="terminal-color-target-list">
-        {localShells.map((shell) =>
-          toggle(
-            shell.id,
-            shell.elevated ? `${shell.label} (Administrator)` : shell.label,
-            <LocalShellIcon kind={shell.kind} profileId={shell.id} elevated={shell.elevated} />,
-          ),
-        )}
-        {hosts.map((host) => toggle(host.id, host.name, host.icon))}
+    <div
+      ref={rootRef}
+      className="terminal-color-targets"
+      role="group"
+      aria-labelledby="terminal-color-targets-title"
+    >
+      <div className="terminal-color-targets-heading">
+        <strong id="terminal-color-targets-title">Use in</strong>
+        <button
+          ref={addRef}
+          className="secondary-button compact-button"
+          type="button"
+          aria-label="Add terminals"
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onClick={() => {
+            setQuery("");
+            setOpen(!open);
+          }}
+        >
+          <Plus size={13} /> Add
+        </button>
       </div>
-    </fieldset>
+      {chips.length > 0 ? (
+        <ul className="terminal-color-chips">
+          {chips.map((target) => (
+            <li key={target.id}>
+              {target.icon}
+              <span>{target.label}</span>
+              <button
+                className="icon-button"
+                type="button"
+                aria-label={`Remove ${target.label}`}
+                title="Remove"
+                onClick={() => {
+                  setUsed(target.id, false);
+                  addRef.current?.focus();
+                }}
+              >
+                <X size={13} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <small className="terminal-color-note">Not used yet</small>
+      )}
+      {exceptions.length > 0 && (
+        <small className="terminal-color-note">
+          {exceptionText(exceptions.map((target) => target.label))}
+        </small>
+      )}
+      {open && (
+        <div
+          ref={menuRef}
+          className="terminal-color-menu"
+          role="dialog"
+          aria-label="Add terminals"
+          onKeyDown={onMenuKeyDown}
+          onMouseDown={(event) => {
+            if (event.target !== searchRef.current) event.preventDefault();
+          }}
+        >
+          <input
+            ref={searchRef}
+            type="search"
+            autoFocus
+            aria-label="Search terminals"
+            placeholder="Search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          <div className="terminal-color-menu-list scroll-popover">
+            {groups.map((group) => (
+              <div key={group.label}>
+                {group.label && <strong>{group.label}</strong>}
+                {group.options.map(row)}
+              </div>
+            ))}
+            {groups.length === 0 && <small>No matches</small>}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

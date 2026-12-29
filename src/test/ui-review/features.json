@@ -151,7 +151,7 @@
       "capture": [
         {
           "scenario": "settings",
-          "states": ["linux-font", "terminal-colors", "color-preset"]
+          "states": ["linux-font", "terminal-colors", "color-preset", "color-preset-add"]
         },
         {
           "scenario": "loading",
