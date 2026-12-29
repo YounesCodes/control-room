@@ -15,6 +15,7 @@ export const capabilities = {
   "reference/settings": "settings",
   "reference/security": "security",
   "reference/keyboard-shortcuts": "shortcuts",
+  "reference/changelog": "changelog",
   "help/troubleshooting": "troubleshooting",
 };
 

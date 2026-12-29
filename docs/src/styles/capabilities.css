@@ -66,6 +66,10 @@
   --capability-icon: url("../assets/capabilities/shortcuts.svg");
 }
 
+[data-capability="changelog"] {
+  --capability-icon: url("../assets/capabilities/changelog.svg");
+}
+
 [data-capability="troubleshooting"] {
   --capability-icon: url("../assets/capabilities/troubleshooting.svg");
 }

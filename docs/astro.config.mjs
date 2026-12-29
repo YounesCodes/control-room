@@ -136,6 +136,7 @@ export default defineConfig({
             capabilityLink("Security and storage", "reference/security"),
             capabilityLink("Keyboard shortcuts", "reference/keyboard-shortcuts"),
             capabilityLink("Troubleshooting", "help/troubleshooting"),
+            capabilityLink("Changelog", "reference/changelog"),
           ],
         },
       ],

@@ -21,6 +21,7 @@ const pages = [
   "tools/metrics/",
   "reference/settings/",
   "help/troubleshooting/",
+  "reference/changelog/",
 ];
 
 const movedPages = {

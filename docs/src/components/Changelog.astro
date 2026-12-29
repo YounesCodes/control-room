@@ -1,0 +1,47 @@
+---
+import { render } from "astro:content";
+
+import { sortedReleases } from "../changelog";
+import { releaseAnchor, releaseDate, releasesUrl } from "../releases";
+
+const releases = await Promise.all(
+  (await sortedReleases()).map(async (entry) => ({
+    ...entry.data,
+    Content: (await render(entry)).Content,
+  })),
+);
+---
+
+{
+  releases.map(({ version, date, url, Content }) => (
+    <section class="docs-release">
+      <h2 id={releaseAnchor(version)}>{version}</h2>
+      <p class="docs-release-date">
+        <time datetime={date}>{releaseDate(date)}</time>
+        <a href={url}>View on GitHub</a>
+      </p>
+      <Content />
+    </section>
+  ))
+}
+{
+  !releases.length && (
+    <p>
+      See the <a href={releasesUrl}>releases on GitHub</a>.
+    </p>
+  )
+}
+
+<style>
+  .docs-release + .docs-release {
+    margin-top: 3rem;
+  }
+  .docs-release-date {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin-top: 0.35rem;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+  }
+</style>

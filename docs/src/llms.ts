@@ -1,5 +1,8 @@
 import { getCollection, type CollectionEntry } from "astro:content";
 
+import { sortedReleases } from "./changelog";
+import { changelogMarkdown } from "./releases";
+
 export const docsUrl = "https://younescodes.github.io/control-room";
 
 const pageOrder = [
@@ -21,6 +24,7 @@ const pageOrder = [
   "reference/security",
   "reference/keyboard-shortcuts",
   "help/troubleshooting",
+  "reference/changelog",
 ];
 
 export async function docsPages() {
@@ -36,7 +40,13 @@ export function pageUrl(page: CollectionEntry<"docs">) {
   return page.id === "index" ? `${docsUrl}/` : `${docsUrl}/${page.id}/`;
 }
 
-export function plainMarkdown(body: string, url: string) {
+export async function pageMarkdown(page: CollectionEntry<"docs">) {
+  if (page.id === "reference/changelog")
+    return changelogMarkdown((await sortedReleases()).map((release) => release.data));
+  return plainMarkdown(page.body ?? "", pageUrl(page));
+}
+
+function plainMarkdown(body: string, url: string) {
   return body
     .replace(/^import .*$/gm, "")
     .replace(/<figure[\s\S]*?<\/figure>/g, "")
