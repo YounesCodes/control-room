@@ -1153,9 +1153,19 @@
       ],
       "entryPoints": [
         {
+          "kind": "sidebar",
+          "role": "button",
+          "name": "New terminal on Example host",
+          "fixture": {
+            "scenario": "loading",
+            "state": "shell-picker"
+          }
+        },
+        {
           "kind": "menu",
           "role": "button",
           "name": "Saved Connections: Example host",
+          "viewport": "compact",
           "within": {
             "role": "dialog",
             "name": "New terminal"

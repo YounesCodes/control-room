@@ -104,7 +104,7 @@ import { api, errorMessage } from "./lib/api";
 import { hostProcessing } from "./lib/host-processing";
 import { keySignInRequired } from "./lib/key-sign-in";
 import { workspaceActivityLabel } from "./lib/terminal-title";
-import { organizeConnections } from "./lib/connection-organization";
+import { organizeConnections, searchConnections } from "./lib/connection-organization";
 import { tagBadgeStyle } from "./lib/connection-tag-color";
 import { connectionTarget } from "./lib/format";
 import { detectHostCapabilities } from "./lib/host-capabilities";
@@ -1133,8 +1133,15 @@ export function App() {
   }, [newTerminalMenuOpen, terminalFocusMode]);
 
   const connectionSections = useMemo(
-    () => organizeConnections(connections, connectionGroups, hostSearch, ungroupedCollapsed),
+    () =>
+      hostSearch.trim()
+        ? []
+        : organizeConnections(connections, connectionGroups, ungroupedCollapsed),
     [connections, connectionGroups, hostSearch, ungroupedCollapsed],
+  );
+  const matchingConnections = useMemo(
+    () => (hostSearch.trim() ? searchConnections(connections, connectionGroups, hostSearch) : null),
+    [connections, connectionGroups, hostSearch],
   );
 
   const connectionSessionStates = useMemo(() => {
@@ -1728,26 +1735,9 @@ export function App() {
     cancel: () => setTabSplit(null),
   };
 
+  const sidebarHidden = terminalFocusMode || compactShell;
+  const connectionsInMenu = sidebarHidden || !offeredShells.length ? connections : [];
   const newTerminalGroups: TerminalTargetGroup[] = [
-    {
-      label: "Saved Connections",
-      options: connections.map((connection) => ({
-        id: connection.id,
-        label: connection.displayName,
-        detail: connectionTarget(connection),
-        icon: (
-          <ConnectionIcon
-            icon={connection.icon}
-            osId={hostCapabilities[connection.id]?.osId}
-            osName={hostCapabilities[connection.id]?.osName}
-          />
-        ),
-        onSelect: () => {
-          setNewTerminalMenuOpen(false);
-          openConnection(connection, true);
-        },
-      })),
-    },
     {
       label: "Local terminals",
       options: standardLocalShells.map((shell) => ({
@@ -1769,6 +1759,25 @@ export function App() {
         onSelect: () => {
           setNewTerminalMenuOpen(false);
           openLocalShell(shell);
+        },
+      })),
+    },
+    {
+      label: "Saved Connections",
+      options: connectionsInMenu.map((connection) => ({
+        id: connection.id,
+        label: connection.displayName,
+        detail: connectionTarget(connection),
+        icon: (
+          <ConnectionIcon
+            icon={connection.icon}
+            osId={hostCapabilities[connection.id]?.osId}
+            osName={hostCapabilities[connection.id]?.osName}
+          />
+        ),
+        onSelect: () => {
+          setNewTerminalMenuOpen(false);
+          openConnection(connection, true);
         },
       })),
     },
@@ -2492,6 +2501,9 @@ export function App() {
       contextMenuOpen &&
       contextMenu?.target.kind === "connection" &&
       contextMenu.target.connectionId === connection.id;
+    const matchedGroup =
+      matchingConnections &&
+      connectionGroups.find((group) => group.id === connection.groupId)?.name;
     return (
       <div
         className={[
@@ -2523,7 +2535,10 @@ export function App() {
           </span>
           <span className="host-row-details">
             <strong>{connection.displayName}</strong>
-            <small>{connectionTarget(connection)}</small>
+            <small>
+              {connectionTarget(connection)}
+              {matchedGroup && ` · ${matchedGroup}`}
+            </small>
           </span>
           <span className="host-session-status" title={connectionStatus(connection.id)}>
             {connectionSessionStates[connection.id] && (
@@ -2552,7 +2567,19 @@ export function App() {
           {connectionStatus(connection.id)}
         </span>
         <button
-          className="host-menu"
+          className="host-action host-new-terminal"
+          type="button"
+          onClick={() => {
+            openConnection(connection, true);
+            setNavigationOpen(false);
+          }}
+          aria-label={`New terminal on ${connection.displayName}`}
+          title="New terminal"
+        >
+          <Plus size={16} />
+        </button>
+        <button
+          className="host-action host-menu"
           type="button"
           onClick={(event) => {
             if (menuOpen) {
@@ -2977,6 +3004,12 @@ export function App() {
             <input
               value={hostSearch}
               onChange={(event) => setHostSearch(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key !== "Escape" || !hostSearch) return;
+                event.preventDefault();
+                event.stopPropagation();
+                setHostSearch("");
+              }}
               placeholder="Search"
               aria-label="Filter connections by name, group, or tag"
             />
@@ -2994,8 +3027,9 @@ export function App() {
         <SidebarSections
           hosts={
             <nav className="host-list" aria-label="Saved connections">
+              {matchingConnections?.map((connection) => renderConnectionRow(connection))}
               {connectionSections.map((section) => {
-                const collapsed = section.collapsed && !hostSearch.trim();
+                const { collapsed } = section;
                 return (
                   <section className="connection-group-section" key={section.id ?? "ungrouped"}>
                     <button
@@ -3012,9 +3046,9 @@ export function App() {
                   </section>
                 );
               })}
-              {!connectionSections.some((section) => section.connections.length) && (
+              {(matchingConnections ? !matchingConnections.length : !connections.length) && (
                 <p className="sidebar-empty">
-                  {connections.length ? "No matches" : "No connections yet"}
+                  {matchingConnections ? "No matches" : "No connections yet"}
                 </p>
               )}
             </nav>

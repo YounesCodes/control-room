@@ -137,7 +137,7 @@
 
 /* The count sits centered above the add button. */
 .sidebar-top-heading span:last-of-type {
-  width: 31px;
+  width: 32px;
   text-align: center;
 }
 
@@ -173,8 +173,8 @@
   flex: none;
   align-items: center;
   gap: 6px;
-  /* Equal space on both sides of the plus icon centers it beside the search. */
-  margin: 2px 6px 10px 10px;
+  height: calc(var(--tab-strip-height) - 1px);
+  margin: 1px 6px 4px 10px;
 }
 
 .sidebar-search {
@@ -182,9 +182,9 @@
   flex: 1;
 }
 
-.sidebar-add {
-  width: 28px;
-  height: 28px;
+.sidebar-search-row .sidebar-add {
+  width: 32px;
+  height: 32px;
 }
 
 .sidebar-search input {
@@ -309,7 +309,7 @@
 .host-row:hover .host-main,
 .host-row:focus-within .host-main,
 .host-row.menu-open .host-main {
-  padding-right: 36px;
+  padding-right: 64px;
 }
 
 .host-row-details {
@@ -371,7 +371,7 @@
   font-weight: 600;
 }
 
-.host-menu {
+.host-action {
   position: absolute;
   top: 50%;
   right: 6px;
@@ -387,14 +387,18 @@
   pointer-events: none;
 }
 
-.host-row:hover .host-menu,
-.host-row:focus-within .host-menu,
-.host-row.menu-open .host-menu {
+.host-new-terminal {
+  right: 34px;
+}
+
+.host-row:hover .host-action,
+.host-row:focus-within .host-action,
+.host-row.menu-open .host-action {
   opacity: 1;
   pointer-events: auto;
 }
 
-.host-menu:hover,
+.host-action:hover,
 .icon-button:hover:not(:disabled),
 .toolbar-button:hover:not(:disabled) {
   background: var(--fill-active);

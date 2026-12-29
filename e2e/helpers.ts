@@ -295,8 +295,8 @@ export async function addConnection(
   )!;
 }
 
-async function connectionMenu(name: string) {
-  const button = $(`aria/Open actions for ${name}`);
+export async function clickRowAction(label: string) {
+  const button = $(`aria/${label}`);
   if (isLinux) await browser.execute((node: HTMLElement) => node.focus(), await button);
   else await button.moveTo();
   await button.click();
@@ -310,15 +310,14 @@ export async function contextMenuClosed() {
 }
 
 export async function chooseConnectionAction(name: string, action: string) {
-  await connectionMenu(name);
+  await clickRowAction(`Open actions for ${name}`);
   await $(`aria/${action}`).click();
   await contextMenuClosed();
 }
 
 export async function openOfflineConnection(name: string, forceNew = false) {
   if (forceNew) {
-    await $('button[aria-label="New terminal"]').click();
-    await $(".new-terminal-menu").$(`button*=${name}`).click();
+    await clickRowAction(`New terminal on ${name}`);
   } else {
     await $(`.host-main*=${name}`).click();
   }

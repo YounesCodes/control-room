@@ -2,7 +2,7 @@ import "./isolation";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { $, $$, browser, expect } from "@wdio/globals";
-import { addConnection, ipc, openLocal, terminalCommand } from "./helpers";
+import { addConnection, clickRowAction, ipc, openLocal, terminalCommand } from "./helpers";
 import {
   TERMINAL_STARTUP_STAGES,
   type TerminalStartupReport,
@@ -130,8 +130,7 @@ async function connectRepeatedly({ name, user, host, port }: StartupHost) {
       const panes = await $$(".terminal-workspace-pane").length;
       if (run === 1) await $(".host-main*=Timing host").click();
       else {
-        await $('button[aria-label="New terminal"]').click();
-        await $(".new-terminal-menu").$("button*=Timing host").click();
+        await clickRowAction("New terminal on Timing host");
       }
       const started = Date.now();
       const choice = $(".modal input[name='remote-shell']:checked");

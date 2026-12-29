@@ -874,6 +874,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
     overrides.set("get_cached_capabilities", perConnection);
     overrides.set("refresh_capabilities", perConnection);
     await mount();
+    await page.getByRole("button", { name: "Focus terminal", exact: true }).click();
     const color = (mark: Element) => getComputedStyle(mark).color;
     const trigger = page.getByRole("button", { name: "New terminal", exact: true });
     await trigger.click();
@@ -907,7 +908,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
     await expect.poll(() => active(alphaRow)).toBe("true");
     expect(active(localRow)).not.toBe("true");
     expect(menu.element().contains(document.activeElement)).toBe(true);
-    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    await userEvent.keyboard("{ArrowUp}");
     await expect.poll(() => active(localRow)).toBe("true");
     await userEvent.keyboard("{ArrowUp}");
     await expect.poll(() => active(betaRow)).toBe("true");
@@ -984,12 +985,10 @@ describe("complete app journeys with typed IPC fixtures", () => {
       const footer = node.querySelector(".menu-footer")!.getBoundingClientRect();
       expect(list.getBoundingClientRect().bottom).toBeLessThanOrEqual(footer.top + 0.5);
       await userEvent.keyboard("{ArrowUp}");
-      const last = menu.getByRole("button", { name: "Local terminals: Git Bash" });
-      await expect.element(last).toHaveFocus();
+      const last = [...list.querySelectorAll("button")].at(-1)!;
+      await expect.poll(() => document.activeElement).toBe(last);
       await expect
-        .poll(
-          () => last.element().getBoundingClientRect().bottom - list.getBoundingClientRect().bottom,
-        )
+        .poll(() => last.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom)
         .toBeLessThanOrEqual(0.5);
       await page.screenshot({ path: `../test-results/terminal-chooser-${count}.png` });
     },
@@ -1851,20 +1850,22 @@ describe("complete app journeys with typed IPC fixtures", () => {
     const width = host.getBoundingClientRect().width;
     expect(getComputedStyle(main).transitionProperty).toBe("padding");
     await userEvent.hover(page.getByRole("button", { name: /^Ubuntu host Fixture Alpha/ }).first());
-    await expect.poll(rightGap).toBeCloseTo(36, 0);
-    expect(status.getBoundingClientRect().right).toBeLessThan(menu.getBoundingClientRect().left);
+    await expect.poll(rightGap).toBeCloseTo(64, 0);
+    const another = host.querySelector<HTMLButtonElement>(".host-new-terminal")!;
+    expect(status.getBoundingClientRect().right).toBeLessThan(another.getBoundingClientRect().left);
+    expect(another.getBoundingClientRect().right).toBeLessThan(menu.getBoundingClientRect().left);
     expect(getComputedStyle(menu).opacity).toBe("1");
     expect(host.getBoundingClientRect().width).toBe(width);
     await userEvent.hover(page.getByRole("button", { name: "Find in terminal" }).element());
     await expect.poll(rightGap).toBeCloseTo(11, 0);
     main.focus();
-    await expect.poll(rightGap).toBeCloseTo(36, 0);
+    await expect.poll(rightGap).toBeCloseTo(64, 0);
     await userEvent.click(menu);
     await expect.element(page.getByRole("menu")).toBeVisible();
     main.blur();
     menu.blur();
     await userEvent.hover(page.getByRole("button", { name: "Find in terminal" }).element());
-    await expect.poll(rightGap).toBeCloseTo(36, 0);
+    await expect.poll(rightGap).toBeCloseTo(64, 0);
     await userEvent.keyboard("{Escape}");
   });
 
