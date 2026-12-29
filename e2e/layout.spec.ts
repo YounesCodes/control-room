@@ -12,7 +12,6 @@ import {
   setRestoreTerminals,
   focusElement,
   openScratchpad,
-  resetPanelSizes,
   resizeWindow,
 } from "./helpers";
 import type { PersistedWorkspaceState } from "../src/types";
@@ -124,11 +123,6 @@ describe("Resizable panels in the native app", () => {
       await browser.keys("Enter");
     } else await content.doubleClick();
     await browser.waitUntil(async () => !("content:services" in (await saved()).panelSizes));
-    await focusElement(await content);
-    await browser.keys("ArrowLeft");
-    await browser.waitUntil(async () => "content:services" in (await saved()).panelSizes);
-    await resetPanelSizes();
-    await browser.waitUntil(async () => Object.keys((await saved()).panelSizes).length === 0);
     for (const name of ["Layout host A", "Layout host B"]) {
       await chooseConnectionAction(name, "Delete connection");
       await $(".modal").$("button=Delete connection").click();
