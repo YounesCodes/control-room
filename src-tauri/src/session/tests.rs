@@ -21,7 +21,6 @@ use super::{
     classify_session_exit, interactive_shell_command,
 };
 
-#[cfg(unix)]
 #[cfg(windows)]
 use super::resize_pty;
 
