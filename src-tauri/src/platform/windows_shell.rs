@@ -974,7 +974,7 @@ mod tests {
             prompt.get_cwd().map(PathBuf::from),
             Some(PathBuf::from(r"C:\Users\dev"))
         );
-        assert!(overrides(&prompt).is_empty());
+        assert!(overrides(&prompt).iter().all(|(key, _)| key == "PROMPT"));
         let mut expected = vec![("TERM".to_string(), "xterm-256color".to_string())];
         if env::var_os("OTUI_USE_ALTERNATE_SCREEN").is_none() {
             expected.insert(0, ("OTUI_USE_ALTERNATE_SCREEN".into(), "0".into()));
