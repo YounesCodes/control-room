@@ -697,7 +697,7 @@
       "capture": [
         {
           "scenario": "tabs",
-          "states": ["presets", "preset-actions", "preset-save"]
+          "states": ["presets", "preset-settings", "preset-update"]
         }
       ],
       "entryPoints": [
@@ -721,17 +721,21 @@
           ]
         },
         {
-          "kind": "menu",
+          "kind": "settings",
           "role": "button",
-          "name": "Presets: Save as preset…",
-          "within": {
-            "role": "dialog",
-            "name": "New terminal"
-          },
+          "name": "Save open tabs",
           "open": [
             {
               "role": "button",
-              "name": "New terminal"
+              "name": "Open Settings"
+            },
+            {
+              "role": "button",
+              "name": "Terminal"
+            },
+            {
+              "role": "tab",
+              "name": "Presets"
             }
           ]
         }
@@ -1318,24 +1322,6 @@
             {
               "role": "button",
               "name": "Connections & Permissions"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "Panel layout",
-      "docs": "terminal.mdx",
-      "capture": null,
-      "entryPoints": [
-        {
-          "kind": "settings",
-          "role": "button",
-          "name": "Reset panel sizes",
-          "open": [
-            {
-              "role": "button",
-              "name": "Open Settings"
             }
           ]
         }

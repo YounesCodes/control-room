@@ -164,7 +164,7 @@ pub(crate) fn shell_command(id: &str, history: bool) -> Result<String, String> {
         ""
     };
     Ok(command(&format!(
-        "printf '\\033]633;ControlRoom;connected\\007'; export TERM=xterm-256color; {integration}exec {shell}"
+        "printf '\\033]633;ControlRoom;connected\\007'; export TERM=xterm-256color CLICOLOR=1; {integration}exec {shell}"
     )))
 }
 pub(crate) fn metrics(
@@ -750,6 +750,15 @@ mod tests {
     use super::*;
 
     #[test]
+    fn mac_shells_turn_on_colored_listings() {
+        assert!(
+            shell_command("macos:zsh", false)
+                .unwrap()
+                .contains("TERM=xterm-256color CLICOLOR=1")
+        );
+    }
+
+    #[test]
     fn a_saved_mac_shell_list_round_trips_in_canonical_order() {
         let listed = catalog(&["macos:fish", "macos:zsh", "macos:bash"], None);
         let stored = stored_form(&listed);
@@ -757,6 +766,15 @@ mod tests {
         let restored = restore(&stored, None).unwrap();
         assert_eq!(restored.shells, listed.shells);
         assert_eq!(restored.shells[1].label, "Bash");
+    }
+
+    #[test]
+    fn mac_shells_turn_on_colored_listings() {
+        assert!(
+            shell_command("macos:zsh", false)
+                .unwrap()
+                .contains("TERM=xterm-256color CLICOLOR=1")
+        );
     }
 
     #[test]

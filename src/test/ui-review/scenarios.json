@@ -1621,8 +1621,8 @@
         "local-shells",
         "admin-not-started",
         "presets",
-        "preset-actions",
-        "preset-save"
+        "preset-settings",
+        "preset-update"
       ],
       "ready": ".app-shell",
       "prepare": {
@@ -1674,24 +1674,48 @@
             "name": "New terminal"
           }
         ],
-        "preset-actions": [
+        "preset-settings": [
           {
             "role": "button",
-            "name": "New terminal"
+            "name": "Open Settings"
           },
           {
-            "role": "button",
-            "name": "Actions for preset Morning checks"
+            "selector": ".settings-navigation button:has-text('Terminal')",
+            "optional": true
+          },
+          {
+            "role": "combobox",
+            "name": "Settings category",
+            "option": "terminal",
+            "optional": true
+          },
+          {
+            "role": "tab",
+            "name": "Presets"
           }
         ],
-        "preset-save": [
+        "preset-update": [
           {
             "role": "button",
-            "name": "New terminal"
+            "name": "Open Settings"
+          },
+          {
+            "selector": ".settings-navigation button:has-text('Terminal')",
+            "optional": true
+          },
+          {
+            "role": "combobox",
+            "name": "Settings category",
+            "option": "terminal",
+            "optional": true
+          },
+          {
+            "role": "tab",
+            "name": "Presets"
           },
           {
             "role": "button",
-            "name": "Presets: Save as preset…"
+            "name": "Update Deploy to the open tabs"
           }
         ]
       },
@@ -1703,8 +1727,8 @@
         "local-shells": ".local-shell-toggle-group",
         "admin-not-started": ".terminal-visible .terminal-notice-action",
         "presets": ".new-terminal-menu button:has-text('Morning checks')",
-        "preset-actions": ".context-menu button:has-text('Update to current tabs')",
-        "preset-save": ".prompt-dialog input"
+        "preset-settings": "#settings-presets button[aria-label='Rename Deploy']",
+        "preset-update": "#settings-presets button:has-text('Update preset')"
       }
     },
     "services": {

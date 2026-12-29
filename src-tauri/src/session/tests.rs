@@ -1109,6 +1109,11 @@ fn a_resolved_local_shell_runs_and_stops_under_conpty() {
         "local shell did not answer typed input: {}",
         String::from_utf8_lossy(&output)
     );
+    assert!(
+        String::from_utf8_lossy(&output).contains("\u{1b}[32m"),
+        "the prompt did not use the configurable green: {:?}",
+        String::from_utf8_lossy(&output)
+    );
 
     let mut killer = super::windows::Killer::new(child.as_ref()).unwrap();
     assert!(map_pty_kill_result(portable_pty::ChildKiller::kill(&mut killer)).is_ok());

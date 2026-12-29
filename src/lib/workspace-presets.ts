@@ -33,17 +33,12 @@ export function presetState(session: WorkspaceSession): PersistedWorkspaceState 
   };
 }
 
-export function presetSummary({ state }: WorkspacePreset): string {
+export function presetSummary(state: PersistedWorkspaceState): string {
   const count = (amount: number, noun: string) => `${amount} ${noun}${amount === 1 ? "" : "s"}`;
   const terminals = count(state.workspaces.length, "terminal");
   return state.terminalGroups.length
     ? `${terminals}, ${count(state.terminalGroups.length, "group")}`
     : terminals;
-}
-
-export function presetNamed(presets: WorkspacePreset[], name: string): WorkspacePreset | null {
-  const wanted = name.trim().toLowerCase();
-  return presets.find((preset) => preset.name.trim().toLowerCase() === wanted) ?? null;
 }
 
 export function preparePreset(

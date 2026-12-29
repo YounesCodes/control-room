@@ -26,7 +26,6 @@ import {
 import { createPortal } from "react-dom";
 import {
   RotateCw,
-  Save,
   SquareSplitHorizontal,
   SquareSplitVertical,
   TextSelect,
@@ -101,7 +100,6 @@ import {
 import {
   addPresetToSession,
   preparePreset,
-  presetNamed,
   presetState,
   presetSummary,
 } from "./lib/workspace-presets";
@@ -530,7 +528,6 @@ type ContextMenuTarget =
   | { kind: "terminal" | "tab" | "pane"; workspaceId: string }
   | { kind: "group"; groupId: string }
   | { kind: "connection"; connectionId: string }
-  | { kind: "preset"; presetId: string }
   | { kind: "selection"; range: Range };
 
 interface OpenContextMenu {
@@ -752,7 +749,6 @@ export function App() {
   const terminalHandlesRef = useRef(new Map<string, TerminalPaneHandle>());
   const [renameTarget, setRenameTarget] = useState<Workspace | null>(null);
   const [presets, setPresets] = useState<WorkspacePreset[] | null>(null);
-  const [presetPrompt, setPresetPrompt] = useState<WorkspacePreset | "new" | null>(null);
   useEffect(() => {
     let current = true;
     api.workspacePresets().then(
@@ -1949,39 +1945,13 @@ export function App() {
     },
     {
       label: "Presets",
-      options: [
-        ...(presets ?? []).map((preset) => ({
-          id: preset.id,
-          label: preset.name,
-          detail: presetSummary(preset),
-          icon: <LayoutTemplate size={16} strokeWidth={1.8} />,
-          onSelect: () => openPreset(preset),
-          menu: {
-            label: `Actions for preset ${preset.name}`,
-            open(event: React.MouseEvent<HTMLElement>) {
-              event.preventDefault();
-              openContextMenu(
-                { kind: "preset", presetId: preset.id },
-                contextMenuAnchor(event.nativeEvent, event.currentTarget),
-                event.currentTarget,
-              );
-            },
-          },
-        })),
-        ...(presets && workspaces.length
-          ? [
-              {
-                id: "save-preset",
-                label: "Save as preset…",
-                icon: <Save size={16} strokeWidth={1.8} />,
-                onSelect: () => {
-                  setNewTerminalMenuOpen(false);
-                  setPresetPrompt("new");
-                },
-              },
-            ]
-          : []),
-      ],
+      options: (presets ?? []).map((preset) => ({
+        id: preset.id,
+        label: preset.name,
+        detail: presetSummary(preset.state),
+        icon: <LayoutTemplate size={16} strokeWidth={1.8} />,
+        onSelect: () => openPreset(preset),
+      })),
     },
     {
       label: "Saved Connections",
@@ -2018,93 +1988,8 @@ export function App() {
   }
 
   async function savePresets(next: WorkspacePreset[]) {
-    try {
-      await api.saveWorkspacePresets(next);
-      setPresets(next);
-    } catch (error) {
-      setActionError(`Could not save presets: ${errorMessage(error)}`);
-    }
-  }
-
-  function replacePreset(preset: WorkspacePreset) {
-    setConfirmState({
-      title: "Update preset",
-      message: `Replace what “${preset.name}” opens with your current tabs and groups?`,
-      confirmLabel: "Update",
-      onConfirm: () => {
-        const state = presetState(workspaceSession.current());
-        void savePresets(
-          (presets ?? []).map((item) => (item.id === preset.id ? { ...item, state } : item)),
-        );
-      },
-    });
-  }
-
-  function submitPresetName(value: string) {
-    const name = value.trim();
-    if (!name || !presetPrompt) return;
-    setPresetPrompt(null);
-    const saved = presets ?? [];
-    if (presetPrompt !== "new") {
-      void savePresets(
-        saved.map((item) => (item.id === presetPrompt.id ? { ...item, name } : item)),
-      );
-      return;
-    }
-    const existing = presetNamed(saved, name);
-    if (existing) {
-      replacePreset(existing);
-      return;
-    }
-    const state = presetState(workspaceSession.current());
-    void savePresets([...saved, { id: crypto.randomUUID(), name, state }]);
-  }
-
-  function presetMenu(preset: WorkspacePreset): ContextMenuContent {
-    const leaveMenu = (action: () => void) => () => {
-      setNewTerminalMenuOpen(false);
-      action();
-    };
-    return {
-      label: `Actions for preset ${preset.name}`,
-      sections: [
-        [
-          {
-            label: "Open",
-            icon: <LayoutTemplate size={14} />,
-            onSelect: () => openPreset(preset),
-          },
-          {
-            label: "Update to current tabs",
-            icon: <Save size={14} />,
-            disabled: !workspaces.length,
-            onSelect: leaveMenu(() => replacePreset(preset)),
-          },
-          {
-            label: "Rename",
-            icon: <Pencil size={14} />,
-            onSelect: leaveMenu(() => setPresetPrompt(preset)),
-          },
-        ],
-        [
-          {
-            label: "Delete preset",
-            icon: <Trash2 size={14} />,
-            danger: true,
-            onSelect: leaveMenu(() =>
-              setConfirmState({
-                title: "Delete preset",
-                message: `Delete “${preset.name}”? Open terminals stay open.`,
-                confirmLabel: "Delete preset",
-                danger: true,
-                onConfirm: () =>
-                  void savePresets((presets ?? []).filter((item) => item.id !== preset.id)),
-              }),
-            ),
-          },
-        ],
-      ],
-    };
+    await api.saveWorkspacePresets(next);
+    setPresets(next);
   }
 
   function closeWorkspace(id: string) {
@@ -2686,10 +2571,6 @@ export function App() {
       case "connection": {
         const connection = connections.find((item) => item.id === target.connectionId);
         return connection ? connectionMenu(connection) : null;
-      }
-      case "preset": {
-        const preset = presets?.find((item) => item.id === target.presetId);
-        return preset ? presetMenu(preset) : null;
       }
       case "selection":
         return {
@@ -4091,8 +3972,11 @@ export function App() {
             onTagUpdated: handleTagUpdated,
             onTagDeleted: handleTagDeleted,
           }}
-          panelsResized={Object.keys(panelSizes).length > 0}
-          onResetPanelSizes={() => setPanelSizes({})}
+          presets={{
+            presets,
+            openTabs: presetState(workspaceSession.current()),
+            onSave: savePresets,
+          }}
           onClose={closeSettings}
           onDirtyChange={setSettingsDirty}
         />
@@ -4178,23 +4062,6 @@ export function App() {
             setRenameGroupTarget(null);
           }}
           onClose={() => setRenameGroupTarget(null)}
-        />
-      )}
-
-      {presetPrompt && (
-        <PromptDialog
-          title={presetPrompt === "new" ? "Save as preset" : "Rename preset"}
-          label="Preset name"
-          description={
-            presetPrompt === "new"
-              ? "Saves your open tabs and groups. Running programs are not saved."
-              : undefined
-          }
-          defaultValue={presetPrompt === "new" ? "" : presetPrompt.name}
-          placeholder="Preset name"
-          submitLabel={presetPrompt === "new" ? "Save" : "Rename"}
-          onSubmit={submitPresetName}
-          onClose={() => setPresetPrompt(null)}
         />
       )}
 

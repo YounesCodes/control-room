@@ -145,8 +145,17 @@ function SettingsFixture() {
           onTagUpdated: () => undefined,
           onTagDeleted: () => undefined,
         }}
-        panelsResized={false}
-        onResetPanelSizes={() => undefined}
+        presets={{
+          presets: [],
+          openTabs: {
+            workspaces: [],
+            activeWorkspaceId: null,
+            terminalGroups: [],
+            terminalLayout: null,
+            panelSizes: {},
+          },
+          onSave: async () => undefined,
+        }}
         onClose={() => true}
         onDirtyChange={() => undefined}
       />
@@ -927,11 +936,11 @@ describe("critical UI in Chromium", () => {
       .element(tabs.getByRole("tab", { name: "Local shells", exact: true }))
       .toHaveFocus();
     await userEvent.keyboard("{ArrowRight}");
+    await expect.element(tabs.getByRole("tab", { name: "Presets", exact: true })).toHaveFocus();
+    await userEvent.keyboard("{ArrowRight}");
     await expect.element(appearance).toHaveFocus();
     await userEvent.keyboard("{ArrowLeft}");
-    await expect
-      .element(tabs.getByRole("tab", { name: "Local shells", exact: true }))
-      .toHaveFocus();
+    await expect.element(tabs.getByRole("tab", { name: "Presets", exact: true })).toHaveFocus();
     await userEvent.keyboard("{ArrowRight}");
     await expect.element(appearance).toHaveFocus();
     await page.getByRole("searchbox", { name: "Search settings" }).fill("terminal");

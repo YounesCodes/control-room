@@ -915,7 +915,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
     await expect.poll(() => active(alphaRow)).toBe("true");
     expect(active(localRow)).not.toBe("true");
     expect(menu.element().contains(document.activeElement)).toBe(true);
-    await userEvent.keyboard("{ArrowUp}{ArrowUp}");
+    await userEvent.keyboard("{ArrowUp}");
     await expect.poll(() => active(localRow)).toBe("true");
     await userEvent.keyboard("{ArrowUp}");
     await expect.poll(() => active(betaRow)).toBe("true");
@@ -4180,6 +4180,11 @@ describe("complete app journeys with typed IPC fixtures", () => {
 
   it("saves the open tabs as a preset and opens it again beside them", async () => {
     await mount();
+    const openPresetSettings = async () => {
+      await page.getByRole("button", { name: "Open Settings" }).click();
+      await page.getByRole("button", { name: "Terminal", exact: true }).click();
+      await page.getByRole("tab", { name: "Presets" }).click();
+    };
     const trigger = page.getByRole("button", { name: "New terminal", exact: true });
     const menu = page.getByRole("dialog", { name: "New terminal" });
     await page.getByRole("button", { name: "Focus terminal", exact: true }).click();
@@ -4189,14 +4194,14 @@ describe("complete app journeys with typed IPC fixtures", () => {
       .click();
     await expect.poll(() => persisted.terminalGroups?.length).toBe(1);
 
-    await trigger.click();
-    await menu.getByRole("button", { name: "Presets: Save as preset…" }).click();
-    await page.getByRole("textbox", { name: /^Preset name/ }).fill("Morning");
-    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.getByRole("button", { name: "Exit terminal focus", exact: true }).click();
+    await openPresetSettings();
+    await page.getByRole("textbox", { name: "New preset" }).fill("Morning");
+    await page.getByRole("button", { name: "Save open tabs" }).click();
     await expect.poll(() => savedPresets.map(({ name }) => name)).toEqual(["Morning"]);
     expect(savedPresets[0].state.workspaces).toHaveLength(2);
+    await page.getByRole("button", { name: "Close Settings" }).click();
 
-    await page.getByRole("button", { name: "Exit terminal focus", exact: true }).click();
     await trigger.click();
     await menu.getByRole("button", { name: "Presets: Morning" }).click();
     await expect.poll(() => persisted.workspaces.length).toBe(4);
@@ -4210,26 +4215,13 @@ describe("complete app journeys with typed IPC fixtures", () => {
       native.invoke.mock.calls.filter(([command]) => command === "close_session"),
     ).toHaveLength(0);
 
-    await trigger.click();
-    await menu.getByRole("button", { name: "Actions for preset Morning" }).click();
-    await expect.element(menu).toBeVisible();
-    await page.getByRole("menuitem", { name: "Rename" }).click();
-    await page.getByRole("textbox", { name: /^Preset name/ }).fill("Deploy");
-    await page.getByRole("button", { name: "Rename", exact: true }).click();
-    await expect.poll(() => savedPresets.map(({ name }) => name)).toEqual(["Deploy"]);
-
-    await trigger.click();
-    await menu.getByRole("button", { name: "Presets: Save as preset…" }).click();
-    await page.getByRole("textbox", { name: /^Preset name/ }).fill("deploy");
-    await page.getByRole("button", { name: "Save", exact: true }).click();
-    expect(savedPresets[0].state.workspaces).toHaveLength(2);
-    await page.getByRole("button", { name: "Update", exact: true }).click();
+    await page.getByRole("button", { name: "Exit terminal focus", exact: true }).click();
+    await openPresetSettings();
+    await page.getByRole("button", { name: "Update Morning to the open tabs" }).click();
+    await page.getByRole("button", { name: "Update preset" }).click();
     await expect.poll(() => savedPresets[0].state.workspaces.length).toBe(4);
-
-    await trigger.click();
-    await menu.getByRole("button", { name: "Actions for preset Deploy" }).click();
-    await page.getByRole("menuitem", { name: "Delete preset" }).click();
-    await page.getByRole("button", { name: "Delete preset", exact: true }).click();
+    await page.getByRole("button", { name: "Delete Morning" }).click();
+    await page.getByRole("button", { name: "Delete preset" }).click();
     await expect.poll(() => savedPresets).toEqual([]);
     expect(persisted.workspaces).toHaveLength(4);
   });

@@ -973,6 +973,9 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
       };
       break;
     }
+    case "save_workspace_presets":
+      result = null;
+      break;
     case "get_workspace_presets":
       result = workspacePresets;
       break;

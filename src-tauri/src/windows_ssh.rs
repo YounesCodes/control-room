@@ -352,6 +352,9 @@ const CONNECTED_MARKER: &str = "\u{1b}]633;ControlRoom;connected\u{7}";
 const MISSING_SHELL: &str = "The selected shell is no longer installed";
 const SSH_COMMAND_LIMIT: usize = 7500;
 
+pub(crate) const CMD_DEFAULT_PROMPT: &str = "$P$G";
+pub(crate) const CMD_COLOR_PROMPT: &str = "$E[32m$P$G$E[0m";
+
 fn default_shell_is_cmd(default_shell: Option<&str>) -> bool {
     default_shell
         .and_then(|path| path.rsplit(['\\', '/']).next())
@@ -397,13 +400,15 @@ fn cmd_launch(shell: &ResolvedShell) -> Option<String> {
     for argument in &shell.arguments {
         program.push(cmd_argument(argument)?);
     }
-    let git_environment = if shell.id == "git-bash" {
-        "set \"MSYSTEM=MINGW64\" & "
+    let environment = if shell.id == "git-bash" {
+        "set \"MSYSTEM=MINGW64\" & ".into()
+    } else if default_shell_is_cmd(Some(&shell.executable)) {
+        format!("(if \"%PROMPT%\"==\"{CMD_DEFAULT_PROMPT}\" set \"PROMPT={CMD_COLOR_PROMPT}\")&")
     } else {
-        ""
+        String::new()
     };
     Some(format!(
-        "if exist {executable} (<nul set /p \"={CONNECTED_MARKER}\"&{git_environment}{}) else (>&2 echo {MISSING_SHELL}& exit 1)",
+        "if exist {executable} (<nul set /p \"={CONNECTED_MARKER}\"&{environment}{}) else (>&2 echo {MISSING_SHELL}& exit 1)",
         program.join(" ")
     ))
 }
@@ -416,13 +421,17 @@ fn powershell_launch(shell: &ResolvedShell) -> Result<String, String> {
         .map(|arg| literal(arg))
         .collect::<Result<Vec<_>, _>>()?
         .join(",");
-    let git_environment = if shell.id == "git-bash" {
-        "$env:MSYSTEM='MINGW64'; "
+    let environment = if shell.id == "git-bash" {
+        "$env:MSYSTEM='MINGW64'; ".into()
+    } else if default_shell_is_cmd(Some(&shell.executable)) {
+        format!(
+            "if (!$env:PROMPT -or $env:PROMPT -eq '{CMD_DEFAULT_PROMPT}') {{ $env:PROMPT='{CMD_COLOR_PROMPT}' }}; "
+        )
     } else {
-        ""
+        String::new()
     };
     Ok(powershell_command(&format!(
-        "$ErrorActionPreference='Stop'; {git_environment}$exe={executable}; if (!(Test-Path -LiteralPath $exe -PathType Leaf)) {{ throw '{MISSING_SHELL}' }}; $arguments=@({arguments}); [Console]::Write([char]27 + ']633;ControlRoom;connected' + [char]7); & $exe @arguments; exit $LASTEXITCODE"
+        "$ErrorActionPreference='Stop'; {environment}$exe={executable}; if (!(Test-Path -LiteralPath $exe -PathType Leaf)) {{ throw '{MISSING_SHELL}' }}; $arguments=@({arguments}); [Console]::Write([char]27 + ']633;ControlRoom;connected' + [char]7); & $exe @arguments; exit $LASTEXITCODE"
     )))
 }
 
@@ -773,6 +782,35 @@ mod tests {
     }
 
     const CMD: &str = r"C:\Windows\System32\cmd.exe";
+    const COLOR_PROMPT: &str = r#"(if "%PROMPT%"=="$P$G" set "PROMPT=$E[32m$P$G$E[0m")&"#;
+
+    #[cfg(windows)]
+    #[test]
+    fn a_remote_command_prompt_colors_its_default_prompt_and_keeps_a_custom_one() {
+        use std::os::windows::process::CommandExt;
+
+        let resolved = shell("cmd", CMD, &["/D"]);
+        for default_shell in [CMD, POWERSHELL] {
+            for (prompt, colored) in [(None, true), (Some("custom$G"), false)] {
+                let mut command = std::process::Command::new(CMD);
+                command
+                    .arg("/D")
+                    .raw_arg(format!(
+                        "/S /C \"{}\"",
+                        launch(&resolved, Some(default_shell)).unwrap()
+                    ))
+                    .stdin(std::process::Stdio::null())
+                    .env_remove("PROMPT");
+                if let Some(prompt) = prompt {
+                    command.env("PROMPT", prompt);
+                }
+                let output = command.output().unwrap();
+                let text = String::from_utf8_lossy(&output.stdout);
+                assert_eq!(text.contains("\u{1b}[32m"), colored, "{text:?}");
+                assert_eq!(text.contains("custom>"), !colored, "{text:?}");
+            }
+        }
+    }
     const POWERSHELL: &str = r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe";
 
     fn shell(id: &str, executable: &str, arguments: &[&str]) -> ResolvedShell {
@@ -809,7 +847,7 @@ mod tests {
             ),
             (
                 shell("cmd", CMD, &["/Q"]),
-                direct(CMD, &format!("\"{CMD}\" /Q")),
+                direct(CMD, &format!("{COLOR_PROMPT}\"{CMD}\" /Q")),
             ),
             (
                 shell("git-bash", bash, &["--login", "-i"]),
@@ -824,7 +862,7 @@ mod tests {
             ),
             (
                 shell("ssh-default", CMD, &[]),
-                direct(CMD, &format!("\"{CMD}\"")),
+                direct(CMD, &format!("{COLOR_PROMPT}\"{CMD}\"")),
             ),
         ];
         for (resolved, expected) in cases {

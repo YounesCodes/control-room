@@ -94,6 +94,10 @@ pub fn command_for(shell: &ResolvedLocalShell) -> CommandBuilder {
     if shell.kind.uses_terminal_type() {
         command.env("TERM", "xterm-256color");
     }
+    #[cfg(target_os = "macos")]
+    if command.get_env("CLICOLOR").is_none() {
+        command.env("CLICOLOR", "1");
+    }
     if let Some(directory) = &shell.working_directory {
         command.cwd(directory);
     }

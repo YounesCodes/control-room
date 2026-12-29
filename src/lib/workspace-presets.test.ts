@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getTerminalLayoutIds } from "./terminal-layout";
-import {
-  addPresetToSession,
-  preparePreset,
-  presetNamed,
-  presetState,
-  presetSummary,
-} from "./workspace-presets";
+import { addPresetToSession, preparePreset, presetState, presetSummary } from "./workspace-presets";
 import { createLocalWorkspace, createRemoteWorkspace } from "./workspace-target";
 import type { LocalShellProfile, SavedConnection, WorkspacePreset } from "../types";
 import type { WorkspaceSession } from "./workspace-session";
@@ -105,10 +99,7 @@ describe("workspace presets", () => {
     expect(next.terminalFocusMode).toBe(false);
   });
 
-  it("describes a preset and finds it by name in any case", () => {
-    const saved = preset(openSession());
-    expect(presetSummary(saved)).toBe("3 terminals, 1 group");
-    expect(presetNamed([saved], " morning ")).toBe(saved);
-    expect(presetNamed([saved], "Evening")).toBeNull();
+  it("describes a preset", () => {
+    expect(presetSummary(preset(openSession()).state)).toBe("3 terminals, 1 group");
   });
 });

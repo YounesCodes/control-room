@@ -25,7 +25,14 @@ vi.mock("../lib/api", () => ({
 vi.mock("@tauri-apps/api/core", () => ({ Channel: class {} }));
 
 import { SettingsPane } from "./SettingsPane";
-import type { AppSettings, AppUpdateInfo, EnvironmentInfo, LocalShellProfile } from "../types";
+import type {
+  AppSettings,
+  AppUpdateInfo,
+  EnvironmentInfo,
+  LocalShellProfile,
+  PersistedWorkspaceState,
+  WorkspacePreset,
+} from "../types";
 import type { AppUpdateState } from "../lib/app-update";
 
 const settings: AppSettings = {
@@ -89,6 +96,23 @@ const updateInfo: AppUpdateInfo = {
   publishedAt: null,
 };
 
+function openTabs(...labels: string[]): PersistedWorkspaceState {
+  return {
+    workspaces: labels.map((label) => ({
+      id: label,
+      label,
+      connectionId: null,
+      localShellId: "bash",
+      view: "terminal",
+      historyPaused: false,
+    })),
+    activeWorkspaceId: labels[0] ?? null,
+    terminalGroups: [],
+    terminalLayout: null,
+    panelSizes: {},
+  };
+}
+
 function renderPane(overrides: Partial<Parameters<typeof SettingsPane>[0]> = {}) {
   const props = {
     settings,
@@ -111,8 +135,7 @@ function renderPane(overrides: Partial<Parameters<typeof SettingsPane>[0]> = {})
       onTagUpdated: vi.fn(),
       onTagDeleted: vi.fn(),
     },
-    panelsResized: false,
-    onResetPanelSizes: vi.fn(),
+    presets: { presets: [], openTabs: openTabs("one", "two"), onSave: vi.fn(async () => {}) },
     onClose: vi.fn(() => true),
     onDirtyChange: vi.fn(),
     ...overrides,
@@ -392,15 +415,55 @@ describe("Settings actions", () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
-  it("resets panel sizes only when a panel was resized", () => {
-    const props = renderPane();
-    fireEvent.click(screen.getByRole("button", { name: "General & Monitoring" }));
-    const reset = () =>
-      screen.getByRole("button", { name: "Reset panel sizes" }) as HTMLButtonElement;
-    expect(reset().disabled).toBe(true);
-    props.rerender(<SettingsPane {...props} panelsResized />);
-    fireEvent.click(reset());
-    expect(props.onResetPanelSizes).toHaveBeenCalledTimes(1);
+  it("saves, renames, updates and deletes presets", async () => {
+    const user = userEvent.setup();
+    const saved = { id: "deploy", name: "Deploy", state: openTabs("old") };
+    const onSave = vi.fn<(presets: WorkspacePreset[]) => Promise<void>>(async () => {});
+    const presets = { presets: [saved], openTabs: openTabs("one", "two"), onSave };
+    renderPane({ presets });
+    await user.click(screen.getByRole("tab", { name: "Presets" }));
+    expect(screen.getByRole("tabpanel", { name: "Presets" })).toBeTruthy();
+
+    await user.type(screen.getByRole("textbox", { name: "New preset" }), " Morning {Enter}");
+    expect(onSave.mock.lastCall![0]).toEqual([
+      saved,
+      { id: expect.any(String), name: "Morning", state: presets.openTabs },
+    ]);
+
+    await user.click(screen.getByRole("button", { name: "Rename Deploy" }));
+    const name = screen.getByRole("textbox", { name: "Rename Deploy" });
+    await user.clear(name);
+    await user.type(name, "Release{Enter}");
+    expect(onSave.mock.lastCall![0]).toEqual([{ ...saved, name: "Release" }]);
+
+    await user.click(screen.getByRole("button", { name: "Update Deploy to the open tabs" }));
+    await user.click(screen.getByRole("button", { name: "Update preset" }));
+    expect(onSave.mock.lastCall![0]).toEqual([{ ...saved, state: presets.openTabs }]);
+
+    await user.click(screen.getByRole("button", { name: "Delete Deploy" }));
+    onSave.mockRejectedValueOnce(new Error("The database is locked"));
+    await user.click(screen.getByRole("button", { name: "Delete preset" }));
+    expect(screen.getByRole("alert").textContent).toBe("The database is locked");
+    await user.click(screen.getByRole("button", { name: "Delete preset" }));
+    expect(onSave.mock.lastCall![0]).toEqual([]);
+  });
+
+  it("does not save a preset without open tabs or before presets load", () => {
+    const onSave = vi.fn(async () => {});
+    const saveButton = () =>
+      screen.getByRole("button", { name: "Save open tabs" }) as HTMLButtonElement;
+    for (const presets of [
+      { presets: [], openTabs: openTabs(), onSave },
+      { presets: null, openTabs: openTabs("one"), onSave },
+    ]) {
+      renderPane({ presets });
+      fireEvent.click(screen.getByRole("tab", { name: "Presets" }));
+      fireEvent.change(screen.getByRole("textbox", { name: "New preset" }), {
+        target: { value: "Morning" },
+      });
+      expect(saveButton().disabled).toBe(true);
+      cleanup();
+    }
   });
 
   it("shows groups and tags with connections and finds them by search", () => {

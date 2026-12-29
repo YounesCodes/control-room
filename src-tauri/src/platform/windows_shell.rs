@@ -4,6 +4,7 @@ use crate::models::{
     is_offered_wsl_distribution_name, wsl_distribution_from_profile_id, wsl_profile_id,
     wsl_profile_label,
 };
+use crate::windows_ssh::{CMD_COLOR_PROMPT, CMD_DEFAULT_PROMPT};
 use std::{
     env,
     path::{Path, PathBuf},
@@ -163,6 +164,13 @@ pub fn load_bundled_conpty_before_windows_11(resource_directory: &Path) -> bool 
 pub(super) fn configure_terminal_environment(command: &mut CommandBuilder, kind: LocalShellKind) {
     if let Some(terminal) = terminal_type(kind) {
         command.env("TERM", terminal);
+    }
+    if kind == LocalShellKind::CommandPrompt
+        && command
+            .get_env("PROMPT")
+            .is_none_or(|prompt| prompt == CMD_DEFAULT_PROMPT)
+    {
+        command.env("PROMPT", CMD_COLOR_PROMPT);
     }
     // OpenTUI's alternate-screen cleanup can close the ConPTY pipes when OpenCode exits.
     if kind == LocalShellKind::GitBash && command.get_env("OTUI_USE_ALTERNATE_SCREEN").is_none() {
@@ -1067,6 +1075,31 @@ mod tests {
             command.env_clear();
             configure_terminal_environment(&mut command, kind);
             assert!(command.get_env("OTUI_USE_ALTERNATE_SCREEN").is_none());
+        }
+    }
+
+    #[test]
+    fn command_prompt_colors_its_default_prompt_and_keeps_a_custom_one() {
+        for (kind, prompt, expected) in [
+            (LocalShellKind::CommandPrompt, None, Some(CMD_COLOR_PROMPT)),
+            (
+                LocalShellKind::CommandPrompt,
+                Some(CMD_DEFAULT_PROMPT),
+                Some(CMD_COLOR_PROMPT),
+            ),
+            (LocalShellKind::CommandPrompt, Some("$T$G"), Some("$T$G")),
+            (LocalShellKind::WindowsPowerShell, None, None),
+        ] {
+            let mut command = CommandBuilder::new("shell.exe");
+            command.env_clear();
+            if let Some(prompt) = prompt {
+                command.env("PROMPT", prompt);
+            }
+            configure_terminal_environment(&mut command, kind);
+            assert_eq!(
+                command.get_env("PROMPT"),
+                expected.map(std::ffi::OsStr::new)
+            );
         }
     }
 
