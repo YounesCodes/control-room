@@ -932,8 +932,8 @@
 
 .terminal-color-presets {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, 150px);
+  gap: 10px;
 }
 
 .terminal-color-preset {
@@ -941,7 +941,7 @@
   display: grid;
   min-width: 0;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: 48px auto;
+  grid-template-rows: 36px auto;
   align-items: center;
 }
 
@@ -964,9 +964,9 @@
 .terminal-color-preset > span {
   position: relative;
   overflow: hidden;
-  padding-left: 14px;
+  padding-left: 11px;
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 550;
   pointer-events: none;
   text-overflow: ellipsis;
@@ -979,19 +979,21 @@
 
 .terminal-color-preset > .icon-button {
   position: relative;
-  margin-right: 6px;
+  width: 26px;
+  height: 26px;
+  margin-right: 5px;
 }
 
 .settings-form .terminal-color-preset > input {
   position: relative;
   width: auto;
   min-width: 0;
-  height: 34px;
+  height: 26px;
   min-height: 0;
   grid-column: 1 / -1;
-  margin: 0 6px;
-  padding: 0 7px;
-  font-size: 14px;
+  margin: 0 5px;
+  padding: 0 5px;
+  font-size: 13px;
   font-weight: 550;
 }
 
@@ -1002,12 +1004,12 @@
   border-radius: 0 0 calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px);
   background: var(--terminal-bg);
   margin: 0 1px 1px;
-  padding: 14px 13px;
+  padding: 9px 11px;
 }
 
 .terminal-color-swatches i {
-  width: 16px;
-  height: 16px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
 }
 
