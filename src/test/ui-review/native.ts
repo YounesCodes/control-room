@@ -415,10 +415,19 @@ const containerTerminals =
       }))
     : [];
 const splitPanes =
-  scenario === "splits" && state !== "focus"
-    ? ["worker", "logs", "db"].slice(0, state === "two-pane" || state === "pane-swap" ? 2 : 3)
+  scenario === "splits" && state !== "focus" && state !== "split-preview"
+    ? ["worker", "logs", "db"].slice(0, state === "three-pane" || state === "before-focus" ? 3 : 2)
     : [];
 const splitTerminals = splitPanes.slice(1).map((label) => ({
+  id: `example-${label}`,
+  connectionId: host.id,
+  localShellId: null,
+  label,
+  view: "terminal" as const,
+  historyPaused: false,
+}));
+const secondGroupPanes = scenario === "splits" && state.startsWith("pane-to-");
+const secondGroupTerminals = (secondGroupPanes ? ["api", "cache", "notes"] : []).map((label) => ({
   id: `example-${label}`,
   connectionId: host.id,
   localShellId: null,
@@ -441,6 +450,7 @@ const workspace: PersistedWorkspaceState = {
         },
         ...containerTerminals,
         ...splitTerminals,
+        ...secondGroupTerminals,
       ]
     : [],
   activeWorkspaceId: containerTerminals[0]?.id ?? (workspaceView ? "example-workspace" : null),
@@ -464,6 +474,20 @@ const workspace: PersistedWorkspaceState = {
                 : leaf("example-logs"),
           },
         },
+        ...(secondGroupPanes
+          ? [
+              {
+                id: "example-group-2",
+                name: "Deploy",
+                layout: {
+                  kind: "split" as const,
+                  direction: "vertical" as const,
+                  first: leaf("example-api"),
+                  second: leaf("example-cache"),
+                },
+              },
+            ]
+          : []),
       ]
     : [],
   terminalLayout: null,

@@ -1496,6 +1496,10 @@ html:not([data-input="pointer"]) .terminal-pane-heading .terminal-pane-grip:focu
   pointer-events: none;
 }
 
+.terminal-drop-layer.under-menus {
+  z-index: 8;
+}
+
 .terminal-drop-source,
 .terminal-drop-target,
 .terminal-drop-preview {
@@ -1560,6 +1564,46 @@ html:not([data-input="pointer"]) .terminal-pane-heading .terminal-pane-grip:focu
 .terminal-drop-preview > span > svg {
   flex: none;
   color: var(--text-muted);
+}
+
+.terminal-drag-caption {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  transform: translate(clamp(8px - 100vw, -50%, 0px), 8px);
+  border-radius: var(--radius-md);
+  background: var(--tooltip-bg);
+  box-shadow: var(--shadow-tooltip);
+  padding: 7px 12px;
+  color: var(--text-strong);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 18px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.terminal-drag-caption small {
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 400;
+}
+
+.terminal-drag-caption[data-invalid] {
+  color: var(--text-muted);
+}
+
+[data-drop-target]::before {
+  box-shadow: inset 0 0 0 1px var(--drop-border);
+  background: var(--drop-fill);
+}
+
+html[data-pane-drag],
+html[data-pane-drag] * {
+  cursor: grabbing;
+  user-select: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1745,6 +1789,24 @@ html:not([data-input="pointer"]) .terminal-pane-heading .terminal-pane-grip:focu
 
 .terminal-arrange-orientation button[aria-pressed="true"] {
   background: var(--button-primary);
+  color: var(--text-strong);
+}
+
+.terminal-arrange-detach {
+  display: flex;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.terminal-arrange-detach:hover {
+  background: var(--fill-hover);
   color: var(--text-strong);
 }
 

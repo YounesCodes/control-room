@@ -4056,6 +4056,121 @@ describe("complete app journeys with typed IPC fixtures", () => {
     expect(element.querySelector(".terminal-drop-layer")).toBeNull();
   });
 
+  it("previews a menu split and moves panes between groups without ending their sessions", async () => {
+    const tab = (id: string, connectionId: string) => ({
+      id,
+      label: id,
+      connectionId,
+      localShellId: null,
+      view: "terminal" as const,
+      historyPaused: false,
+    });
+    const pair = (first: string, second: string) => ({
+      kind: "split" as const,
+      direction: "vertical" as const,
+      first: { kind: "leaf" as const, workspaceId: first },
+      second: { kind: "leaf" as const, workspaceId: second },
+    });
+    persisted = {
+      panelSizes: {},
+      workspaces: ["web", "logs", "api", "cache", "notes"].map((id, index) =>
+        tab(id, index % 2 ? "host-b" : "host-a"),
+      ),
+      activeWorkspaceId: "web",
+      terminalGroups: [
+        { id: "build", name: "Build", layout: pair("web", "logs") },
+        { id: "deploy", name: "Deploy", layout: pair("api", "cache") },
+      ],
+      terminalLayout: null,
+    };
+    await page.viewport(1440, 900);
+    root.render(<App />);
+    await expect.element(page.getByRole("navigation", { name: "Saved connections" })).toBeVisible();
+    await page.getByRole("button", { name: "Focus terminal", exact: true }).click();
+    await expect.poll(() => document.documentElement.dataset.focusTransition).toBeUndefined();
+
+    const layer = () => element.querySelector(".terminal-drop-layer")?.textContent ?? null;
+    await openSplit("Split down");
+    await expect.poll(layer).toBe("Split below web");
+    await userEvent.hover(page.getByRole("button", { name: /^Split right,/ }).element());
+    await expect.poll(layer).toBe("Split right of web");
+    await userEvent.keyboard("{Escape}");
+    await expect.poll(layer).toBeNull();
+
+    const center = (target: Element, x = 0.5, y = 0.5) => {
+      const box = target.getBoundingClientRect();
+      return [box.left + box.width * x, box.top + box.height * y] as const;
+    };
+    const tabAt = (id: string) => element.querySelector(`.session-tabs [data-tab-id="${id}"]`)!;
+    const pane = (id: string) => element.querySelector(`[data-workspace-id="${id}"]`)!;
+    const paneName = (id: string) =>
+      [...element.querySelectorAll(".session-pane-tabs .session-tab-main")].find(
+        (main) => main.querySelector(".session-tab-label")?.textContent === id,
+      )!;
+    const grip = (id: string) =>
+      page.getByRole("button", { name: `Arrange ${id}`, exact: true }).element();
+    const point = (
+      type: string,
+      target: EventTarget,
+      [clientX, clientY]: readonly [number, number],
+    ) =>
+      target.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          pointerId: 31,
+          isPrimary: true,
+          button: 0,
+          clientX,
+          clientY,
+        }),
+      );
+    const caption = () => document.querySelector(".terminal-drag-caption")?.textContent ?? null;
+    const layouts = () =>
+      persisted.terminalGroups!.map(({ name, layout }) => [
+        name,
+        JSON.stringify(layout).match(/(?<="workspaceId":")[^"]+/g),
+      ]);
+
+    point("pointerdown", grip("web"), center(grip("web")));
+    point("pointermove", window, center(tabAt("deploy")));
+    await expect.poll(caption).toBe("Add to DeployHold to open");
+    await expect.poll(() => pane("api").className).toContain("terminal-workspace-pane-visible");
+    await expect.poll(caption).toBe("Add to Deploy");
+    await userEvent.keyboard("{Escape}");
+    await expect.poll(() => pane("web").className).toContain("terminal-workspace-pane-visible");
+    expect(caption()).toBeNull();
+
+    point("pointerdown", grip("web"), center(grip("web")));
+    point("pointermove", window, center(tabAt("build")));
+    await expect.poll(caption).toBe("Already in Build");
+    point("pointermove", window, center(tabAt("deploy")));
+    await expect.poll(() => pane("api").className).toContain("terminal-workspace-pane-visible");
+    await settleMotion(element);
+    point("pointermove", window, center(pane("api"), 0.5, 0.95));
+    await expect.poll(layer).toContain("Dock below api");
+    point("pointerup", window, center(pane("api"), 0.5, 0.95));
+    await expect.poll(layouts).toEqual([["Deploy", ["api", "web", "cache"]]]);
+
+    point("pointerdown", paneName("cache"), center(paneName("cache")));
+    point("pointermove", window, center(element.querySelector(".session-new-terminal")!));
+    await expect.poll(caption).toBe("Move to its own tab");
+    point("pointerup", window, center(element.querySelector(".session-new-terminal")!));
+    await expect.poll(layouts).toEqual([["Deploy", ["api", "web"]]]);
+    expect(stripTabLabels().at(-1)).toBe("cache");
+
+    await page.getByRole("button", { name: /^Open Deploy/ }).click();
+    await userEvent.click(paneName("web"), { button: "right" });
+    await page.getByRole("menuitem", { name: "Move to its own tab" }).click();
+    await expect.poll(layouts).toEqual([]);
+    expect(
+      native.invoke.mock.calls.filter(([command]) => command === "close_session"),
+    ).toHaveLength(0);
+    expect(
+      native.invoke.mock.calls.filter(([command]) => command === "start_session"),
+    ).toHaveLength(5);
+  });
+
   it("reorders a focus-mode group tab by dragging and saves the block order", async () => {
     overrides.set("list_connections", () => [
       fixtures.connection(),

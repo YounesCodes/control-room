@@ -23,6 +23,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { createPortal } from "react-dom";
 import {
   RotateCw,
   SquareSplitHorizontal,
@@ -32,6 +33,7 @@ import {
   Clipboard,
   SquarePlus,
   ListX,
+  SquareArrowOutUpRight,
   Ungroup,
   LayoutPanelLeft,
   Copy,
@@ -89,7 +91,21 @@ import {
   type TabDragOut,
   type WorkspaceTabOption,
 } from "./components/WorkspaceTabScroller";
-import { TerminalDropCaption, TerminalLayoutControls } from "./components/TerminalLayoutControls";
+import {
+  dropCaption,
+  TerminalDropCaption,
+  TerminalLayoutControls,
+} from "./components/TerminalLayoutControls";
+import { usePaneDrag, type PaneDrag } from "./hooks/use-pane-drag";
+import {
+  focusModeTabBlocks,
+  movedPaneLayout,
+  movePane,
+  NOT_ENOUGH_ROOM,
+  proposePaneDrop,
+  type PaneDestination,
+  type PaneDropProposal,
+} from "./lib/pane-moves";
 import { useTerminalLayoutMotion } from "./hooks/use-terminal-layout-motion";
 import { useWorkspacePersistence } from "./hooks/use-workspace-persistence";
 import { useWorkspaceSession } from "./hooks/use-workspace-session";
@@ -521,6 +537,22 @@ interface TabSplit {
   reason: string;
 }
 
+type PaneDrop =
+  | (PaneDropProposal & { kind: "pane" })
+  | {
+      kind: "tab";
+      tabId: string;
+      name: string;
+      valid: boolean;
+      reason: string;
+      x: number;
+      y: number;
+    }
+  | { kind: "own-tab"; valid: true; x: number; y: number };
+
+const MOVE_TOWARD_EDGE = "Move toward an edge to split";
+const SPLIT_PREVIEW_ID = "split-preview";
+
 const tabSplitCaption: Record<TerminalDropZone, (target: string) => string> = {
   center: (target) => target,
   left: (target) => `Split left of ${target}`,
@@ -676,6 +708,7 @@ export function App() {
   const [splitDirection, setSplitDirection] = useState<TerminalSplitDirection>("vertical");
   const [newTerminalMode, setNewTerminalMode] = useState<"tab" | "split">("tab");
   const [tabSplit, setTabSplit] = useState<TabSplit | null>(null);
+  const [pointedSplit, setPointedSplit] = useState<TerminalSplitDirection | null>(null);
   const [scratchpadOpen, setScratchpadOpen] = useState(false);
   const newTerminalButtonRef = useRef<HTMLButtonElement>(null);
   const scratchpadButtonRef = useRef<HTMLButtonElement>(null);
@@ -1204,22 +1237,7 @@ export function App() {
         next.splice(to, 0, current[from]);
         return next;
       }
-      const blocks: { id: string; members: Workspace[] }[] = [];
-      const listedGroups = new Set<string>();
-      for (const workspace of current) {
-        const group = terminalGroupForWorkspace(terminalGroups, workspace.id);
-        if (group) {
-          if (listedGroups.has(group.id)) continue;
-          listedGroups.add(group.id);
-          const members = getTerminalLayoutIds(group.layout).flatMap((memberId) => {
-            const member = current.find((workspace) => workspace.id === memberId);
-            return member ? [member] : [];
-          });
-          blocks.push({ id: group.id, members });
-        } else {
-          blocks.push({ id: workspace.id, members: [workspace] });
-        }
-      }
+      const blocks = focusModeTabBlocks(current, terminalGroups);
       const from = blocks.findIndex((block) => block.id === id);
       if (from < 0) return current;
       const to = Math.max(0, Math.min(targetSlot, blocks.length - 1));
@@ -1593,6 +1611,7 @@ export function App() {
       return;
     }
     setNewTerminalMode(mode);
+    setPointedSplit(null);
     const button = newTerminalButtonRef.current;
     const rect = button ? unscaledRect(button) : null;
     if (rect) {
@@ -1681,35 +1700,174 @@ export function App() {
     if (pendingSplit && splitAvailable) openPendingSplit();
   }, [pendingSplit, splitAvailable]);
 
-  function tabSplitAt(id: string, x: number, y: number): TabSplit | null {
+  const visibleLayout =
+    activeTerminalGroup?.layout ??
+    (activeWorkspace ? createTerminalLayout(activeWorkspace.id) : null);
+
+  function paneZoneAt(x: number, y: number, skip?: string) {
     if (!splitAvailable || !activeWorkspace) return null;
     const bounds = terminalLayoutSurfaceRef.current?.getBoundingClientRect();
     if (!bounds || bounds.width <= 0 || bounds.height <= 0) return null;
     const left = ((x - bounds.left) / bounds.width) * 100;
     const top = ((y - bounds.top) / bounds.height) * 100;
-    const layout = activeTerminalGroup?.layout ?? createTerminalLayout(activeWorkspace.id);
     const panes: Record<string, TerminalPaneRect> = activeTerminalGroup
       ? terminalPaneRects
       : { [activeWorkspace.id]: { left: 0, top: 0, width: 100, height: 100 } };
     for (const [target, rect] of Object.entries(panes)) {
+      if (target === skip) continue;
       const zone = terminalDropZone(
         (left - rect.left) / rect.width,
         (top - rect.top) / rect.height,
       );
-      if (!zone) continue;
-      if (zone === "center")
-        return { id, target, zone, layout, valid: false, reason: "Move toward an edge to split" };
-      const next = insertTerminalBeside(layout, id, target, zone);
-      return {
-        id,
-        target,
-        zone,
-        layout: next,
-        valid: next !== layout && terminalLayoutFits(next, availableTerminalSpace),
-        reason: "Not enough room",
-      };
+      if (zone) return { target, zone };
     }
     return null;
+  }
+
+  function tabSplitAt(id: string, x: number, y: number): TabSplit | null {
+    const over = paneZoneAt(x, y);
+    if (!over || !visibleLayout) return null;
+    const { target, zone } = over;
+    if (zone === "center")
+      return { id, target, zone, layout: visibleLayout, valid: false, reason: MOVE_TOWARD_EDGE };
+    const next = insertTerminalBeside(visibleLayout, id, target, zone);
+    return {
+      id,
+      target,
+      zone,
+      layout: next,
+      valid: next !== visibleLayout && terminalLayoutFits(next, availableTerminalSpace),
+      reason: NOT_ENOUGH_ROOM,
+    };
+  }
+
+  function menuSplitPreview(): TabSplit | null {
+    const direction = pointedSplit ?? (splitting ? splitDirection : null);
+    if (!newTerminalMenuOpen || !splitAvailable || !activeWorkspace || !visibleLayout || !direction)
+      return null;
+    const target = activeWorkspace.id;
+    const layout = splitTerminalLayout(visibleLayout, target, SPLIT_PREVIEW_ID, direction);
+    const { panes } = getTerminalLayoutSurface(
+      layout,
+      visibleTerminalSpace,
+      availableTerminalSpace,
+    );
+    const beside = panes[SPLIT_PREVIEW_ID].left > panes[target].left + 0.01;
+    return {
+      id: SPLIT_PREVIEW_ID,
+      target,
+      zone: beside ? "right" : "bottom",
+      layout,
+      valid: true,
+      reason: "",
+    };
+  }
+
+  function paneDropAt(source: string, x: number, y: number): PaneDrop | null {
+    const session = workspaceSession.current();
+    const home = terminalGroupForWorkspace(session.terminalGroups, source);
+    if (!home || !splitAvailable) return null;
+    const over = document.elementFromPoint(x, y);
+    const strip = over?.closest(".session-tabs");
+    if (strip) {
+      const tab = over?.closest<HTMLElement>("[data-tab-id]");
+      const y = strip.getBoundingClientRect().bottom;
+      if (!tab) return { kind: "own-tab", valid: true, x, y };
+      const tabId = tab.dataset.tabId!;
+      const bounds = tab.getBoundingClientRect();
+      const layout = movedPaneLayout(session, source, { kind: "tab", tabId });
+      const member = workspaces.find((item) => item.id === tabId);
+      const name = member
+        ? workspaceDisplayLabel(member, workspaces)
+        : (terminalGroups.find((group) => group.id === tabId)?.name ?? "");
+      return {
+        kind: "tab",
+        tabId,
+        name,
+        valid: !!layout && terminalLayoutFits(layout, availableTerminalSpace),
+        reason: tabId === home.id ? `Already in ${name}` : NOT_ENOUGH_ROOM,
+        x: bounds.left + bounds.width / 2,
+        y,
+      };
+    }
+    const pane = paneZoneAt(x, y, source);
+    if (!pane || !visibleLayout) return null;
+    const { target, zone } = pane;
+    if (home.id === activeTerminalGroup?.id)
+      return {
+        kind: "pane",
+        ...proposePaneDrop(home.layout, source, target, zone, availableTerminalSpace),
+      };
+    if (zone === "center")
+      return {
+        kind: "pane",
+        target,
+        zone,
+        layout: visibleLayout,
+        valid: false,
+        reason: MOVE_TOWARD_EDGE,
+      };
+    const layout = movedPaneLayout(session, source, { kind: "beside", target, edge: zone });
+    return {
+      kind: "pane",
+      target,
+      zone,
+      layout: layout ?? visibleLayout,
+      valid: !!layout && terminalLayoutFits(layout, availableTerminalSpace),
+      reason: NOT_ENOUGH_ROOM,
+    };
+  }
+
+  function focusPane(id: string) {
+    setActiveWorkspaceId(id);
+    requestAnimationFrame(() => terminalHandlesRef.current.get(id)?.focus());
+  }
+
+  function relocatePane(source: string, destination: PaneDestination) {
+    const newGroupId = crypto.randomUUID();
+    workspaceSession.commit((session) => movePane(session, source, destination, newGroupId));
+    focusPane(source);
+  }
+
+  const paneDragOrigin = useRef<string | null>(null);
+  const { drag: paneDrag, grab: grabPane } = usePaneDrag<PaneDrop>(
+    {
+      start() {
+        paneDragOrigin.current = workspaceSession.current().activeWorkspaceId;
+        setNewTerminalMenuOpen(false);
+      },
+      dropAt: paneDropAt,
+      heldTab: (drop) => (drop?.kind === "tab" && !tabIsOpen(drop.tabId) ? drop.tabId : null),
+      openTab(tabId) {
+        const group = terminalGroups.find((item) => item.id === tabId);
+        if (group) selectTerminalGroup(group);
+        else setActiveWorkspaceId(tabId);
+      },
+      drop(source, drop) {
+        if (!drop?.valid) focusPane(source);
+        else if (drop.kind === "tab") relocatePane(source, { kind: "tab", tabId: drop.tabId });
+        else if (drop.kind === "own-tab") relocatePane(source, { kind: "own-tab" });
+        else if (getTerminalLayoutIds(visibleLayout!).includes(source)) {
+          setTerminalGroups((groups) =>
+            groups.map((group) =>
+              group.id === activeTerminalGroup?.id ? { ...group, layout: drop.layout } : group,
+            ),
+          );
+          focusPane(source);
+        } else if (drop.zone !== "center")
+          relocatePane(source, { kind: "beside", target: drop.target, edge: drop.zone });
+      },
+      cancel() {
+        const origin = paneDragOrigin.current;
+        if (workspaceSession.current().workspaces.some((workspace) => workspace.id === origin))
+          setActiveWorkspaceId(origin);
+      },
+    },
+    tabArrangementKey,
+  );
+
+  function tabIsOpen(tabId: string) {
+    return tabId === (activeTerminalGroup?.id ?? activeWorkspaceId);
   }
 
   function splitWithDraggedTab(id: string, x: number, y: number) {
@@ -2193,6 +2351,25 @@ export function App() {
     };
   }
 
+  function paneMoves(workspace: Workspace): ContextMenuItem[] {
+    const home = terminalFocusMode && terminalGroupForWorkspace(terminalGroups, workspace.id);
+    if (!home) return [];
+    return [
+      {
+        label: "Move to its own tab",
+        icon: <SquareArrowOutUpRight size={14} />,
+        onSelect: () => relocatePane(workspace.id, { kind: "own-tab" }),
+      },
+      ...terminalGroups
+        .filter((group) => group.id !== home.id)
+        .map((group) => ({
+          label: `Move to ${group.name}`,
+          icon: <LayoutPanelLeft size={14} />,
+          onSelect: () => relocatePane(workspace.id, { kind: "tab", tabId: group.id }),
+        })),
+    ];
+  }
+
   function tabMenu(workspace: Workspace, kind: "tab" | "pane"): ContextMenuContent {
     const splittable =
       splitAvailable && existingSplitCandidates.some((item) => item.id === workspace.id);
@@ -2238,6 +2415,7 @@ export function App() {
               },
         ],
         splittable ? splits : [],
+        paneMoves(workspace),
         [
           { label: "Close", icon: <X size={14} />, onSelect: () => closeWorkspace(workspace.id) },
           ...(kind === "tab" ? [closeOthers] : []),
@@ -2615,11 +2793,56 @@ export function App() {
     });
   }
 
-  function renderTabSplitPreview(split: TabSplit) {
-    const label = (id: string) => {
-      const workspace = workspaces.find((item) => item.id === id);
-      return workspace ? workspaceDisplayLabel(workspace, workspaces) : "";
-    };
+  function terminalName(id: string) {
+    const workspace = workspaces.find((item) => item.id === id);
+    return workspace ? workspaceDisplayLabel(workspace, workspaces) : "";
+  }
+
+  function paneDragCaption(drop: PaneDrop) {
+    if (drop.kind === "own-tab") return "Move to its own tab";
+    if (!drop.valid) return drop.reason;
+    if (drop.kind === "pane") return dropCaption[drop.zone](terminalName(drop.target));
+    return `Add to ${drop.name}`;
+  }
+
+  function renderPaneDrag({ source, drop }: PaneDrag<PaneDrop>) {
+    const sourceRect = terminalPaneRects[source];
+    return (
+      <>
+        {sourceRect && (
+          <div className="terminal-drop-layer" aria-hidden="true">
+            <div
+              className="terminal-drop-source"
+              style={getTerminalPanePixels(sourceRect, terminalGeometry.viewport) ?? undefined}
+            />
+          </div>
+        )}
+        {drop?.kind === "pane" &&
+          renderTabSplitPreview({ ...drop, id: source }, dropCaption[drop.zone])}
+        {drop &&
+          drop.kind !== "pane" &&
+          createPortal(
+            <div
+              className="terminal-drag-caption"
+              data-invalid={!drop.valid || undefined}
+              style={{ left: drop.x, top: drop.y }}
+              aria-hidden="true"
+            >
+              <span>{paneDragCaption(drop)}</span>
+              {drop.kind === "tab" && !tabIsOpen(drop.tabId) && <small>Hold to open</small>}
+            </div>,
+            document.body,
+          )}
+        <span className="sr-only" role="status">
+          {drop
+            ? `${terminalName(source)}: ${paneDragCaption(drop)}`
+            : "Drop on a pane, a tab, or the tab bar. Escape cancels."}
+        </span>
+      </>
+    );
+  }
+
+  function renderTabSplitPreview(split: TabSplit, caption = tabSplitCaption[split.zone]) {
     const targetRect = activeTerminalGroup
       ? terminalPaneRects[split.target]
       : { left: 0, top: 0, width: 100, height: 100 };
@@ -2631,16 +2854,21 @@ export function App() {
     const pixels = (rect: TerminalPaneRect | undefined | null) =>
       (rect && getTerminalPanePixels(rect, terminalGeometry.viewport)) ?? undefined;
     return (
-      <div className="terminal-drop-layer" aria-hidden="true">
+      <div
+        className={
+          split.id === SPLIT_PREVIEW_ID ? "terminal-drop-layer under-menus" : "terminal-drop-layer"
+        }
+        aria-hidden="true"
+      >
         {landing ? (
           <div className="terminal-drop-preview" style={pixels(landing)}>
             <TerminalDropCaption zone={split.zone}>
-              {tabSplitCaption[split.zone](label(split.target))}
+              {caption(terminalName(split.target))}
             </TerminalDropCaption>
           </div>
         ) : (
           <div
-            className={`terminal-drop-target ${split.zone === "center" ? "hint" : "invalid"}`}
+            className={`terminal-drop-target ${split.reason === MOVE_TOWARD_EDGE ? "hint" : "invalid"}`}
             style={pixels(targetRect)}
           >
             <span>{split.reason}</span>
@@ -2658,6 +2886,19 @@ export function App() {
           .filter(Boolean)
           .join(" ")}
         data-session-state={workspace.state}
+        data-tab-id={grouped ? undefined : workspace.id}
+        data-drop-target={
+          (!grouped && paneDrag?.drop?.kind === "tab" && paneDrag.drop.tabId === workspace.id) ||
+          undefined
+        }
+        onPointerDown={
+          grouped
+            ? (event) => {
+                if ((event.target as Element).closest(".session-tab-main"))
+                  grabPane(event, workspace.id);
+              }
+            : undefined
+        }
         {...contextMenuTrigger({ kind: grouped ? "pane" : "tab", workspaceId: workspace.id })}
         key={workspace.id}
       >
@@ -2850,6 +3091,7 @@ export function App() {
   if (loading) return <LoadingState label="Starting Control Room…" />;
   if (!settingsContract) return <ErrorState message={bootError ?? "Could not load Settings."} />;
   const settings = settingsContract.current;
+  const splitPreview = tabSplit ?? menuSplitPreview();
   const listedGroups = new Set<string>();
   const workspaceTabOptions = workspaces.flatMap((workspace) => {
     const group = terminalFocusMode
@@ -3162,6 +3404,10 @@ export function App() {
                                 className={active ? "active" : ""}
                                 type="button"
                                 disabled={direction !== null && !canSplitTerminal}
+                                onPointerEnter={() => setPointedSplit(direction)}
+                                onPointerLeave={() => setPointedSplit(null)}
+                                onFocus={() => setPointedSplit(direction)}
+                                onBlur={() => setPointedSplit(null)}
                                 onClick={() => {
                                   setNewTerminalMode(direction ? "split" : "tab");
                                   if (direction) setSplitDirection(direction);
@@ -3220,6 +3466,11 @@ export function App() {
                           className={active ? "session-tab-group active" : "session-tab-group"}
                           role="group"
                           aria-label={group.name}
+                          data-tab-id={group.id}
+                          data-drop-target={
+                            (paneDrag?.drop?.kind === "tab" && paneDrag.drop.tabId === group.id) ||
+                            undefined
+                          }
                           {...contextMenuTrigger({ kind: "group", groupId: group.id })}
                           key={group.id}
                         >
@@ -3487,7 +3738,8 @@ export function App() {
                     );
                   })}
                 </Suspense>
-                {tabSplit && renderTabSplitPreview(tabSplit)}
+                {splitPreview && renderTabSplitPreview(splitPreview)}
+                {paneDrag && renderPaneDrag(paneDrag)}
                 {activeTerminalGroup && (
                   <TerminalLayoutControls
                     key={activeTerminalGroup.id}
@@ -3515,10 +3767,10 @@ export function App() {
                         ),
                       )
                     }
-                    onActivate={(id) => {
-                      setActiveWorkspaceId(id);
-                      requestAnimationFrame(() => terminalHandlesRef.current.get(id)?.focus());
-                    }}
+                    onActivate={focusPane}
+                    dragging={paneDrag?.source ?? null}
+                    onGrab={grabPane}
+                    onDetach={(id) => relocatePane(id, { kind: "own-tab" })}
                   />
                 )}
                 {activeTerminalGroup &&

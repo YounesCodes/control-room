@@ -1431,7 +1431,16 @@
       }
     },
     "splits": {
-      "states": ["before-focus", "focus", "two-pane", "three-pane", "pane-swap"],
+      "states": [
+        "before-focus",
+        "focus",
+        "two-pane",
+        "three-pane",
+        "pane-swap",
+        "split-preview",
+        "pane-to-group",
+        "pane-to-own-tab"
+      ],
       "ready": ".app-shell",
       "prepare": {
         "focus": [
@@ -1469,6 +1478,56 @@
               "y": 0.5
             }
           }
+        ],
+        "split-preview": [
+          {
+            "role": "button",
+            "name": "Focus terminal"
+          },
+          {
+            "role": "button",
+            "name": "New terminal"
+          },
+          {
+            "role": "button",
+            "name": "Split right, side by side"
+          }
+        ],
+        "pane-to-group": [
+          {
+            "role": "button",
+            "name": "Focus terminal"
+          },
+          {
+            "selector": ".terminal-workspace-pane-visible >> nth=0",
+            "hover": true
+          },
+          {
+            "selector": ".terminal-pane-grip >> nth=0",
+            "dragTo": {
+              "selector": ".session-tab-group >> nth=-1",
+              "x": 0.5,
+              "y": 0.5
+            }
+          }
+        ],
+        "pane-to-own-tab": [
+          {
+            "role": "button",
+            "name": "Focus terminal"
+          },
+          {
+            "selector": ".terminal-workspace-pane-visible >> nth=0",
+            "hover": true
+          },
+          {
+            "selector": ".terminal-pane-grip >> nth=0",
+            "dragTo": {
+              "selector": ".session-new-terminal",
+              "x": 0.5,
+              "y": 0.5
+            }
+          }
         ]
       },
       "settled": {
@@ -1476,7 +1535,10 @@
         "focus": ".app-shell.terminal-focus-mode .terminal-pane.terminal-visible",
         "two-pane": ".app-shell.terminal-focus-mode .terminal-layout-divider",
         "three-pane": ".app-shell.terminal-focus-mode .terminal-layout-divider >> nth=1",
-        "pane-swap": ".terminal-drop-preview:has-text('Swap with')"
+        "pane-swap": ".terminal-drop-preview:has-text('Swap with')",
+        "split-preview": ".terminal-drop-preview:has-text('Split')",
+        "pane-to-group": ".terminal-drag-caption",
+        "pane-to-own-tab": ".terminal-drag-caption:has-text('Move to its own tab')"
       },
       "motion": {
         "description": "Focus Mode entry with a three-pane group, sidebar departing",
