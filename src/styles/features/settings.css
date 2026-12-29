@@ -942,7 +942,7 @@
   position: relative;
   display: grid;
   min-width: 0;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   grid-template-rows: 36px auto;
   align-items: center;
 }
@@ -983,7 +983,25 @@
   position: relative;
   width: 26px;
   height: 26px;
+}
+
+.terminal-color-preset > .icon-button:last-of-type {
   margin-right: 5px;
+}
+
+.terminal-color-delete {
+  position: relative;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  padding: 0 5px;
+}
+
+.terminal-color-delete button {
+  min-height: 26px;
+  padding: 0 6px;
+  font-size: 12px;
 }
 
 .settings-form .terminal-color-preset > input {
@@ -1163,10 +1181,4 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-}
-
-.terminal-color-actions > span {
-  color: var(--text);
-  font-size: 13px;
-  margin-right: auto;
 }

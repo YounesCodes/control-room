@@ -680,9 +680,13 @@ describe("Settings actions", () => {
     await user.click(targets.getByRole("button", { name: "Remove All terminals" }));
     expect(targets.getByText("Not used yet")).toBeTruthy();
 
-    await user.click(screen.getByRole("button", { name: "Delete preset" }));
-    await user.click(screen.getByRole("button", { name: "Delete preset" }));
-    expect(screen.queryByLabelText("Preset name")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Delete Work" }));
+    await user.keyboard("{Escape}");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Delete Work" }));
+    await user.keyboard("{Enter}");
+    const confirmation = within(screen.getByRole("group", { name: "Delete Work?" }));
+    await user.click(confirmation.getByRole("button", { name: "Delete" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Default" }));
     expect(screen.queryByRole("group", { name: "Use in" })).toBeNull();
     const presets = within(screen.getByRole("group", { name: "Color presets" }));
     expect(presets.getAllByRole("button")).toEqual([

@@ -601,6 +601,7 @@ const colorPresetStates = new Set<string | null>([
   "terminal-colors",
   "color-preset",
   "color-preset-add",
+  "color-preset-delete",
 ]);
 const productionColors = {
   id: "7d3f7a52-3e0b-4d0e-9f5a-2f6d1c0b8a11",

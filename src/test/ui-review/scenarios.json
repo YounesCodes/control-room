@@ -165,7 +165,8 @@
         "linux-font",
         "terminal-colors",
         "color-preset",
-        "color-preset-add"
+        "color-preset-add",
+        "color-preset-delete"
       ],
       "ready": ".app-shell",
       "prepare": {
@@ -380,6 +381,29 @@
             "role": "button",
             "name": "Add terminals"
           }
+        ],
+        "color-preset-delete": [
+          {
+            "role": "button",
+            "name": "Open Settings"
+          },
+          {
+            "selector": ".settings-navigation button:has-text('Terminal')",
+            "optional": true
+          },
+          {
+            "role": "combobox",
+            "name": "Settings category",
+            "option": "terminal",
+            "optional": true
+          },
+          {
+            "selector": ".terminal-color-presets button[aria-label='Production']"
+          },
+          {
+            "role": "button",
+            "name": "Delete Production"
+          }
         ]
       },
       "settled": {
@@ -395,7 +419,8 @@
         "linux-font": ".settings-page .terminal-appearance-controls input[type='number']",
         "terminal-colors": ".terminal-color-presets button[aria-label='Production']",
         "color-preset": ".terminal-color-chips",
-        "color-preset-add": ".terminal-color-menu"
+        "color-preset-add": ".terminal-color-menu",
+        "color-preset-delete": ".terminal-color-delete"
       },
       "motion": {
         "description": "Settings category reveal, General to Terminal",
