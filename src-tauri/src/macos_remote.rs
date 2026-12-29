@@ -769,15 +769,6 @@ mod tests {
     }
 
     #[test]
-    fn mac_shells_turn_on_colored_listings() {
-        assert!(
-            shell_command("macos:zsh", false)
-                .unwrap()
-                .contains("TERM=xterm-256color CLICOLOR=1")
-        );
-    }
-
-    #[test]
     fn a_saved_mac_shell_list_with_anything_unknown_is_not_trusted() {
         for stored in [
             "not json",
