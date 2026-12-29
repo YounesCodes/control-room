@@ -220,6 +220,8 @@ pub fn run() {
             commands::save_settings,
             commands::get_workspace_state,
             commands::save_workspace_state,
+            commands::get_workspace_presets,
+            commands::save_workspace_presets,
             commands::get_scratchpad_note,
             commands::save_scratchpad_note,
             commands::delete_scratchpad_note,

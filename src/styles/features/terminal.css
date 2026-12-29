@@ -1115,7 +1115,7 @@
   font-weight: 500;
 }
 
-.terminal-target-menu .terminal-target-group > button {
+.terminal-target-menu [data-terminal-target] {
   display: flex;
   min-height: 34px;
   align-items: center;
@@ -1168,25 +1168,40 @@
   text-align: right;
 }
 
-.terminal-target-menu .terminal-target-group > button:focus-visible {
+.terminal-target-menu [data-terminal-target]:focus-visible {
   outline: none;
 }
 
-.terminal-target-menu .terminal-target-group > button:hover,
-.terminal-target-menu .terminal-target-group > button[data-active="true"] {
+.terminal-target-menu [data-terminal-target]:hover,
+.terminal-target-menu [data-terminal-target][data-active="true"] {
   background: var(--fill-active);
   color: var(--text-strong);
 }
 
-.terminal-target-menu[data-keyboard-nav]
-  .terminal-target-group
-  > button:hover:not([data-active="true"]) {
+.terminal-target-menu[data-keyboard-nav] [data-terminal-target]:hover:not([data-active="true"]) {
   background: transparent;
   color: var(--text);
 }
 
-.terminal-target-menu .terminal-target-group > button:active {
+.terminal-target-menu [data-terminal-target]:active {
   background: var(--fill-selected);
+}
+
+.terminal-target-row {
+  position: relative;
+  display: grid;
+}
+
+.terminal-target-row > [data-terminal-target] {
+  padding-right: 40px;
+}
+
+.terminal-target-row > .terminal-target-more {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  width: 28px;
+  height: 28px;
 }
 
 .terminal-target-group {

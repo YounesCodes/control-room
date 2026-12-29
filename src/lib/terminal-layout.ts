@@ -208,6 +208,19 @@ export function createTerminalLayout(workspaceId: string): TerminalLayout {
   return { kind: "leaf", workspaceId };
 }
 
+export function mapTerminalLayoutIds(
+  layout: TerminalLayout,
+  rename: (workspaceId: string) => string,
+): TerminalLayout {
+  return layout.kind === "leaf"
+    ? createTerminalLayout(rename(layout.workspaceId))
+    : {
+        ...layout,
+        first: mapTerminalLayoutIds(layout.first, rename),
+        second: mapTerminalLayoutIds(layout.second, rename),
+      };
+}
+
 export function getTerminalLayoutIds(layout: TerminalLayout): string[] {
   if (layout.kind === "leaf") return [layout.workspaceId];
   return [...getTerminalLayoutIds(layout.first), ...getTerminalLayoutIds(layout.second)];

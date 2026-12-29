@@ -459,6 +459,12 @@ export type PersistedTerminalGroup = {
   layout: PersistedTerminalLayout;
 };
 
+export type WorkspacePreset = {
+  id: string;
+  name: string;
+  state: PersistedWorkspaceState;
+};
+
 export type PersistedTerminalLayout = { "kind": "leaf", workspaceId: string, } | { "kind": "split", direction: "vertical" | "horizontal", ratio?: number, first: PersistedTerminalLayout, second: PersistedTerminalLayout, };
 
 export type ScratchpadNote = {

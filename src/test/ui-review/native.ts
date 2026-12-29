@@ -16,6 +16,7 @@ import type {
   FirewallStatus,
   ListeningSocket,
   PersistedWorkspaceState,
+  WorkspacePreset,
 } from "../../types";
 import registry from "./scenarios.json";
 
@@ -492,6 +493,39 @@ const workspace: PersistedWorkspaceState = {
     : [],
   terminalLayout: null,
 };
+const workspacePresets: WorkspacePreset[] =
+  scenario === "tabs" && state.startsWith("preset")
+    ? ["Morning checks", "Deploy"].map((name, index) => ({
+        id: `example-preset-${index}`,
+        name,
+        state: {
+          ...workspace,
+          workspaces: ["worker", "logs", "db"].slice(index).map((label) => ({
+            id: `example-${label}`,
+            connectionId: host.id,
+            localShellId: null,
+            label,
+            view: "terminal" as const,
+            historyPaused: false,
+          })),
+          activeWorkspaceId: "example-logs",
+          terminalGroups: index
+            ? []
+            : [
+                {
+                  id: "example-group",
+                  name: "Watch",
+                  layout: {
+                    kind: "split" as const,
+                    direction: "vertical" as const,
+                    first: leaf("example-worker"),
+                    second: leaf("example-logs"),
+                  },
+                },
+              ],
+        },
+      }))
+    : [];
 const splitOutputs = [
   [
     "example$ journalctl -u worker.service -f",
@@ -939,6 +973,9 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
       };
       break;
     }
+    case "get_workspace_presets":
+      result = workspacePresets;
+      break;
     case "get_workspace_state":
       result = workspace;
       break;

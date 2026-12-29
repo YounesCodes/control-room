@@ -14,6 +14,8 @@ const api = vi.hoisted(() => ({
   listConnectionGroups: vi.fn(),
   listConnectionTags: vi.fn(),
   saveWorkspaceState: vi.fn(),
+  workspacePresets: vi.fn().mockResolvedValue([]),
+  saveWorkspacePresets: vi.fn().mockResolvedValue(undefined),
   listLocalShells: vi.fn(),
   discoverRemoteShells: vi.fn().mockResolvedValue({
     platform: "linux",

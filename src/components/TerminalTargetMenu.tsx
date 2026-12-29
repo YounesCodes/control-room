@@ -1,5 +1,6 @@
 import { MenuKeyHints } from "./MenuKeyHints";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { MoreHorizontal } from "lucide-react";
+import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 
 export interface TerminalTargetOption {
   id: string;
@@ -7,6 +8,7 @@ export interface TerminalTargetOption {
   detail?: string;
   icon: ReactNode;
   onSelect: () => void;
+  menu?: { label: string; open: (event: MouseEvent<HTMLElement>) => void };
 }
 
 export interface TerminalTargetGroup {
@@ -93,28 +95,51 @@ export function TerminalTargetMenu({
         {sections.map((section) => (
           <div className="terminal-target-group" key={section.label}>
             <strong>{section.label}</strong>
-            {section.options.map(({ option, index }) => (
-              <button
-                type="button"
-                key={option.id}
-                data-terminal-target
-                data-active={index === activeIndex ? "true" : undefined}
-                onFocus={() => setActiveIndex(index)}
-                onMouseEnter={(event) => {
-                  setActiveIndex(index);
-                  setKeyboardNav(false);
-                  event.currentTarget.focus({ preventScroll: true });
-                }}
-                onClick={option.onSelect}
-                aria-label={`${section.label}: ${option.label}`}
-              >
-                <span className="terminal-target-icon">{option.icon}</span>
-                <span className="terminal-target-text">
-                  <span>{option.label}</span>
-                  {option.detail && <small>{option.detail}</small>}
-                </span>
-              </button>
-            ))}
+            {section.options.map(({ option, index }) => {
+              const target = (
+                <button
+                  type="button"
+                  key={option.id}
+                  data-terminal-target
+                  data-active={index === activeIndex ? "true" : undefined}
+                  onFocus={() => setActiveIndex(index)}
+                  onMouseEnter={(event) => {
+                    setActiveIndex(index);
+                    setKeyboardNav(false);
+                    event.currentTarget.focus({ preventScroll: true });
+                  }}
+                  onClick={option.onSelect}
+                  aria-label={`${section.label}: ${option.label}`}
+                >
+                  <span className="terminal-target-icon">{option.icon}</span>
+                  <span className="terminal-target-text">
+                    <span>{option.label}</span>
+                    {option.detail && <small>{option.detail}</small>}
+                  </span>
+                </button>
+              );
+              return option.menu ? (
+                <div
+                  className="terminal-target-row"
+                  key={option.id}
+                  onContextMenu={option.menu.open}
+                >
+                  {target}
+                  <button
+                    type="button"
+                    className="icon-button terminal-target-more"
+                    aria-label={option.menu.label}
+                    aria-haspopup="menu"
+                    title="More actions"
+                    onClick={option.menu.open}
+                  >
+                    <MoreHorizontal size={16} />
+                  </button>
+                </div>
+              ) : (
+                target
+              );
+            })}
           </div>
         ))}
         {footer}

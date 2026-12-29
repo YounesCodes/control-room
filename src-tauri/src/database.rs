@@ -9,7 +9,7 @@ use crate::models::{
     AppSettings, ConnectionGroup, ConnectionTag, HistoryEntry, HistoryInput, HostCapabilities,
     LOG_TAIL_OPTIONS, LocalShellKind, PersistedTerminalGroup, PersistedTerminalLayout,
     PersistedWorkspaceState, SavedConnection, SavedConnectionInput, ScratchpadNote,
-    ScratchpadNoteInput,
+    ScratchpadNoteInput, WorkspacePreset,
 };
 
 #[cfg(any(not(feature = "desktop-e2e"), test))]
@@ -44,6 +44,8 @@ pub(crate) const PERSISTED_WORKSPACE_VIEWS: [&str; 8] = [
 ];
 const REMOVED_WORKSPACE_VIEWS: [&str; 3] = ["overview", "boot", "baselines"];
 const MAX_PERSISTED_WORKSPACES: usize = 100;
+const MAX_WORKSPACE_PRESETS: usize = 50;
+const WORKSPACE_PRESETS_KEY: &str = "workspace_presets";
 const MAX_SPLIT_DEPTH_FOR_UNIQUE_WORKSPACES: usize = MAX_PERSISTED_WORKSPACES - 1;
 
 pub struct Database {
@@ -884,6 +886,30 @@ impl Database {
         Ok(())
     }
 
+    pub fn get_workspace_presets(&self) -> Result<Vec<WorkspacePreset>, String> {
+        let saved = self
+            .get_app_metadata(WORKSPACE_PRESETS_KEY)?
+            .and_then(|payload| serde_json::from_str::<Vec<serde_json::Value>>(&payload).ok())
+            .unwrap_or_default();
+        let mut presets: Vec<WorkspacePreset> = Vec::new();
+        for value in saved {
+            let Ok(preset) = serde_json::from_value(value) else {
+                continue;
+            };
+            presets.push(preset);
+            if validate_workspace_presets(&presets).is_err() {
+                presets.pop();
+            }
+        }
+        Ok(presets)
+    }
+
+    pub fn save_workspace_presets(&self, presets: &[WorkspacePreset]) -> Result<(), String> {
+        validate_workspace_presets(presets)?;
+        let payload = serde_json::to_string(presets).map_err(|error| error.to_string())?;
+        self.set_app_metadata(WORKSPACE_PRESETS_KEY, &payload)
+    }
+
     pub fn get_scratchpad_note(
         &self,
         scope: &str,
@@ -1036,6 +1062,33 @@ fn panel_size_bounds(key: &str) -> Option<(u32, u32)> {
     } else {
         None
     }
+}
+
+fn validate_workspace_presets(presets: &[WorkspacePreset]) -> Result<(), String> {
+    if presets.len() > MAX_WORKSPACE_PRESETS {
+        return Err(format!(
+            "You can save up to {MAX_WORKSPACE_PRESETS} presets"
+        ));
+    }
+    let mut ids = std::collections::HashSet::new();
+    let mut names = std::collections::HashSet::new();
+    for preset in presets {
+        if Uuid::parse_str(&preset.id).is_err() || !ids.insert(preset.id.as_str()) {
+            return Err("Preset contains an invalid identifier".into());
+        }
+        let name = preset.name.trim();
+        if name.is_empty() || name.chars().count() > 80 || name.chars().any(char::is_control) {
+            return Err("Preset name is invalid".into());
+        }
+        if !names.insert(name.to_lowercase()) {
+            return Err(format!("A preset named “{name}” already exists"));
+        }
+        if preset.state.workspaces.is_empty() {
+            return Err("A preset needs at least one terminal".into());
+        }
+        validate_workspace_state(&preset.state)?;
+    }
+    Ok(())
 }
 
 fn validate_workspace_state(state: &PersistedWorkspaceState) -> Result<(), String> {

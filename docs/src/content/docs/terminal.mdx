@@ -7,7 +7,9 @@ import DemoVideo from "../../components/DemoVideo.astro";
 import splitPanes from "../../assets/videos/split-panes.mp4";
 import splitPanesPoster from "../../assets/videos/split-panes-poster.png";
 
-Each tab holds a terminal on a saved host or a [local shell](/control-room/local-terminals/). Select a host in the sidebar to open one, or use **New terminal** at the end of the tab bar. Opening the same host twice gives you two separate sessions.
+Each tab holds a terminal on a saved host or a [local shell](/control-room/local-terminals/). Select a host in the sidebar to open it, or to go back to it if it is already open. For another session on the same host, point at the host and select its **+**.
+
+**New terminal**, at the end of the tab bar, lists your local shells. In focus mode or a narrow window, where the sidebar is hidden, it lists your hosts too.
 
 ## Find text
 
@@ -42,6 +44,20 @@ In focus mode, one tab can hold several terminals side by side. A group can mix 
   label="Turning on focus mode, then using Split right and Split down to put two hosts and a local shell in one group."
 />
 
-Right-click a terminal and choose **Split right** or **Split down**, or drag a tab onto the terminal. Right-click a group's tab to rename it or **Ungroup** it.
+Right-click a terminal and choose **Split right** or **Split down**, or drag a tab onto the terminal. The app shows where the new terminal will go before you open it. Right-click a group's tab to rename it or **Ungroup** it.
+
+To move a terminal, drag the dotted handle in its corner, or its name in the **Panes** bar:
+
+- Onto another terminal in the group, to swap them or place it on one side.
+- Onto another tab, to add it on the right. Hold it there for a moment to open that tab and choose the exact side.
+- Onto an empty part of the tab bar, to give it its own tab.
+
+Its session keeps running. You can also right-click its name in the **Panes** bar and choose **Move to its own tab** or another group.
+
+## Presets
+
+A preset reopens a set of tabs and split groups you use often. Open them, then choose **New terminal > Save as preset**.
+
+Presets are listed in the **New terminal** menu. Opening one adds its tabs to the ones you have and never closes a running session. Each terminal starts a new session, and programs that were running are not saved. Use the **...** button beside a preset to update, rename, or delete it.
 
 For copy, paste, and other keys, see [Keyboard shortcuts](/control-room/reference/keyboard-shortcuts/).

@@ -83,6 +83,7 @@ fn declarations(config: &Config) -> Vec<String> {
         PersistedWorkspace::decl(config),
         PersistedWorkspaceState::decl(config),
         PersistedTerminalGroup::decl(config),
+        WorkspacePreset::decl(config),
         PersistedTerminalLayout::decl(config),
         ScratchpadNote::decl(config),
         ScratchpadNoteInput::decl(config),

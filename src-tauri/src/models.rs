@@ -806,6 +806,17 @@ pub struct PersistedWorkspaceState {
     pub terminal_layout: Option<PersistedTerminalLayout>,
 }
 
+/// A saved set of tabs and terminal groups. The Workspace identifiers in `state`
+/// only link its tabs to its layouts; opening a preset gives every tab a new one.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspacePreset {
+    pub id: String,
+    pub name: String,
+    pub state: PersistedWorkspaceState,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]

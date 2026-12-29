@@ -1141,7 +1141,7 @@
       }
     },
     "sidebar": {
-      "states": ["short", "long", "menu-open"],
+      "states": ["short", "long", "menu-open", "search"],
       "ready": ".app-shell",
       "prepare": {
         "short": [
@@ -1169,12 +1169,24 @@
             "role": "button",
             "name": "Open actions for Example host"
           }
+        ],
+        "search": [
+          {
+            "selector": ".compact-navigation-toggle",
+            "optional": true
+          },
+          {
+            "role": "textbox",
+            "name": "Filter connections by name, group, or tag",
+            "fill": "example-1"
+          }
         ]
       },
       "settled": {
         "short": ".feature-nav button.active",
         "long": ".feature-nav button.active",
-        "menu-open": ".host-row.menu-open"
+        "menu-open": ".host-row.menu-open",
+        "search": ".host-list .host-row >> nth=0"
       }
     },
     "logs": {
@@ -1607,7 +1619,10 @@
         "focus-menu",
         "new-terminal",
         "local-shells",
-        "admin-not-started"
+        "admin-not-started",
+        "presets",
+        "preset-actions",
+        "preset-save"
       ],
       "ready": ".app-shell",
       "prepare": {
@@ -1652,6 +1667,32 @@
             "role": "tab",
             "name": "Local shells"
           }
+        ],
+        "presets": [
+          {
+            "role": "button",
+            "name": "New terminal"
+          }
+        ],
+        "preset-actions": [
+          {
+            "role": "button",
+            "name": "New terminal"
+          },
+          {
+            "role": "button",
+            "name": "Actions for preset Morning checks"
+          }
+        ],
+        "preset-save": [
+          {
+            "role": "button",
+            "name": "New terminal"
+          },
+          {
+            "role": "button",
+            "name": "Presets: Save as preset…"
+          }
         ]
       },
       "settled": {
@@ -1660,7 +1701,10 @@
         "focus-menu": ".app-shell.terminal-focus-mode:has(.session-tab-wrap.active[data-session-state='connected']) .session-tab-overflow-menu [aria-current='page']",
         "new-terminal": ".new-terminal-menu button:has-text('WSL: Ubuntu-24.04')",
         "local-shells": ".local-shell-toggle-group",
-        "admin-not-started": ".terminal-visible .terminal-notice-action"
+        "admin-not-started": ".terminal-visible .terminal-notice-action",
+        "presets": ".new-terminal-menu button:has-text('Morning checks')",
+        "preset-actions": ".context-menu button:has-text('Update to current tabs')",
+        "preset-save": ".prompt-dialog input"
       }
     },
     "services": {

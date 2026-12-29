@@ -74,6 +74,8 @@ vi.mock("../lib/api", () => {
         administratorStatus: "disabled",
       }),
       saveWorkspaceState: savedLayout.save,
+      workspacePresets: vi.fn().mockResolvedValue([]),
+      saveWorkspacePresets: vi.fn().mockResolvedValue(undefined),
       scratchpadNote: async () => null,
       currentAppVersion: async () => "0.8.2",
       pendingUpdateNotice: async () => null,

@@ -692,6 +692,52 @@
       ]
     },
     {
+      "name": "Presets",
+      "docs": "terminal.mdx#presets",
+      "capture": [
+        {
+          "scenario": "tabs",
+          "states": ["presets", "preset-actions", "preset-save"]
+        }
+      ],
+      "entryPoints": [
+        {
+          "kind": "menu",
+          "role": "button",
+          "name": "Presets: Morning checks",
+          "within": {
+            "role": "dialog",
+            "name": "New terminal"
+          },
+          "fixture": {
+            "scenario": "tabs",
+            "state": "presets"
+          },
+          "open": [
+            {
+              "role": "button",
+              "name": "New terminal"
+            }
+          ]
+        },
+        {
+          "kind": "menu",
+          "role": "button",
+          "name": "Presets: Save as preset…",
+          "within": {
+            "role": "dialog",
+            "name": "New terminal"
+          },
+          "open": [
+            {
+              "role": "button",
+              "name": "New terminal"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Find in terminal",
       "docs": "terminal.mdx",
       "capture": [
@@ -1127,7 +1173,7 @@
         },
         {
           "scenario": "sidebar",
-          "states": ["short", "long", "menu-open"]
+          "states": ["short", "long", "menu-open", "search"]
         }
       ],
       "entryPoints": [

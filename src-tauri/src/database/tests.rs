@@ -1314,6 +1314,101 @@ fn panel_sizes_survive_database_reopen_and_reset() {
     );
 }
 
+fn preset(name: &str) -> WorkspacePreset {
+    let tabs: Vec<String> = (0..2).map(|_| Uuid::new_v4().to_string()).collect();
+    WorkspacePreset {
+        id: Uuid::new_v4().to_string(),
+        name: name.into(),
+        state: PersistedWorkspaceState {
+            workspaces: tabs
+                .iter()
+                .map(|id| crate::models::PersistedWorkspace {
+                    id: id.clone(),
+                    label: Some("logs".into()),
+                    connection_id: None,
+                    local_shell_id: Some("git-bash".into()),
+                    remote_shell: None,
+                    container: None,
+                    view: "terminal".into(),
+                    history_paused: false,
+                })
+                .collect(),
+            active_workspace_id: Some(tabs[1].clone()),
+            ..Default::default()
+        },
+    }
+}
+
+#[test]
+fn workspace_presets_survive_a_reopen_apart_from_the_open_session() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("control-room.db");
+    let presets = vec![preset("Morning"), preset("Deploy")];
+    {
+        let database = Database::open(&path).unwrap();
+        assert!(database.get_workspace_presets().unwrap().is_empty());
+        database.save_workspace_presets(&presets).unwrap();
+        database
+            .save_workspace_state(&PersistedWorkspaceState::default())
+            .unwrap();
+    }
+    let database = Database::open(&path).unwrap();
+    assert_eq!(database.get_workspace_presets().unwrap(), presets);
+}
+
+#[test]
+fn an_unreadable_workspace_preset_does_not_hide_the_others() {
+    let directory = tempfile::tempdir().unwrap();
+    let database = Database::open(&directory.path().join("control-room.db")).unwrap();
+    let kept = preset("Morning");
+    let mut unknown_shell = preset("Broken");
+    unknown_shell.state.workspaces[0].local_shell_id = Some("wt.exe".into());
+    let payload = serde_json::json!([{ "name": "No state" }, unknown_shell, kept, 7]);
+    database
+        .set_app_metadata("workspace_presets", &payload.to_string())
+        .unwrap();
+    assert_eq!(database.get_workspace_presets().unwrap(), vec![kept]);
+
+    database
+        .set_app_metadata("workspace_presets", "not json")
+        .unwrap();
+    assert!(database.get_workspace_presets().unwrap().is_empty());
+}
+
+#[test]
+fn workspace_presets_need_a_unique_name_and_a_terminal() {
+    let directory = tempfile::tempdir().unwrap();
+    let database = Database::open(&directory.path().join("control-room.db")).unwrap();
+    let mut empty = preset("Empty");
+    empty.state = PersistedWorkspaceState::default();
+    let same = preset("Morning");
+    for (presets, error) in [
+        (vec![preset(" ")], "Preset name is invalid"),
+        (vec![preset("a\nb")], "Preset name is invalid"),
+        (
+            vec![preset("Morning"), preset("morning ")],
+            "A preset named “morning” already exists",
+        ),
+        (
+            vec![same.clone(), same],
+            "Preset contains an invalid identifier",
+        ),
+        (vec![empty], "A preset needs at least one terminal"),
+        (
+            (0..51)
+                .map(|index| preset(&format!("Preset {index}")))
+                .collect(),
+            "You can save up to 50 presets",
+        ),
+    ] {
+        assert_eq!(
+            database.save_workspace_presets(&presets).unwrap_err(),
+            error
+        );
+    }
+    assert!(database.get_workspace_presets().unwrap().is_empty());
+}
+
 #[test]
 fn a_wsl_tab_is_restored_with_its_distribution() {
     let directory = tempfile::tempdir().unwrap();

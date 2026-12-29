@@ -12,7 +12,7 @@ use crate::{
         HistoryEntry, HistoryInput, HostCapabilities, HostResources, LOG_TAIL_OPTIONS,
         ListeningSocket, LocalSessionStarted, LocalShellCatalog, PersistedWorkspaceState,
         SavedConnection, SavedConnectionInput, ScratchpadNote, ScratchpadNoteInput, SessionStarted,
-        SettingsContract, SshConfigHosts, StreamStarted, SystemdUnit,
+        SettingsContract, SshConfigHosts, StreamStarted, SystemdUnit, WorkspacePreset,
     },
     platform,
     remote::{
@@ -831,6 +831,21 @@ pub fn save_workspace_state(
     state: PersistedWorkspaceState,
 ) -> Result<(), String> {
     database.save_workspace_state(&state)
+}
+
+#[tauri::command]
+pub fn get_workspace_presets(
+    database: State<'_, Database>,
+) -> Result<Vec<WorkspacePreset>, String> {
+    database.get_workspace_presets()
+}
+
+#[tauri::command]
+pub fn save_workspace_presets(
+    database: State<'_, Database>,
+    presets: Vec<WorkspacePreset>,
+) -> Result<(), String> {
+    database.save_workspace_presets(&presets)
 }
 
 #[tauri::command]

@@ -72,6 +72,7 @@ import type {
   UpdateFailureKind,
   UpdateProgress,
   WindowsService,
+  WorkspacePreset,
 } from "./generated/ipc";
 
 export type {
@@ -148,6 +149,7 @@ export type {
   UpdateFailureKind,
   UpdateProgress,
   WindowsService,
+  WorkspacePreset,
 };
 
 export interface SystemdExplorerState {

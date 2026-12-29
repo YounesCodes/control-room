@@ -5,7 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { runAxe } from "./test/axe";
 import * as fixtures from "./test/app-fixtures";
 import { sshSecurityReport } from "./test/security-fixtures";
-import type { AppSettings, HistoryEntry, PersistedWorkspaceState } from "./types";
+import type { AppSettings, HistoryEntry, PersistedWorkspaceState, WorkspacePreset } from "./types";
 import "@xterm/xterm/css/xterm.css";
 import "@fontsource-variable/inter/opsz.css";
 import "./styles.css";
@@ -41,6 +41,7 @@ let root: Root;
 let element: HTMLDivElement;
 let currentSettings: AppSettings;
 let persisted: PersistedWorkspaceState;
+let savedPresets: WorkspacePreset[] = [];
 let sequence: number;
 let streamOutput: { onmessage: (message: ArrayBuffer) => void } | null;
 const failures = new Map<string, string>();
@@ -106,6 +107,11 @@ async function respond(command: string, args: any = {}) {
       return persisted;
     case "save_workspace_state":
       persisted = args.state;
+      return;
+    case "get_workspace_presets":
+      return savedPresets;
+    case "save_workspace_presets":
+      savedPresets = args.presets;
       return;
     case "current_app_version":
       return "0.8.2";
@@ -237,6 +243,7 @@ beforeEach(async () => {
   native.invoke.mockReset();
   sequence = 0;
   streamOutput = null;
+  savedPresets = [];
   currentSettings = { ...fixtures.settings, restoreTerminalsOnStartup: true };
   persisted = {
     panelSizes: {},
@@ -908,7 +915,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
     await expect.poll(() => active(alphaRow)).toBe("true");
     expect(active(localRow)).not.toBe("true");
     expect(menu.element().contains(document.activeElement)).toBe(true);
-    await userEvent.keyboard("{ArrowUp}");
+    await userEvent.keyboard("{ArrowUp}{ArrowUp}");
     await expect.poll(() => active(localRow)).toBe("true");
     await userEvent.keyboard("{ArrowUp}");
     await expect.poll(() => active(betaRow)).toBe("true");
@@ -925,7 +932,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
     await expect.element(trigger).toHaveFocus();
   });
 
-  it.each([5, 45])(
+  it.each([3, 45])(
     "keeps chooser rows inside the menu with %s saved connections",
     async (count) => {
       const menuCapabilities = ({ connectionId }: { connectionId: string }) =>
@@ -980,7 +987,7 @@ describe("complete app journeys with typed IPC fixtures", () => {
       }
       expect(node.scrollWidth).toBeLessThanOrEqual(node.clientWidth);
       const list = node.querySelector(".menu-scroll")!;
-      if (count === 5) expect(list.scrollHeight).toBeLessThanOrEqual(list.clientHeight);
+      if (count === 3) expect(list.scrollHeight).toBeLessThanOrEqual(list.clientHeight);
       else expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
       const footer = node.querySelector(".menu-footer")!.getBoundingClientRect();
       expect(list.getBoundingClientRect().bottom).toBeLessThanOrEqual(footer.top + 0.5);
@@ -4169,6 +4176,62 @@ describe("complete app journeys with typed IPC fixtures", () => {
     expect(
       native.invoke.mock.calls.filter(([command]) => command === "start_session"),
     ).toHaveLength(5);
+  });
+
+  it("saves the open tabs as a preset and opens it again beside them", async () => {
+    await mount();
+    const trigger = page.getByRole("button", { name: "New terminal", exact: true });
+    const menu = page.getByRole("dialog", { name: "New terminal" });
+    await page.getByRole("button", { name: "Focus terminal", exact: true }).click();
+    await openSplit();
+    await page
+      .getByRole("button", { name: "New local terminal: Command Prompt", exact: true })
+      .click();
+    await expect.poll(() => persisted.terminalGroups?.length).toBe(1);
+
+    await trigger.click();
+    await menu.getByRole("button", { name: "Presets: Save as preset…" }).click();
+    await page.getByRole("textbox", { name: /^Preset name/ }).fill("Morning");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect.poll(() => savedPresets.map(({ name }) => name)).toEqual(["Morning"]);
+    expect(savedPresets[0].state.workspaces).toHaveLength(2);
+
+    await page.getByRole("button", { name: "Exit terminal focus", exact: true }).click();
+    await trigger.click();
+    await menu.getByRole("button", { name: "Presets: Morning" }).click();
+    await expect.poll(() => persisted.workspaces.length).toBe(4);
+    await expect
+      .poll(() => persisted.terminalGroups?.map(({ name }) => name))
+      .toEqual(["Group 1", "Group 2"]);
+    await expect
+      .element(page.getByRole("button", { name: "Exit terminal focus", exact: true }))
+      .toBeVisible();
+    expect(
+      native.invoke.mock.calls.filter(([command]) => command === "close_session"),
+    ).toHaveLength(0);
+
+    await trigger.click();
+    await menu.getByRole("button", { name: "Actions for preset Morning" }).click();
+    await expect.element(menu).toBeVisible();
+    await page.getByRole("menuitem", { name: "Rename" }).click();
+    await page.getByRole("textbox", { name: /^Preset name/ }).fill("Deploy");
+    await page.getByRole("button", { name: "Rename", exact: true }).click();
+    await expect.poll(() => savedPresets.map(({ name }) => name)).toEqual(["Deploy"]);
+
+    await trigger.click();
+    await menu.getByRole("button", { name: "Presets: Save as preset…" }).click();
+    await page.getByRole("textbox", { name: /^Preset name/ }).fill("deploy");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    expect(savedPresets[0].state.workspaces).toHaveLength(2);
+    await page.getByRole("button", { name: "Update", exact: true }).click();
+    await expect.poll(() => savedPresets[0].state.workspaces.length).toBe(4);
+
+    await trigger.click();
+    await menu.getByRole("button", { name: "Actions for preset Deploy" }).click();
+    await page.getByRole("menuitem", { name: "Delete preset" }).click();
+    await page.getByRole("button", { name: "Delete preset", exact: true }).click();
+    await expect.poll(() => savedPresets).toEqual([]);
+    expect(persisted.workspaces).toHaveLength(4);
   });
 
   it("reorders a focus-mode group tab by dragging and saves the block order", async () => {
