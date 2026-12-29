@@ -636,7 +636,11 @@ describe("Settings actions", () => {
     const name = screen.getByLabelText("Preset name") as HTMLInputElement;
     expect(document.activeElement).toBe(name);
     await user.clear(name);
-    await user.type(name, "Work");
+    await user.type(name, "Work{Enter}");
+    expect(screen.queryByLabelText("Preset name")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Rename Work" }));
+    await user.type(screen.getByLabelText("Preset name"), "x{Escape}");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Work" }));
     fireEvent.change(screen.getByLabelText("ANSI 2"), { target: { value: "#ff8800" } });
     const targets = within(screen.getByRole("group", { name: "Use in" }));
     await user.click(targets.getByLabelText("Zsh"));
@@ -662,7 +666,9 @@ describe("Settings actions", () => {
     expect(screen.queryByLabelText("Preset name")).toBeNull();
     expect(screen.queryByRole("group", { name: "Use in" })).toBeNull();
     const presets = within(screen.getByRole("group", { name: "Color presets" }));
-    expect(presets.getAllByRole("button").map((button) => button.textContent)).toEqual(["Default"]);
+    expect(presets.getAllByRole("button")).toEqual([
+      presets.getByRole("button", { name: "Default" }),
+    ]);
   });
 
   it("checks manually even with automatic checks turned off", async () => {

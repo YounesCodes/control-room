@@ -353,10 +353,7 @@
             "option": "terminal",
             "optional": true
           },
-          {
-            "role": "button",
-            "name": "Production"
-          }
+          { "selector": ".terminal-color-presets button[aria-label='Production']" }
         ]
       },
       "settled": {
@@ -370,7 +367,7 @@
         "startup-failed": "#settings-startup .inline-error",
         "linux-package": ".settings-page button:has-text('Open releases')",
         "linux-font": ".settings-page .terminal-appearance-controls input[type='number']",
-        "terminal-colors": ".terminal-color-presets button:has-text('Production')",
+        "terminal-colors": ".terminal-color-presets button[aria-label='Production']",
         "color-preset": ".terminal-color-targets .terminal-color-target-list"
       },
       "motion": {

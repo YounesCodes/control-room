@@ -6,7 +6,7 @@ import {
   type ReactNode,
   type SetStateAction,
 } from "react";
-import { Plus, RotateCcw, Trash2 } from "lucide-react";
+import { Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { LocalShellIcon } from "./LocalShellIcon";
 import {
   ALL_TERMINALS,
@@ -106,29 +106,42 @@ export function TerminalColorSettings({
 }) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
-  const selectName = useRef(false);
+  const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
   const presets = settings.terminalColorPresets;
   const preset = presets.find((item) => item.id === selected);
   const editedId = preset?.id ?? DEFAULT_COLORS;
   const colors: TerminalColors = preset ?? settings;
 
   useEffect(() => {
-    if (!selectName.current) return;
-    selectName.current = false;
     nameRef.current?.focus();
     nameRef.current?.select();
-  }, [editedId]);
+  }, [renaming]);
 
   function select(id: string) {
     setConfirmingDelete(false);
     onSelect(id);
   }
 
+  function rename({ id, name }: { id: string; name: string }) {
+    select(id);
+    setRenaming({ id, name });
+  }
+
+  function setName(id: string, name: string) {
+    onChange((current) => ({
+      ...current,
+      terminalColorPresets: current.terminalColorPresets.map((item) =>
+        item.id === id ? { ...item, name } : item,
+      ),
+    }));
+  }
+
   function create() {
     const id = crypto.randomUUID();
-    onChange((current) => addColorPreset(current, id, colors));
-    selectName.current = true;
+    const next = addColorPreset(settings, id, colors);
+    onChange(next);
     select(id);
+    setRenaming({ id, name: next.terminalColorPresets.at(-1)!.name });
   }
 
   return (
@@ -145,40 +158,64 @@ export function TerminalColorSettings({
         </button>
       </div>
       <div className="terminal-color-presets" role="group" aria-label="Color presets">
-        {[{ id: DEFAULT_COLORS, name: "Default", colors: settings as TerminalColors }]
-          .concat(presets.map((item) => ({ id: item.id, name: item.name, colors: item })))
-          .map((item) => (
+        <div className="terminal-color-preset">
+          <button
+            type="button"
+            aria-label="Default"
+            aria-pressed={editedId === DEFAULT_COLORS}
+            onClick={() => select(DEFAULT_COLORS)}
+          />
+          <span>Default</span>
+          <Swatches colors={settings} />
+        </div>
+        {presets.map((item) => (
+          <div className="terminal-color-preset" key={item.id}>
             <button
-              key={item.id}
               type="button"
+              aria-label={item.name.trim() || "Unnamed"}
               aria-pressed={item.id === editedId}
               onClick={() => select(item.id)}
-            >
-              <span>{item.name.trim() || "Unnamed"}</span>
-              <Swatches colors={item.colors} />
-            </button>
-          ))}
+              onDoubleClick={() => rename(item)}
+            />
+            {renaming?.id === item.id ? (
+              <input
+                ref={nameRef}
+                aria-label="Preset name"
+                value={item.name}
+                maxLength={COLOR_PRESET_NAME_LENGTH}
+                onBlur={() => {
+                  setRenaming(null);
+                  onNameBlur();
+                }}
+                onChange={(event) => setName(item.id, event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter" && event.key !== "Escape") return;
+                  event.preventDefault();
+                  if (event.key === "Escape") setName(item.id, renaming.name);
+                  event.currentTarget
+                    .closest(".terminal-color-preset")
+                    ?.querySelector("button")
+                    ?.focus();
+                }}
+              />
+            ) : (
+              <>
+                <span>{item.name.trim() || "Unnamed"}</span>
+                <button
+                  className="icon-button"
+                  type="button"
+                  aria-label={`Rename ${item.name}`}
+                  title="Rename"
+                  onClick={() => rename(item)}
+                >
+                  <Pencil size={14} />
+                </button>
+              </>
+            )}
+            <Swatches colors={item} />
+          </div>
+        ))}
       </div>
-      {preset && (
-        <label>
-          <span>Preset name</span>
-          <input
-            ref={nameRef}
-            value={preset.name}
-            maxLength={COLOR_PRESET_NAME_LENGTH}
-            onBlur={onNameBlur}
-            onChange={(event) => {
-              const name = event.target.value;
-              onChange((current) => ({
-                ...current,
-                terminalColorPresets: current.terminalColorPresets.map((item) =>
-                  item.id === preset.id ? { ...item, name } : item,
-                ),
-              }));
-            }}
-          />
-        </label>
-      )}
       <div className="terminal-color-grid">
         {terminalColorFields.map(([field, label, example]) => (
           <label className="terminal-color-control" key={field}>

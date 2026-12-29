@@ -931,53 +931,83 @@
 }
 
 .terminal-color-presets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
 }
 
-.terminal-color-presets button {
-  display: flex;
-  max-width: 100%;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 7px;
+.terminal-color-preset {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: 48px auto;
+  align-items: center;
+}
+
+.terminal-color-preset > button[aria-pressed] {
+  position: absolute;
+  inset: 0;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   background: var(--surface-sunken);
-  padding: 9px 11px;
-  color: var(--text-muted);
-  font-size: 12.5px;
-  font-weight: 500;
 }
 
-.terminal-color-presets button:hover {
+.terminal-color-preset > button[aria-pressed]:hover {
   border-color: var(--border-strong);
 }
 
-.terminal-color-presets button[aria-pressed="true"] {
+.terminal-color-preset > button[aria-pressed="true"] {
   border-color: var(--text-muted);
-  color: var(--text-strong);
 }
 
-.terminal-color-presets button > span:first-child {
-  max-width: 160px;
+.terminal-color-preset > span {
+  position: relative;
   overflow: hidden;
+  padding-left: 14px;
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 550;
+  pointer-events: none;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.terminal-color-swatches {
+.terminal-color-preset > button[aria-pressed="true"] ~ span {
+  color: var(--text-strong);
+}
+
+.terminal-color-preset > .icon-button {
+  position: relative;
+  margin-right: 6px;
+}
+
+.settings-form .terminal-color-preset > input {
+  position: relative;
+  width: auto;
+  min-width: 0;
+  height: 34px;
+  min-height: 0;
+  grid-column: 1 / -1;
+  margin: 0 6px;
+  padding: 0 7px;
+  font-size: 14px;
+  font-weight: 550;
+}
+
+.terminal-color-preset > .terminal-color-swatches {
   display: flex;
-  gap: 4px;
-  border-radius: var(--radius-sm);
+  grid-column: 1 / -1;
+  justify-content: space-between;
+  border-radius: 0 0 calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px);
   background: var(--terminal-bg);
-  padding: 5px 6px;
+  margin: 0 1px 1px;
+  padding: 14px 13px;
 }
 
 .terminal-color-swatches i {
-  width: 9px;
-  height: 9px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
 }
 
