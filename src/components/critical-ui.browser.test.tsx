@@ -1155,7 +1155,7 @@ describe("critical UI in Chromium", () => {
     await page.getByRole("combobox", { name: "Settings category" }).selectOptions("terminal");
     await expect.element(page.getByRole("group", { name: "Terminal appearance" })).toBeVisible();
     const appearance = page.getByRole("group", { name: "Terminal appearance" }).element();
-    const preview = appearance.querySelector<HTMLElement>(".terminal-appearance-preview")!;
+    const preview = appearance.querySelector<HTMLElement>(".ansi-preview")!;
     const font = page.getByRole("combobox", { name: "Font family" }).element();
     const size = page.getByRole("spinbutton", { name: "Font size" });
     const colorInput = appearance.querySelector<HTMLInputElement>(
@@ -1167,16 +1167,10 @@ describe("critical UI in Chromium", () => {
       font.getBoundingClientRect().top,
     );
     await size.fill("20");
-    await vi.waitFor(() =>
-      expect(preview.querySelector<HTMLElement>(".ansi-preview")!.style.fontSize).toBe("20px"),
-    );
+    await vi.waitFor(() => expect(preview.style.fontSize).toBe("20px"));
     colorInput.value = "#00ff00";
     colorInput.dispatchEvent(new Event("change", { bubbles: true }));
-    await vi.waitFor(() =>
-      expect(preview.querySelector<HTMLElement>(".ansi-preview")!.style.color).toBe(
-        "rgb(0, 255, 0)",
-      ),
-    );
+    await vi.waitFor(() => expect(preview.style.color).toBe("rgb(0, 255, 0)"));
     const body = container!.querySelector<HTMLElement>(".settings-body")!;
     body.scrollTop = 0;
     await vi.waitFor(() =>
