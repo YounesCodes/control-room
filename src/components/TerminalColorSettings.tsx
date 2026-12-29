@@ -7,7 +7,9 @@ import {
   type ReactNode,
   type SetStateAction,
 } from "react";
+import { createPortal } from "react-dom";
 import { Pencil, Plus, RotateCcw, SquareTerminal, Trash2, X } from "lucide-react";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { LocalShellIcon } from "./LocalShellIcon";
 import {
   ALL_TERMINALS,
@@ -105,7 +107,7 @@ export function TerminalColorSettings({
   onChange: Dispatch<SetStateAction<AppSettings>>;
   onNameBlur: () => void;
 }) {
-  const [deletion, setDeletion] = useState<{ id: string; confirming: boolean } | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const defaultRef = useRef<HTMLButtonElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
@@ -113,19 +115,15 @@ export function TerminalColorSettings({
   const preset = presets.find((item) => item.id === selected);
   const editedId = preset?.id ?? DEFAULT_COLORS;
   const colors: TerminalColors = preset ?? settings;
+  const deleting = presets.find((item) => item.id === deletingId);
 
   useEffect(() => {
     nameRef.current?.focus();
     nameRef.current?.select();
   }, [renaming]);
 
-  function select(id: string) {
-    setDeletion(null);
-    onSelect(id);
-  }
-
   function rename({ id, name }: { id: string; name: string }) {
-    select(id);
+    onSelect(id);
     setRenaming({ id, name });
   }
 
@@ -140,16 +138,21 @@ export function TerminalColorSettings({
 
   function remove(id: string) {
     onChange((current) => removeColorPreset(current, id));
-    setDeletion(null);
+    setDeletingId(null);
     if (id === editedId) onSelect(DEFAULT_COLORS);
     defaultRef.current?.focus();
+  }
+
+  function fallbackName(deletedId: string) {
+    const id = settings.terminalColorAssignments[ALL_TERMINALS];
+    return presets.find((item) => item.id === id && id !== deletedId)?.name ?? "Default";
   }
 
   function create() {
     const id = crypto.randomUUID();
     const next = addColorPreset(settings, id, colors);
     onChange(next);
-    select(id);
+    onSelect(id);
     setRenaming({ id, name: next.terminalColorPresets.at(-1)!.name });
   }
 
@@ -173,7 +176,7 @@ export function TerminalColorSettings({
             type="button"
             aria-label="Default"
             aria-pressed={editedId === DEFAULT_COLORS}
-            onClick={() => select(DEFAULT_COLORS)}
+            onClick={() => onSelect(DEFAULT_COLORS)}
           />
           <span>Default</span>
           <Swatches colors={settings} />
@@ -184,7 +187,7 @@ export function TerminalColorSettings({
               type="button"
               aria-label={item.name.trim() || "Unnamed"}
               aria-pressed={item.id === editedId}
-              onClick={() => select(item.id)}
+              onClick={() => onSelect(item.id)}
               onDoubleClick={() => rename(item)}
             />
             {renaming?.id === item.id ? (
@@ -208,33 +211,6 @@ export function TerminalColorSettings({
                     ?.focus();
                 }}
               />
-            ) : deletion?.id === item.id && deletion.confirming ? (
-              <div
-                className="terminal-color-delete"
-                role="group"
-                aria-label={`Delete ${item.name}?`}
-                onKeyDown={(event) => {
-                  if (event.key !== "Escape") return;
-                  event.preventDefault();
-                  setDeletion({ id: item.id, confirming: false });
-                }}
-              >
-                <button
-                  className="danger-button"
-                  type="button"
-                  autoFocus
-                  onClick={() => remove(item.id)}
-                >
-                  Delete
-                </button>
-                <button
-                  className="secondary-button"
-                  type="button"
-                  onClick={() => setDeletion({ id: item.id, confirming: false })}
-                >
-                  Cancel
-                </button>
-              </div>
             ) : (
               <>
                 <span>{item.name.trim() || "Unnamed"}</span>
@@ -250,10 +226,9 @@ export function TerminalColorSettings({
                 <button
                   className="icon-button danger-text"
                   type="button"
-                  autoFocus={deletion?.id === item.id}
                   aria-label={`Delete ${item.name}`}
                   title="Delete"
-                  onClick={() => setDeletion({ id: item.id, confirming: true })}
+                  onClick={() => setDeletingId(item.id)}
                 >
                   <Trash2 size={14} />
                 </button>
@@ -314,6 +289,22 @@ export function TerminalColorSettings({
           <RotateCcw size={13} /> Reset colors
         </button>
       </div>
+      {deleting &&
+        createPortal(
+          <ConfirmDialog
+            title={`Delete ${deleting.name.trim() || "this preset"}?`}
+            message={
+              Object.values(settings.terminalColorAssignments).includes(deleting.id)
+                ? `Terminals that use it will switch to ${fallbackName(deleting.id)}.`
+                : "No terminals use this preset."
+            }
+            confirmLabel="Delete"
+            danger
+            onConfirm={() => remove(deleting.id)}
+            onClose={() => setDeletingId(null)}
+          />,
+          document.body,
+        )}
     </>
   );
 }

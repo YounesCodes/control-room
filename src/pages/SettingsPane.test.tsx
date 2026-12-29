@@ -681,10 +681,12 @@ describe("Settings actions", () => {
     expect(targets.getByText("Not used yet")).toBeTruthy();
 
     await user.click(screen.getByRole("button", { name: "Delete Work" }));
+    expect(screen.getByText("No terminals use this preset.")).toBeTruthy();
     await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "Delete Work?" })).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Delete Work" }));
     await user.keyboard("{Enter}");
-    const confirmation = within(screen.getByRole("group", { name: "Delete Work?" }));
+    const confirmation = within(screen.getByRole("dialog", { name: "Delete Work?" }));
     await user.click(confirmation.getByRole("button", { name: "Delete" }));
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Default" }));
     expect(screen.queryByRole("group", { name: "Use in" })).toBeNull();

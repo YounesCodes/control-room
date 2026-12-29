@@ -420,7 +420,7 @@
         "terminal-colors": ".terminal-color-presets button[aria-label='Production']",
         "color-preset": ".terminal-color-chips",
         "color-preset-add": ".terminal-color-menu",
-        "color-preset-delete": ".terminal-color-delete"
+        "color-preset-delete": ".modal"
       },
       "motion": {
         "description": "Settings category reveal, General to Terminal",
