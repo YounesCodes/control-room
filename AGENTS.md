@@ -66,6 +66,10 @@ Launching a native Control Room/Tauri app, a visible browser, or desktop E2E tha
 
 Fix failures introduced by the requested change and rerun the affected checks.
 
+## E2E lab
+
+If `~/.config/control-room/e2e-lab.md` exists on this machine, read and follow it. It lists the macOS, Linux and Windows E2E VMs and the desktop E2E runs required before opening a PR.
+
 ## Completion
 
 - After related PRs are merged or closed, reconcile the linked issue: close it if resolved; otherwise leave it open.
