@@ -38,26 +38,10 @@ describe("release notes parsing", () => {
     ]);
   });
 
-  it("compacts a GitHub pull URL to its number", () => {
-    expect(
-      parseReleaseNotes(
-        "- fix: a thing by @someone in https://github.com/someone/some-repo/pull/53",
-      ),
-    ).toEqual([{ kind: "bullets", items: ["A thing (#53)"] }]);
-  });
-
   it("compacts a GitHub issue URL like a pull URL", () => {
     expect(parseReleaseNotes("- Fixes https://github.com/someone/some-repo/issues/12")).toEqual([
       { kind: "bullets", items: ["Fixes #12"] },
     ]);
-  });
-
-  it("compacts a GitHub compare URL to its range", () => {
-    expect(
-      parseReleaseNotes(
-        "**Full Changelog**: https://github.com/someone/some-repo/compare/v0.7.0...v0.7.1",
-      ),
-    ).toEqual([{ kind: "paragraph", text: "Full Changelog: v0.7.0 → v0.7.1" }]);
   });
 
   it("leaves sentence punctuation glued to a compacted URL in place", () => {
@@ -91,28 +75,33 @@ describe("release notes parsing", () => {
     ]);
   });
 
-  it("keeps even a URL crafted to look like markup inert", () => {
-    expect(parseReleaseNotes("https://github.com/a/b/compare/<script>...alert(1)")).toEqual([
-      { kind: "paragraph", text: "<script> → alert(1)" },
-    ]);
-  });
-
-  it("renders the notes GitHub actually generates", () => {
+  it("shows one plain line instead of the pull requests GitHub lists", () => {
     const generated = [
       "## What's Changed",
-      "* fix: streamline terminal creation and clipboard UX by @YounesCodes in https://github.com/YounesCodes/control-room/pull/53",
+      "* fix: streamline terminal creation by @someone in https://github.com/a/b/pull/53",
+      "* chore(deps): bump vite from 8.0.0 to 8.0.1 by @dependabot[bot] in https://github.com/a/b/pull/54",
       "",
+      "## New Contributors",
+      "* @someone made their first contribution in https://github.com/a/b/pull/53",
       "",
-      "**Full Changelog**: https://github.com/YounesCodes/control-room/compare/v0.7.0...v0.7.1",
+      "**Full Changelog**: https://github.com/a/b/compare/v0.7.0...v0.7.1",
     ].join("\n");
 
     expect(parseReleaseNotes(generated)).toEqual([
-      { kind: "heading", text: "What's Changed" },
-      {
-        kind: "bullets",
-        items: ["Streamline terminal creation and clipboard UX (#53)"],
-      },
-      { kind: "paragraph", text: "Full Changelog: v0.7.0 → v0.7.1" },
+      { kind: "paragraph", text: "Bug fixes and improvements." },
+    ]);
+    expect(releaseNotesAreEmpty(generated)).toBe(false);
+  });
+
+  it("keeps written notes and drops pull request lines beside them", () => {
+    const mixed = [
+      "- **Presets.** Reopen a whole workspace.",
+      "- Tidy the tab bar (#61)",
+      "- Bump serde from 1.0.1 to 1.0.2",
+      "- chore: update snapshots",
+    ].join("\n");
+    expect(parseReleaseNotes(mixed)).toEqual([
+      { kind: "bullets", items: ["Presets. Reopen a whole workspace."] },
     ]);
   });
 

@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { main, readReleaseNotes } from "./generate-release-notes.mjs";
+import { checkReadableNotes, main, readReleaseNotes } from "./generate-release-notes.mjs";
 
 vi.mock("node:child_process", () => ({ execFileSync: vi.fn() }));
 
@@ -55,6 +55,38 @@ describe("release notes workflow", () => {
     ]) {
       vi.mocked(execFileSync).mockReturnValue(JSON.stringify(candidate));
       expect(() => main([])).toThrow();
+    }
+  });
+
+  it("accepts short notes and ignores the Download section", () => {
+    const downloads = Array.from({ length: 12 }, (_, index) => `- [File ${index}](https://x)`);
+    expect(() =>
+      checkReadableNotes(
+        [
+          "## Download",
+          "",
+          ...downloads,
+          "",
+          "## What's new",
+          "",
+          "- **Presets.** Reopen tabs.",
+        ].join("\r\n"),
+      ),
+    ).not.toThrow();
+  });
+
+  it("rejects pull request lists, dependency updates, and long notes before building", () => {
+    for (const [body, message] of [
+      ["* Fix tabs by @someone in https://github.com/a/b/pull/53", /pull requests/],
+      ["- Tidy the tab bar (#61)", /pull requests/],
+      ["**Full Changelog**: https://github.com/a/b/compare/v1...v2", /pull requests/],
+      ["- Bump serde from 1.0.1 to 1.0.2", /pull requests/],
+      [Array.from({ length: 9 }, (_, index) => `- Feature ${index}`).join("\n"), /at most 8/],
+      [`- ${"long ".repeat(40)}`, /Shorten/],
+    ]) {
+      expect(() => checkReadableNotes(body)).toThrow(message);
+      vi.mocked(execFileSync).mockReturnValue(JSON.stringify({ ...release, body }));
+      expect(() => main([])).toThrow(message);
     }
   });
 
