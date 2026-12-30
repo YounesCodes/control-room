@@ -265,7 +265,7 @@ mod tests {
         let mut command = CommandBuilder::new(detect_ssh_path().unwrap());
         command.env("TERM", super::super::TERMINAL_TYPE);
         command.args(connection_arguments(&connection, true));
-        command.arg(super::super::interactive_shell_command(false));
+        command.arg(super::super::interactive_shell_command(false, true));
         run_pty(command, |input, rx| {
             expect_output(rx, super::super::CONNECTED_MARKER);
             input

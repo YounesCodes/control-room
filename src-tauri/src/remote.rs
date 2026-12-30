@@ -25,6 +25,7 @@ use crate::{
         SavedConnection, StreamNotice, StreamNoticeEvent, StreamStarted, StreamState,
         StreamStateEvent, SystemdUnit,
     },
+    shell_colors,
     ssh::{
         background_command, connection_arguments, detect_ssh_path, ssh_not_found_message,
         validate_container_id, validate_systemd_unit_id,
@@ -1591,12 +1592,6 @@ fn journal_command(
     ))
 }
 
-/// The shell started inside a container: bash when the image has it, otherwise
-/// sh. It carries no quotes, so the Linux command and the Windows PowerShell
-/// launcher can both pass it as one argument unchanged.
-pub(crate) const CONTAINER_SHELL_SCRIPT: &str =
-    "if command -v bash >/dev/null 2>&1; then exec bash; else exec sh; fi";
-
 /// An interactive shell inside one container, run on a Linux host over the
 /// terminal's own ssh pty. The connected marker means ssh reached the host;
 /// what `docker exec` then reports, such as a stopped container or a missing
@@ -1607,10 +1602,28 @@ pub(crate) const CONTAINER_SHELL_SCRIPT: &str =
 pub(crate) fn docker_exec_command(
     container_id: &str,
     sudo_allowed: bool,
+    color_prompt: bool,
+) -> Result<String, String> {
+    Ok(shell_colors::login_shell_command(&docker_exec_script(
+        container_id,
+        sudo_allowed,
+        color_prompt,
+    )?))
+}
+
+fn docker_exec_script(
+    container_id: &str,
+    sudo_allowed: bool,
+    color_prompt: bool,
 ) -> Result<String, String> {
     let container_id = validate_stable_container_id(container_id)?;
+    let colors: String = shell_colors::container_environment(color_prompt)
+        .iter()
+        .map(|(name, value)| format!("-e {name}='{value}' "))
+        .collect();
     let exec = format!(
-        "docker exec -it -e TERM=xterm-256color '{container_id}' sh -c '{CONTAINER_SHELL_SCRIPT}'"
+        "docker exec -it -e TERM=xterm-256color {colors}'{container_id}' sh -c '{}'",
+        shell_colors::container_start(color_prompt)
     );
     let marker = "printf '\\033]633;ControlRoom;connected\\007'";
     Ok(if sudo_allowed {

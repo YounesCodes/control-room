@@ -1314,6 +1314,101 @@ fn panel_sizes_survive_database_reopen_and_reset() {
     );
 }
 
+fn preset(name: &str) -> WorkspacePreset {
+    let tabs: Vec<String> = (0..2).map(|_| Uuid::new_v4().to_string()).collect();
+    WorkspacePreset {
+        id: Uuid::new_v4().to_string(),
+        name: name.into(),
+        state: PersistedWorkspaceState {
+            workspaces: tabs
+                .iter()
+                .map(|id| crate::models::PersistedWorkspace {
+                    id: id.clone(),
+                    label: Some("logs".into()),
+                    connection_id: None,
+                    local_shell_id: Some("git-bash".into()),
+                    remote_shell: None,
+                    container: None,
+                    view: "terminal".into(),
+                    history_paused: false,
+                })
+                .collect(),
+            active_workspace_id: Some(tabs[1].clone()),
+            ..Default::default()
+        },
+    }
+}
+
+#[test]
+fn workspace_presets_survive_a_reopen_apart_from_the_open_session() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("control-room.db");
+    let presets = vec![preset("Morning"), preset("Deploy")];
+    {
+        let database = Database::open(&path).unwrap();
+        assert!(database.get_workspace_presets().unwrap().is_empty());
+        database.save_workspace_presets(&presets).unwrap();
+        database
+            .save_workspace_state(&PersistedWorkspaceState::default())
+            .unwrap();
+    }
+    let database = Database::open(&path).unwrap();
+    assert_eq!(database.get_workspace_presets().unwrap(), presets);
+}
+
+#[test]
+fn an_unreadable_workspace_preset_does_not_hide_the_others() {
+    let directory = tempfile::tempdir().unwrap();
+    let database = Database::open(&directory.path().join("control-room.db")).unwrap();
+    let kept = preset("Morning");
+    let mut unknown_shell = preset("Broken");
+    unknown_shell.state.workspaces[0].local_shell_id = Some("wt.exe".into());
+    let payload = serde_json::json!([{ "name": "No state" }, unknown_shell, kept, 7]);
+    database
+        .set_app_metadata("workspace_presets", &payload.to_string())
+        .unwrap();
+    assert_eq!(database.get_workspace_presets().unwrap(), vec![kept]);
+
+    database
+        .set_app_metadata("workspace_presets", "not json")
+        .unwrap();
+    assert!(database.get_workspace_presets().unwrap().is_empty());
+}
+
+#[test]
+fn workspace_presets_need_a_unique_name_and_a_terminal() {
+    let directory = tempfile::tempdir().unwrap();
+    let database = Database::open(&directory.path().join("control-room.db")).unwrap();
+    let mut empty = preset("Empty");
+    empty.state = PersistedWorkspaceState::default();
+    let same = preset("Morning");
+    for (presets, error) in [
+        (vec![preset(" ")], "Preset name is invalid"),
+        (vec![preset("a\nb")], "Preset name is invalid"),
+        (
+            vec![preset("Morning"), preset("morning ")],
+            "A preset named “morning” already exists",
+        ),
+        (
+            vec![same.clone(), same],
+            "Preset contains an invalid identifier",
+        ),
+        (vec![empty], "A preset needs at least one terminal"),
+        (
+            (0..51)
+                .map(|index| preset(&format!("Preset {index}")))
+                .collect(),
+            "You can save up to 50 presets",
+        ),
+    ] {
+        assert_eq!(
+            database.save_workspace_presets(&presets).unwrap_err(),
+            error
+        );
+    }
+    assert!(database.get_workspace_presets().unwrap().is_empty());
+}
+
 #[test]
 fn a_wsl_tab_is_restored_with_its_distribution() {
     let directory = tempfile::tempdir().unwrap();
@@ -2484,4 +2579,136 @@ fn database_directory_and_files_are_owner_only_on_unix() {
         fs::metadata(&db_path).unwrap().permissions().mode() & 0o777,
         0o600
     );
+}
+
+fn color_preset(name: &str) -> TerminalColorPreset {
+    TerminalColorPreset {
+        id: Uuid::new_v4().to_string(),
+        name: name.into(),
+        terminal_foreground: "#ffffff".into(),
+        terminal_red: "#ff0000".into(),
+        terminal_green: "#00ff00".into(),
+        terminal_yellow: "#ffff00".into(),
+        terminal_blue: "#0000ff".into(),
+        terminal_magenta: "#ff00ff".into(),
+        terminal_cyan: "#00ffff".into(),
+        terminal_color_prompt: false,
+    }
+}
+
+#[test]
+fn color_presets_round_trip_with_their_terminals_and_reject_bad_ones() {
+    let directory = tempfile::tempdir().unwrap();
+    let database = Database::open(&directory.path().join("control-room.db")).unwrap();
+    let (work, night) = (color_preset("Work"), color_preset("Night"));
+    let settings = AppSettings {
+        terminal_color_assignments: [
+            ("all".to_string(), work.id.clone()),
+            ("zsh".to_string(), night.id.clone()),
+            ("bash".to_string(), "default".to_string()),
+        ]
+        .into(),
+        terminal_color_presets: vec![work.clone(), night.clone()],
+        ..AppSettings::default()
+    };
+    database.save_settings(&settings).unwrap();
+    let saved = database.get_settings().unwrap();
+    assert_eq!(
+        saved.terminal_color_presets,
+        settings.terminal_color_presets
+    );
+    assert_eq!(
+        saved.terminal_color_assignments,
+        settings.terminal_color_assignments
+    );
+
+    for presets in [
+        vec![color_preset(" ")],
+        vec![color_preset("Work"), color_preset("work")],
+        vec![work.clone(), work.clone()],
+        vec![TerminalColorPreset {
+            terminal_red: "red".into(),
+            ..color_preset("Bad")
+        }],
+        (0..=50).map(|n| color_preset(&n.to_string())).collect(),
+    ] {
+        let rejected = AppSettings {
+            terminal_color_presets: presets,
+            ..AppSettings::default()
+        };
+        assert!(database.save_settings(&rejected).is_err());
+    }
+    let unknown = AppSettings {
+        terminal_color_assignments: [("zsh".to_string(), night.id)].into(),
+        ..AppSettings::default()
+    };
+    assert!(database.save_settings(&unknown).is_err());
+}
+
+#[test]
+fn an_unusable_color_preset_does_not_reset_the_other_settings() {
+    let directory = tempfile::tempdir().unwrap();
+    let database = Database::open(&directory.path().join("control-room.db")).unwrap();
+    let (good, bad) = (
+        color_preset("Good"),
+        TerminalColorPreset {
+            terminal_red: "red".into(),
+            ..color_preset("Bad")
+        },
+    );
+    let stored = AppSettings {
+        terminal_font_size: 20,
+        terminal_color_assignments: [
+            ("zsh".to_string(), good.id.clone()),
+            ("bash".to_string(), bad.id.clone()),
+        ]
+        .into(),
+        terminal_color_presets: vec![good.clone(), bad],
+        ..AppSettings::default()
+    };
+    database
+        .connection
+        .lock()
+        .execute(
+            "INSERT INTO application_settings (key, value) VALUES ('settings', ?1)",
+            [serde_json::to_string(&stored).unwrap()],
+        )
+        .unwrap();
+
+    let settings = database.get_settings().unwrap();
+    assert_eq!(settings.terminal_font_size, 20);
+    assert_eq!(settings.terminal_color_presets, std::slice::from_ref(&good));
+    assert_eq!(
+        settings.terminal_color_assignments,
+        [("zsh".to_string(), good.id)].into()
+    );
+}
+
+#[test]
+fn only_a_terminal_whose_colors_ask_for_it_gets_a_colored_prompt() {
+    let work = TerminalColorPreset {
+        terminal_color_prompt: true,
+        ..color_preset("Work")
+    };
+    let mut settings = AppSettings::default();
+    assert!(!settings.colors_prompt("zsh"));
+    settings.terminal_color_assignments = [("zsh".to_string(), work.id.clone())].into();
+    settings.terminal_color_presets = vec![work.clone()];
+    assert!(settings.colors_prompt("zsh"));
+    assert!(!settings.colors_prompt("bash"));
+    settings.terminal_color_assignments = [
+        ("all".to_string(), work.id),
+        ("bash".to_string(), "default".to_string()),
+    ]
+    .into();
+    assert!(settings.colors_prompt("host"));
+    assert!(!settings.colors_prompt("bash"));
+}
+
+#[test]
+fn a_color_preset_saved_without_a_prompt_choice_leaves_prompts_alone() {
+    let mut saved = serde_json::to_value(color_preset("Old")).unwrap();
+    saved.as_object_mut().unwrap().remove("terminalColorPrompt");
+    let preset: TerminalColorPreset = serde_json::from_value(saved).unwrap();
+    assert!(!preset.terminal_color_prompt);
 }

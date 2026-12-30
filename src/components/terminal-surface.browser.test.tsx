@@ -78,6 +78,9 @@ const settings: AppSettings = {
   terminalBlue: "#55aef2",
   terminalMagenta: "#c793ff",
   terminalCyan: "#65d4d1",
+  terminalColorPrompt: false,
+  terminalColorPresets: [],
+  terminalColorAssignments: {},
   defaultLogTail: 200,
   globalHistoryEnabled: false,
   globalSudoEnabled: false,
@@ -965,6 +968,20 @@ it("keeps every terminal on the saved palette through search and tab changes", a
   );
   expectPalette(updated);
   expect(terminals).toHaveLength(4);
+
+  const preset = {
+    ...updated,
+    id: "11111111-1111-4111-8111-111111111111",
+    name: "Work",
+    terminalGreen: "#ff8800",
+  };
+  const greens = () => terminals.map((terminal) => terminal.options.theme?.green);
+  const presets = { ...updated, terminalColorPresets: [preset] };
+  const host = connection().id;
+  render({ ...presets, terminalColorAssignments: { [host]: preset.id, pwsh: preset.id } });
+  await vi.waitFor(() => expect(greens()).toEqual(["#ff8800", "#55cc77", "#55cc77", "#ff8800"]));
+  render({ ...presets, terminalColorAssignments: { all: preset.id, cmd: "default" } });
+  await vi.waitFor(() => expect(greens()).toEqual(["#ff8800", "#ff8800", "#55cc77", "#ff8800"]));
 });
 
 it("puts the reconnect action on the ended-session notice", async () => {

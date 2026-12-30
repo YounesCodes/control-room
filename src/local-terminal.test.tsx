@@ -20,6 +20,8 @@ const api = vi.hoisted(() => ({
   listConnectionTags: vi.fn(),
   listLocalShells: vi.fn(),
   saveWorkspaceState: vi.fn(),
+  workspacePresets: vi.fn().mockResolvedValue([]),
+  saveWorkspacePresets: vi.fn().mockResolvedValue(undefined),
   discoverRemoteShells: vi.fn().mockResolvedValue({
     platform: "linux",
     shells: [],
@@ -136,6 +138,9 @@ const settings: AppSettings = {
   terminalBlue: "#55aef2",
   terminalMagenta: "#c793ff",
   terminalCyan: "#65d4d1",
+  terminalColorPrompt: false,
+  terminalColorPresets: [],
+  terminalColorAssignments: {},
   defaultLogTail: 200,
   globalHistoryEnabled: true,
   globalSudoEnabled: false,
@@ -196,8 +201,12 @@ async function openLocalShell(user: ReturnType<typeof userEvent.setup>, label: s
   await user.click(await screen.findByRole("button", { name: `Local terminals: ${label}` }));
 }
 
+async function openAnotherSession(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(await screen.findByRole("button", { name: `New terminal on ${name}` }));
+}
+
 async function openNewTerminal(user: ReturnType<typeof userEvent.setup>, target: string) {
-  await user.click(await screen.findByRole("button", { name: /New terminal/ }));
+  await user.click(await screen.findByRole("button", { name: "New terminal" }));
   await user.click(await screen.findByRole("button", { name: target }));
 }
 
@@ -312,7 +321,7 @@ describe("Local Terminal", () => {
     expect(
       (await screen.findAllByTestId(/^terminal-/)).some((node) => node.dataset.kind === "remote"),
     ).toBe(true);
-    expect(screen.getByRole("button", { name: /New terminal/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "New terminal" })).toBeTruthy();
   });
 
   it("reuses a restored default terminal without adding another tab", async () => {
@@ -775,19 +784,60 @@ describe("Local Terminal", () => {
         .map((button) => button.getAttribute("aria-label") ?? "");
     }
 
-    it("offers Saved Connections and installed local shells together", async () => {
+    it("lists only local shells while the sidebar shows the hosts", async () => {
       const user = userEvent.setup();
       api.listConnections.mockResolvedValue([host, other]);
       render(<App />);
 
       await openLocalShell(user, "PowerShell 7");
-      await user.click(await screen.findByRole("button", { name: /New terminal/ }));
+      await user.click(screen.getByRole("button", { name: "New terminal" }));
 
-      expect(screen.getByRole("button", { name: "Saved Connections: prod-web" })).toBeTruthy();
-      expect(screen.getByRole("button", { name: "Saved Connections: database" })).toBeTruthy();
       expect(screen.getByRole("button", { name: "Local terminals: PowerShell 7" })).toBeTruthy();
       expect(screen.getByRole("button", { name: "Local terminals: Git Bash" })).toBeTruthy();
       expect(screen.queryByRole("button", { name: "Local terminals: Command Prompt" })).toBeNull();
+      expect(screen.queryByRole("button", { name: /^Saved Connections:/ })).toBeNull();
+    });
+
+    it("lists hosts below the local shells in Focus Mode, where the sidebar is hidden", async () => {
+      const user = userEvent.setup();
+      api.listConnections.mockResolvedValue([host, other]);
+      render(<App />);
+
+      await openLocalShell(user, "PowerShell 7");
+      await user.click(screen.getByLabelText("Focus terminal"));
+      await user.click(screen.getByRole("button", { name: "New terminal" }));
+
+      const menu = screen.getByRole("dialog", { name: "New terminal" });
+      const targets = [...menu.querySelectorAll("[data-terminal-target]")].map((target) =>
+        target.getAttribute("aria-label"),
+      );
+      expect(targets.slice(-2)).toEqual([
+        "Saved Connections: prod-web",
+        "Saved Connections: database",
+      ]);
+      expect(targets[0]).toBe("Local terminals: PowerShell 7");
+    });
+
+    it("keeps hosts in the menu when no local shell is offered", async () => {
+      const user = userEvent.setup();
+      api.listConnections.mockResolvedValue([host]);
+      api.listLocalShells.mockResolvedValue({ profiles: [], administratorStatus: "disabled" });
+      render(<App />);
+
+      await user.click(await screen.findByRole("button", { name: "New terminal" }));
+      expect(screen.getByRole("button", { name: "Saved Connections: prod-web" })).toBeTruthy();
+    });
+
+    it("goes to the open session on click and opens another from the row's +", async () => {
+      const user = userEvent.setup();
+      api.listConnections.mockResolvedValue([host]);
+      render(<App />);
+
+      await openConnection(user, "prod-web");
+      await openConnection(user, "prod-web");
+      expect(await screen.findAllByTestId(/^terminal-/)).toHaveLength(1);
+      await openAnotherSession(user, "prod-web");
+      expect(await screen.findAllByTestId(/^terminal-/)).toHaveLength(2);
     });
 
     it("opens a Saved Connection from a local Workspace", async () => {
@@ -796,7 +846,7 @@ describe("Local Terminal", () => {
       render(<App />);
 
       await openLocalShell(user, "PowerShell 7");
-      await openNewTerminal(user, "Saved Connections: prod-web");
+      await openAnotherSession(user, "prod-web");
 
       const terminals = await screen.findAllByTestId(/^terminal-/);
       expect(terminals.map((terminal) => terminal.dataset.target)).toEqual([
@@ -840,7 +890,7 @@ describe("Local Terminal", () => {
       render(<App />);
 
       await openConnection(user, "prod-web");
-      await openNewTerminal(user, "Saved Connections: database");
+      await openAnotherSession(user, "database");
 
       const terminals = await screen.findAllByTestId(/^terminal-/);
       expect(terminals.map((terminal) => terminal.dataset.target)).toEqual([host.id, other.id]);
@@ -853,7 +903,7 @@ describe("Local Terminal", () => {
       render(<App />);
 
       await openConnection(user, "prod-web");
-      await openNewTerminal(user, "Saved Connections: prod-web");
+      await openAnotherSession(user, "prod-web");
 
       const terminals = await screen.findAllByTestId(/^terminal-/);
       expect(terminals).toHaveLength(2);
@@ -871,7 +921,7 @@ describe("Local Terminal", () => {
       render(<App />);
 
       await openLocalShell(user, "Git Bash");
-      const control = await screen.findByRole("button", { name: /New terminal/ });
+      const control = await screen.findByRole("button", { name: "New terminal" });
       expect(control.hasAttribute("disabled")).toBe(false);
     });
 
@@ -881,7 +931,7 @@ describe("Local Terminal", () => {
       render(<App />);
 
       await openLocalShell(user, "Git Bash");
-      const control = await screen.findByRole("button", { name: /New terminal/ });
+      const control = await screen.findByRole("button", { name: "New terminal" });
       await user.click(control);
       expect(screen.getByRole("dialog", { name: "New terminal" })).toBeTruthy();
 
@@ -897,15 +947,12 @@ describe("Local Terminal", () => {
       render(<App />);
 
       await openLocalShell(user, "Git Bash");
-      await user.click(await screen.findByRole("button", { name: /New terminal/ }));
+      await user.click(await screen.findByRole("button", { name: "New terminal" }));
 
-      expect(document.activeElement).toBe(
-        screen.getByRole("button", { name: "Saved Connections: prod-web" }),
-      );
-      await user.keyboard("{ArrowDown}");
       expect(document.activeElement).toBe(
         screen.getByRole("button", { name: "Local terminals: PowerShell 7" }),
       );
+      await user.keyboard("{ArrowDown}{ArrowUp}");
       await user.keyboard("{Enter}");
 
       const terminals = await screen.findAllByTestId(/^terminal-/);
@@ -935,7 +982,7 @@ describe("Local Terminal", () => {
     render(<App />);
 
     await openLocalShell(user, "Git Bash");
-    await openNewTerminal(user, "Saved Connections: prod-web");
+    await openAnotherSession(user, "prod-web");
 
     expect(screen.queryByRole("group", { name: "Group 1" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "New terminal" }));

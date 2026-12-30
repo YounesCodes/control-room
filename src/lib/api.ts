@@ -36,6 +36,7 @@ import type {
   RemoteShellCatalog,
   WindowsService,
   PersistedWorkspaceState,
+  WorkspacePreset,
   SavedConnection,
   SavedConnectionInput,
   SshConfigHosts,
@@ -363,6 +364,9 @@ export const api = {
   workspaceState: () => invoke<PersistedWorkspaceState>("get_workspace_state"),
   saveWorkspaceState: (state: PersistedWorkspaceState) =>
     invoke<void>("save_workspace_state", { state }),
+  workspacePresets: () => invoke<WorkspacePreset[]>("get_workspace_presets"),
+  saveWorkspacePresets: (presets: WorkspacePreset[]) =>
+    invoke<void>("save_workspace_presets", { presets }),
   scratchpadNote: (scope: ScratchpadScope, ownerId: string, connectionId: string | null) =>
     invoke<ScratchpadNote | null>("get_scratchpad_note", { scope, ownerId, connectionId }),
   saveScratchpadNote: (input: ScratchpadNoteInput) =>

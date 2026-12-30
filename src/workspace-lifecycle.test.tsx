@@ -14,6 +14,8 @@ const api = vi.hoisted(() => ({
   listConnectionGroups: vi.fn(),
   listConnectionTags: vi.fn(),
   saveWorkspaceState: vi.fn(),
+  workspacePresets: vi.fn().mockResolvedValue([]),
+  saveWorkspacePresets: vi.fn().mockResolvedValue(undefined),
   listLocalShells: vi.fn(),
   discoverRemoteShells: vi.fn().mockResolvedValue({
     platform: "linux",
@@ -101,6 +103,9 @@ const settings: AppSettings = {
   terminalBlue: "#55aef2",
   terminalMagenta: "#c793ff",
   terminalCyan: "#65d4d1",
+  terminalColorPrompt: false,
+  terminalColorPresets: [],
+  terminalColorAssignments: {},
   defaultLogTail: 200,
   globalHistoryEnabled: true,
   globalSudoEnabled: false,

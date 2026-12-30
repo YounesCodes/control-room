@@ -87,7 +87,7 @@
 .icon-button:active:not(:disabled),
 .toolbar-button:active:not(:disabled),
 .app-bar-button:active:not(:disabled),
-.host-menu:active:not(:disabled),
+.host-action:active:not(:disabled),
 .session-strip-button:active:not(:disabled),
 .session-tab-menu-button:active,
 .session-new-terminal:active:not(:disabled),
@@ -98,7 +98,7 @@
   transform: scale(0.93);
 }
 
-.host-menu:active:not(:disabled) {
+.host-action:active:not(:disabled) {
   transform: translateY(-50%) scale(0.93);
 }
 

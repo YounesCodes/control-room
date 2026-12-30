@@ -1,20 +1,9 @@
 import type { ITheme } from "@xterm/xterm";
-import type { AppSettings } from "../types";
-
-type TerminalColorSettings = Pick<
-  AppSettings,
-  | "terminalForeground"
-  | "terminalRed"
-  | "terminalGreen"
-  | "terminalYellow"
-  | "terminalBlue"
-  | "terminalMagenta"
-  | "terminalCyan"
->;
+import type { TerminalColors } from "./terminal-colors";
 
 const TERMINAL_BACKGROUND = "#000000";
 
-export function buildTerminalTheme(colors: TerminalColorSettings): ITheme {
+export function buildTerminalTheme(colors: TerminalColors): ITheme {
   return {
     background: TERMINAL_BACKGROUND,
     foreground: colors.terminalForeground,

@@ -356,6 +356,25 @@ fn default_shell() -> String {
     "bash".into()
 }
 
+/// A named set of terminal colors.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct TerminalColorPreset {
+    pub id: String,
+    pub name: String,
+    pub terminal_foreground: String,
+    pub terminal_red: String,
+    pub terminal_green: String,
+    pub terminal_yellow: String,
+    pub terminal_blue: String,
+    pub terminal_magenta: String,
+    pub terminal_cyan: String,
+    /// Colors a plain shell prompt with the preset's green.
+    #[serde(default)]
+    pub terminal_color_prompt: bool,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(default, rename_all = "camelCase")]
@@ -375,6 +394,12 @@ pub struct AppSettings {
     pub terminal_blue: String,
     pub terminal_magenta: String,
     pub terminal_cyan: String,
+    /// Colors a plain shell prompt with green. Off leaves every shell as it is.
+    pub terminal_color_prompt: bool,
+    pub terminal_color_presets: Vec<TerminalColorPreset>,
+    /// Which colors a terminal uses: a local shell profile or saved connection
+    /// id, or `all`, mapped to a preset id or `default`.
+    pub terminal_color_assignments: std::collections::BTreeMap<String, String>,
     pub default_log_tail: u16,
     pub global_history_enabled: bool,
     /// Allows sudo for Structured Operations on every Saved Connection. While
@@ -440,6 +465,23 @@ pub struct SettingsContract {
     pub log_tail_options: Vec<u16>,
 }
 
+impl AppSettings {
+    /// Whether the colors chosen for a local shell or saved connection also
+    /// color its prompt.
+    pub fn colors_prompt(&self, target_id: &str) -> bool {
+        let assigned = self
+            .terminal_color_assignments
+            .get(target_id)
+            .or_else(|| self.terminal_color_assignments.get("all"));
+        self.terminal_color_presets
+            .iter()
+            .find(|preset| Some(&preset.id) == assigned)
+            .map_or(self.terminal_color_prompt, |preset| {
+                preset.terminal_color_prompt
+            })
+    }
+}
+
 impl Default for AppSettings {
     fn default() -> Self {
         Self {
@@ -470,6 +512,9 @@ impl Default for AppSettings {
             terminal_blue: "#5555ff".into(),
             terminal_magenta: "#ff55ff".into(),
             terminal_cyan: "#55ffff".into(),
+            terminal_color_prompt: false,
+            terminal_color_presets: Vec::new(),
+            terminal_color_assignments: Default::default(),
             default_log_tail: 200,
             global_history_enabled: true,
             global_sudo_enabled: false,
@@ -804,6 +849,17 @@ pub struct PersistedWorkspaceState {
     pub active_workspace_id: Option<String>,
     pub terminal_groups: Vec<PersistedTerminalGroup>,
     pub terminal_layout: Option<PersistedTerminalLayout>,
+}
+
+/// A saved set of tabs and terminal groups. The Workspace identifiers in `state`
+/// only link its tabs to its layouts; opening a preset gives every tab a new one.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspacePreset {
+    pub id: String,
+    pub name: String,
+    pub state: PersistedWorkspaceState,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

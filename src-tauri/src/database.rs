@@ -9,7 +9,7 @@ use crate::models::{
     AppSettings, ConnectionGroup, ConnectionTag, HistoryEntry, HistoryInput, HostCapabilities,
     LOG_TAIL_OPTIONS, LocalShellKind, PersistedTerminalGroup, PersistedTerminalLayout,
     PersistedWorkspaceState, SavedConnection, SavedConnectionInput, ScratchpadNote,
-    ScratchpadNoteInput,
+    ScratchpadNoteInput, TerminalColorPreset, WorkspacePreset,
 };
 
 #[cfg(any(not(feature = "desktop-e2e"), test))]
@@ -28,6 +28,9 @@ const MAX_GROUP_NAME_CHARS: usize = 60;
 const MAX_TAG_NAME_CHARS: usize = 32;
 const MAX_TAGS_PER_CONNECTION: usize = 5;
 const MAX_HIDDEN_LOCAL_SHELLS: usize = 64;
+const MAX_TERMINAL_COLOR_PRESETS: usize = 50;
+const MAX_TERMINAL_COLOR_ASSIGNMENTS: usize = 10_000;
+const DEFAULT_TERMINAL_COLORS: &str = "default";
 pub(crate) const MAX_HISTORY_COMMAND_BYTES: usize = 1024 * 1024;
 pub(crate) const MAX_HISTORY_CWD_BYTES: usize = 32_767;
 pub(crate) const MAX_SCRATCHPAD_CHARS: usize = 16_384;
@@ -44,6 +47,8 @@ pub(crate) const PERSISTED_WORKSPACE_VIEWS: [&str; 8] = [
 ];
 const REMOVED_WORKSPACE_VIEWS: [&str; 3] = ["overview", "boot", "baselines"];
 const MAX_PERSISTED_WORKSPACES: usize = 100;
+const MAX_WORKSPACE_PRESETS: usize = 50;
+const WORKSPACE_PRESETS_KEY: &str = "workspace_presets";
 const MAX_SPLIT_DEPTH_FOR_UNIQUE_WORKSPACES: usize = MAX_PERSISTED_WORKSPACES - 1;
 
 pub struct Database {
@@ -711,6 +716,7 @@ impl Database {
             {
                 settings.default_local_shell_id = None;
             }
+            drop_unusable_terminal_colors(&mut settings);
             if validate_settings(&settings).is_ok() {
                 return Ok(settings);
             }
@@ -884,6 +890,30 @@ impl Database {
         Ok(())
     }
 
+    pub fn get_workspace_presets(&self) -> Result<Vec<WorkspacePreset>, String> {
+        let saved = self
+            .get_app_metadata(WORKSPACE_PRESETS_KEY)?
+            .and_then(|payload| serde_json::from_str::<Vec<serde_json::Value>>(&payload).ok())
+            .unwrap_or_default();
+        let mut presets: Vec<WorkspacePreset> = Vec::new();
+        for value in saved {
+            let Ok(preset) = serde_json::from_value(value) else {
+                continue;
+            };
+            presets.push(preset);
+            if validate_workspace_presets(&presets).is_err() {
+                presets.pop();
+            }
+        }
+        Ok(presets)
+    }
+
+    pub fn save_workspace_presets(&self, presets: &[WorkspacePreset]) -> Result<(), String> {
+        validate_workspace_presets(presets)?;
+        let payload = serde_json::to_string(presets).map_err(|error| error.to_string())?;
+        self.set_app_metadata(WORKSPACE_PRESETS_KEY, &payload)
+    }
+
     pub fn get_scratchpad_note(
         &self,
         scope: &str,
@@ -1036,6 +1066,33 @@ fn panel_size_bounds(key: &str) -> Option<(u32, u32)> {
     } else {
         None
     }
+}
+
+fn validate_workspace_presets(presets: &[WorkspacePreset]) -> Result<(), String> {
+    if presets.len() > MAX_WORKSPACE_PRESETS {
+        return Err(format!(
+            "You can save up to {MAX_WORKSPACE_PRESETS} presets"
+        ));
+    }
+    let mut ids = std::collections::HashSet::new();
+    let mut names = std::collections::HashSet::new();
+    for preset in presets {
+        if Uuid::parse_str(&preset.id).is_err() || !ids.insert(preset.id.as_str()) {
+            return Err("Preset contains an invalid identifier".into());
+        }
+        let name = preset.name.trim();
+        if name.is_empty() || name.chars().count() > 80 || name.chars().any(char::is_control) {
+            return Err("Preset name is invalid".into());
+        }
+        if !names.insert(name.to_lowercase()) {
+            return Err(format!("A preset named “{name}” already exists"));
+        }
+        if preset.state.workspaces.is_empty() {
+            return Err("A preset needs at least one terminal".into());
+        }
+        validate_workspace_state(&preset.state)?;
+    }
+    Ok(())
 }
 
 fn validate_workspace_state(state: &PersistedWorkspaceState) -> Result<(), String> {
@@ -1226,7 +1283,7 @@ fn validate_settings(settings: &AppSettings) -> Result<(), String> {
     {
         return Err("Terminal font family is invalid".into());
     }
-    for color in [
+    if ![
         &settings.terminal_foreground,
         &settings.terminal_red,
         &settings.terminal_green,
@@ -1234,17 +1291,95 @@ fn validate_settings(settings: &AppSettings) -> Result<(), String> {
         &settings.terminal_blue,
         &settings.terminal_magenta,
         &settings.terminal_cyan,
-    ] {
-        if color.len() != 7
-            || !color.starts_with('#')
-            || !color[1..]
-                .chars()
-                .all(|character| character.is_ascii_hexdigit())
-        {
-            return Err("Terminal colors must use #RRGGBB format".into());
-        }
+    ]
+    .into_iter()
+    .all(|color| is_hex_color(color))
+    {
+        return Err("Terminal colors must use #RRGGBB format".into());
+    }
+    if settings.terminal_color_presets.len() > MAX_TERMINAL_COLOR_PRESETS {
+        return Err(format!(
+            "You can save up to {MAX_TERMINAL_COLOR_PRESETS} color presets"
+        ));
+    }
+    for (index, preset) in settings.terminal_color_presets.iter().enumerate() {
+        validate_color_preset(preset, &settings.terminal_color_presets[..index])?;
+    }
+    if settings.terminal_color_assignments.len() > MAX_TERMINAL_COLOR_ASSIGNMENTS
+        || !settings
+            .terminal_color_assignments
+            .iter()
+            .all(|(target, colors)| {
+                is_usable_color_assignment(target, colors, &settings.terminal_color_presets)
+            })
+    {
+        return Err("Terminal color presets are assigned incorrectly".into());
     }
     Ok(())
+}
+
+fn is_hex_color(color: &str) -> bool {
+    color.len() == 7
+        && color.starts_with('#')
+        && color[1..]
+            .chars()
+            .all(|character| character.is_ascii_hexdigit())
+}
+
+fn validate_color_preset(
+    preset: &TerminalColorPreset,
+    earlier: &[TerminalColorPreset],
+) -> Result<(), String> {
+    if Uuid::parse_str(&preset.id).is_err() || earlier.iter().any(|other| other.id == preset.id) {
+        return Err("Color preset contains an invalid identifier".into());
+    }
+    let name = preset.name.trim();
+    if name.is_empty() || name.chars().count() > 80 || name.chars().any(char::is_control) {
+        return Err("Color preset name is invalid".into());
+    }
+    if earlier
+        .iter()
+        .any(|other| other.name.trim().to_lowercase() == name.to_lowercase())
+    {
+        return Err(format!("A color preset named “{name}” already exists"));
+    }
+    if ![
+        &preset.terminal_foreground,
+        &preset.terminal_red,
+        &preset.terminal_green,
+        &preset.terminal_yellow,
+        &preset.terminal_blue,
+        &preset.terminal_magenta,
+        &preset.terminal_cyan,
+    ]
+    .into_iter()
+    .all(|color| is_hex_color(color))
+    {
+        return Err("Terminal colors must use #RRGGBB format".into());
+    }
+    Ok(())
+}
+
+fn is_usable_color_assignment(target: &str, colors: &str, presets: &[TerminalColorPreset]) -> bool {
+    !target.is_empty()
+        && target.len() <= 200
+        && (colors == DEFAULT_TERMINAL_COLORS || presets.iter().any(|preset| preset.id == colors))
+}
+
+/// Keeps every other setting when a saved color preset can no longer be used.
+fn drop_unusable_terminal_colors(settings: &mut AppSettings) {
+    let mut usable: Vec<TerminalColorPreset> = Vec::new();
+    for preset in std::mem::take(&mut settings.terminal_color_presets) {
+        if usable.len() < MAX_TERMINAL_COLOR_PRESETS
+            && validate_color_preset(&preset, &usable).is_ok()
+        {
+            usable.push(preset);
+        }
+    }
+    settings
+        .terminal_color_assignments
+        .retain(|target, colors| is_usable_color_assignment(target, colors, &usable));
+    settings.terminal_color_presets = usable;
 }
 
 fn map_connection(row: &rusqlite::Row<'_>) -> rusqlite::Result<SavedConnection> {

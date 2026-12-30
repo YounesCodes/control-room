@@ -15,6 +15,7 @@ import {
   PanelRight,
   PanelTop,
   Rows2,
+  SquareArrowOutUpRight,
 } from "lucide-react";
 import { createPortal } from "react-dom";
 import {
@@ -22,9 +23,6 @@ import {
   getTerminalLayoutIds,
   getTerminalLayoutSurface,
   orientTerminalLayout,
-  rearrangeTerminalLayout,
-  terminalDropZone,
-  terminalLayoutFits,
   terminalParentSplitPath,
   terminalSplitDirection,
   type TerminalLayout,
@@ -32,6 +30,7 @@ import {
   type TerminalDropZone,
   type TerminalPaneRect,
 } from "../lib/terminal-layout";
+import { proposePaneDrop, type PaneDropProposal } from "../lib/pane-moves";
 
 interface Props {
   layout: TerminalLayout;
@@ -43,18 +42,14 @@ interface Props {
   marks?: Record<string, ReactNode>;
   onChange: (layout: TerminalLayout) => void;
   onActivate: (id: string) => void;
-}
-interface Drop {
-  target: string;
-  zone: TerminalDropZone;
-  layout: TerminalLayout;
-  valid: boolean;
-  reason: string;
+  dragging: string | null;
+  onGrab: (event: ReactPointerEvent<HTMLElement>, id: string, tap: () => void) => void;
+  onDetach: (id: string) => void;
 }
 
 const zones: TerminalDropZone[] = ["center", "left", "right", "top", "bottom"];
 
-const dropCaption: Record<TerminalDropZone, (target: string) => string> = {
+export const dropCaption: Record<TerminalDropZone, (target: string) => string> = {
   center: (target) => `Swap with ${target}`,
   left: (target) => `Dock left of ${target}`,
   right: (target) => `Dock right of ${target}`,
@@ -119,51 +114,22 @@ export function TerminalLayoutControls({
   marks = {},
   onChange,
   onActivate,
+  dragging,
+  onGrab,
+  onDetach,
 }: Props) {
-  const [moving, setMoving] = useState<string | null>(null);
-  const [drop, setDrop] = useState<Drop | null>(null);
-  const pointer = useRef<{
-    id: number;
-    source: string;
-    x: number;
-    y: number;
-    handle: HTMLButtonElement;
-    moved: boolean;
-  } | null>(null);
   const [menu, setMenu] = useState<{ id: string; style: CSSProperties } | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   const grips = useRef(new Map<string, HTMLButtonElement>());
   const ids = getTerminalLayoutIds(layout);
-  function cancel() {
-    const current = pointer.current;
-    pointer.current = null;
-    if (current?.handle.hasPointerCapture?.(current.id))
-      current.handle.releasePointerCapture(current.id);
-    setMoving(null);
-    setDrop(null);
-  }
   useEffect(() => {
-    const keydown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && pointer.current) {
-        event.preventDefault();
-        event.stopPropagation();
-        cancel();
-      }
-    };
-    document.addEventListener("keydown", keydown, true);
-    const resize = () => {
-      cancel();
-      setMenu(null);
-    };
+    const resize = () => setMenu(null);
     window.addEventListener("resize", resize);
-    return () => {
-      document.removeEventListener("keydown", keydown, true);
-      window.removeEventListener("resize", resize);
-    };
+    return () => window.removeEventListener("resize", resize);
   }, []);
   useEffect(() => {
-    cancel();
-  }, [layout, viewport.width, viewport.height]);
+    if (dragging) setMenu(null);
+  }, [dragging]);
   useEffect(() => {
     const surface = container.current;
     if (!surface) return;
@@ -221,63 +187,14 @@ export function TerminalLayoutControls({
     if (returnFocus && id) grips.current.get(id)?.focus();
   }
 
-  function proposal(source: string, destination: string, zone: TerminalDropZone): Drop {
-    const next = rearrangeTerminalLayout(layout, source, destination, zone);
-    const geometry = getTerminalLayoutSurface(next, available);
-    const a = geometry.panes[source];
-    const b = geometry.panes[destination];
-    const placement =
-      a &&
-      b &&
-      (zone === "center" ||
-        (zone === "left" && a.left + a.width <= b.left + 0.01) ||
-        (zone === "right" && b.left + b.width <= a.left + 0.01) ||
-        (zone === "top" && a.top + a.height <= b.top + 0.01) ||
-        (zone === "bottom" && b.top + b.height <= a.top + 0.01));
-    return {
-      target: destination,
-      zone,
-      layout: next,
-      reason: next === layout ? "Already here" : "Not enough room",
-      valid:
-        next !== layout &&
-        !!placement &&
-        (zone === "center" || terminalLayoutFits(next, available)),
-    };
-  }
-  function hit(source: string, clientX: number, clientY: number): Drop | null {
-    const bounds = container.current?.getBoundingClientRect();
-    if (!bounds || bounds.width <= 0 || bounds.height <= 0) return null;
-    const x = ((clientX - bounds.left) / bounds.width) * 100;
-    const y = ((clientY - bounds.top) / bounds.height) * 100;
-    for (const [id, rect] of Object.entries(panes)) {
-      if (id === source) continue;
-      const zone = terminalDropZone((x - rect.left) / rect.width, (y - rect.top) / rect.height);
-      if (zone) return proposal(source, id, zone);
-    }
-    return null;
-  }
-  function finish(event: ReactPointerEvent<HTMLButtonElement>) {
-    const current = pointer.current;
-    if (!current || current.id !== event.pointerId) return;
-    if (!current.moved) {
-      cancel();
-      openArrange(current.source);
-      return;
-    }
-    const result = hit(current.source, event.clientX, event.clientY);
-    cancel();
-    if (result?.valid) onChange(result.layout);
-    onActivate(current.source);
-  }
-  const preview =
-    moving && drop ? getTerminalLayoutSurface(drop.layout, available).panes[moving] : null;
+  const proposal = (source: string, target: string, zone: TerminalDropZone) =>
+    proposePaneDrop(layout, source, target, zone, available);
   return (
     <>
       {ids.map((id) => {
         const rect = getTerminalPanePixels(panes[id], viewport);
-        const engaged = moving === id || menu?.id === id;
-        const revealed = moving ? moving === id : hovered === id || engaged;
+        const engaged = dragging === id || menu?.id === id;
+        const revealed = dragging ? dragging === id : hovered === id || engaged;
         return (
           <div
             className={[
@@ -310,32 +227,8 @@ export function TerminalLayoutControls({
                 if (event.button !== 0 || !event.isPrimary) return;
                 event.preventDefault();
                 event.currentTarget.focus();
-                event.currentTarget.setPointerCapture(event.pointerId);
-                pointer.current = {
-                  id: event.pointerId,
-                  source: id,
-                  x: event.clientX,
-                  y: event.clientY,
-                  handle: event.currentTarget,
-                  moved: false,
-                };
+                onGrab(event, id, () => openArrange(id));
               }}
-              onPointerMove={(event) => {
-                const current = pointer.current;
-                if (!current || current.id !== event.pointerId) return;
-                if (
-                  !current.moved &&
-                  Math.hypot(event.clientX - current.x, event.clientY - current.y) < 5
-                )
-                  return;
-                if (!current.moved) setMenu(null);
-                current.moved = true;
-                setMoving(id);
-                setDrop(hit(id, event.clientX, event.clientY));
-              }}
-              onPointerUp={finish}
-              onPointerCancel={cancel}
-              onLostPointerCapture={cancel}
             >
               <span className="terminal-pane-grip-dots" aria-hidden="true">
                 {Array.from({ length: 6 }, (_, index) => (
@@ -346,41 +239,6 @@ export function TerminalLayoutControls({
           </div>
         );
       })}
-      {moving && (
-        <div className="terminal-drop-layer" aria-hidden="true">
-          <div
-            className="terminal-drop-source"
-            style={getTerminalPanePixels(panes[moving], viewport) ?? undefined}
-          />
-          {drop && !drop.valid && (
-            <div
-              className="terminal-drop-target invalid"
-              style={getTerminalPanePixels(panes[drop.target], viewport) ?? undefined}
-            >
-              <span>{drop.reason}</span>
-            </div>
-          )}
-          {drop?.valid && preview && (
-            <div
-              className="terminal-drop-preview"
-              style={getTerminalPanePixels(preview, viewport) ?? undefined}
-            >
-              <TerminalDropCaption zone={drop.zone}>
-                {dropCaption[drop.zone](labels[drop.target])}
-              </TerminalDropCaption>
-            </div>
-          )}
-        </div>
-      )}
-      <span className="sr-only" role="status">
-        {moving
-          ? drop
-            ? drop.valid
-              ? `${labels[moving]}: ${drop.zone === "center" ? "swap" : `dock ${drop.zone}`} with ${labels[drop.target]}`
-              : "Cannot move here"
-            : "Choose a pane center to swap or an edge to dock. Escape cancels."
-          : ""}
-      </span>
       {menu &&
         createPortal(
           <ArrangePopover
@@ -398,6 +256,10 @@ export function TerminalLayoutControls({
               onChange(next);
               setMenu(null);
               onActivate(menu.id);
+            }}
+            onDetach={() => {
+              setMenu(null);
+              onDetach(menu.id);
             }}
             onClose={closeArrange}
           />,
@@ -417,8 +279,9 @@ interface ArrangeProps {
   labels: Record<string, string>;
   marks: Record<string, ReactNode>;
   grip: HTMLButtonElement | null;
-  proposal: (source: string, target: string, zone: TerminalDropZone) => Drop;
+  proposal: (source: string, target: string, zone: TerminalDropZone) => PaneDropProposal;
   onApply: (layout: TerminalLayout) => void;
+  onDetach: () => void;
   onClose: (returnFocus: boolean) => void;
 }
 
@@ -434,10 +297,11 @@ function ArrangePopover({
   grip,
   proposal,
   onApply,
+  onDetach,
   onClose,
 }: ArrangeProps) {
   const root = useRef<HTMLDivElement>(null);
-  const [pick, setPick] = useState<Drop | null>(null);
+  const [pick, setPick] = useState<PaneDropProposal | null>(null);
   const split = terminalParentSplitPath(layout, source);
   const direction = split === null ? null : terminalSplitDirection(layout, split);
   const result = pick?.valid
@@ -547,6 +411,10 @@ function ArrangePopover({
           ))}
         </div>
       )}
+      <button type="button" className="terminal-arrange-detach" onClick={onDetach}>
+        <SquareArrowOutUpRight size={14} />
+        Move to its own tab
+      </button>
     </div>
   );
 }
