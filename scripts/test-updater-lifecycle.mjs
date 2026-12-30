@@ -20,6 +20,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { withInstalledApp } from "./lifecycle-driver.mjs";
 import { seedLifecycleData, readLifecycleData, assertLifecycleData } from "./lifecycle-data.mjs";
+import { bootstrapVersion } from "./lifecycle-versions.mjs";
 
 const windows = process.platform === "win32";
 assert.ok(
@@ -62,9 +63,7 @@ const installRoot = join(directory, "application");
 const application = join(installRoot, executable);
 const marker = join(data, ".updater-lifecycle-fixture");
 const version = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version;
-const [major, minor, patch] = version.split(".").map(Number);
-assert.ok(patch > 0, "Select a lower bootstrap version when starting a new minor release");
-const previous = `${major}.${minor}.${patch - 1}`;
+const previous = bootstrapVersion(version);
 const { publicKey, privateKey } = generateKeyPairSync("ed25519");
 const keyId = Buffer.from("0102030405060708", "hex");
 const rawKey = publicKey.export({ type: "spki", format: "der" }).subarray(-32);
