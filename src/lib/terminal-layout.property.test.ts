@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   createTerminalLayout,
@@ -459,8 +459,8 @@ function maxDepth(layout: TerminalLayout): number {
 }
 
 describe("terminal layout properties", () => {
-  it("keeps every user operation sequence consistent and restorable", () => {
-    fc.assert(
+  it("keeps every user operation sequence consistent and restorable", async () => {
+    await fc.assert(
       fc.property(operations, (sequence) => {
         const model = run(sequence);
         const persisted = persist(model);
@@ -485,9 +485,9 @@ describe("terminal layout properties", () => {
     );
   });
 
-  it("prunes any group list into unique groups of at least two unclaimed Workspaces", () => {
+  it("prunes any group list into unique groups of at least two unclaimed Workspaces", async () => {
     const ids = ["a", "b", "c", "d", "e", "f"];
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.array(
           fc.record({
@@ -518,8 +518,8 @@ describe("terminal layout properties", () => {
     );
   });
 
-  it("migrates any legacy split layout into one group with the same layout", () => {
-    fc.assert(
+  it("migrates any legacy split layout into one group with the same layout", async () => {
+    await fc.assert(
       fc.property(
         fc
           .uniqueArray(fc.uuid(), { minLength: 2, maxLength: 12 })
@@ -564,15 +564,15 @@ describe("terminal layout properties", () => {
     }
   });
 
-  it("matches the persisted state corpus that the Rust validator checks", () => {
+  it("matches the persisted state corpus that the Rust validator checks", async () => {
     const corpus = [
       persist(menuSplitChain(18)),
       persist(menuSplitChain(MAX_PERSISTED_WORKSPACES)),
       persist(run([{ kind: "rename", group: 0, name: "Deploy\tlogs" }], menuSplitChain(2))),
-      ...fc.sample(operations.map(run).map(persist), {
+      ...(await fc.sample(operations.map(run).map(persist), {
         seed: PROPERTY_SEED,
         numRuns: CORPUS_SAMPLES,
-      }),
+      })),
     ]
       .map((state) => JSON.stringify(state))
       .join("\n")
