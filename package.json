@@ -88,12 +88,15 @@
     "webdriverio": "^10.2.0"
   },
   "overrides": {
+    "@wdio/config": {
+      "glob": "^15.0.14"
+    },
     "@wdio/tauri-service": {
       "@wdio/globals": "$@wdio/globals",
       "webdriverio": "$webdriverio"
     },
     "mocha": {
-      "glob": "^14.0.9",
+      "glob": "^15.0.14",
       "minimatch": "^11.0.12"
     },
     "readdir-glob": {
