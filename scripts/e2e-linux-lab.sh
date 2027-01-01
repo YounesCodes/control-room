@@ -14,7 +14,7 @@ prune() {
   rm -rf test-results src-tauri/target/debug/bundle
   sudo -n apt-get clean 2>/dev/null || true
   local debug_gb
-  debug_gb=$(du -sk src-tauri/target/debug 2>/dev/null | awk '{ print int($1 / 1048576) }')
+  debug_gb=$(du -sk src-tauri/target/debug 2>/dev/null | awk '{ print int($1 / 1048576) }' || true)
   if ((${debug_gb:-0} >= 15)); then
     echo "Removing ${debug_gb} GB of accumulated debug build cache"
     rm -rf src-tauri/target/debug

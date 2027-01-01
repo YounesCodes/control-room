@@ -26,7 +26,7 @@ prune() {
     -exec rm -rf {} + 2>/dev/null || true
   rm -rf test-results src-tauri/target/debug/bundle
   local debug_gb
-  debug_gb=$(du -sk src-tauri/target/debug 2>/dev/null | awk '{ print int($1 / 1048576) }')
+  debug_gb=$(du -sk src-tauri/target/debug 2>/dev/null | awk '{ print int($1 / 1048576) }' || true)
   if ((${debug_gb:-0} >= 5)); then
     echo "Removing ${debug_gb} GB of accumulated debug build cache"
     rm -rf src-tauri/target/debug
